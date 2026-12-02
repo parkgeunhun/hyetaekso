@@ -1,4 +1,5 @@
 import {Highlights,ProductAnalytics,Inbox} from './StorefrontOperations.jsx';
+import StaffFeedback from './StaffFeedback.jsx';
 import { useEffect,useState } from 'react';
 import { Link,useParams } from 'react-router-dom';
 import { api } from '../services/api.js';
@@ -43,7 +44,7 @@ const titles={
   ...Object.fromEntries(Object.entries(serviceSections).map(([section,{label}])=>[section,label+' 추가 안내'])),
   ...Object.fromEntries(Object.entries(boardSections).map(([section,kind])=>[section,boardTitles[kind]])),
   ...Object.fromEntries(Object.entries(imageSections).map(([section,category])=>[section,mediaCategories[category]??'전체 이미지'])),
-  highlights:'홈 추천 휴대폰',inbox:'통합 받은함','product-analytics':'상품별 상담 통계',
+  highlights:'홈 추천 휴대폰',inbox:'통합 받은함','product-analytics':'상품별 상담 통계',feedback:'버그·요청사항 제보',
   'mobility-models':'차량 목록','rental-models':'렌탈 모델 목록','mail-settings':'이메일 관리','staff-account':'관리자 계정',
   'catalog-history':'카탈로그 버전','dealer-policies':'거래처 정책',members:'회원 관리','lead-trash':'상담 휴지통','staff-notes':'업무 메모',
   sync:'지원금 갱신',excel:'엑셀 일괄 작업',leads:'상담 접수',settings:'화면 움직임',
@@ -68,7 +69,7 @@ const groups=[
     link('service-'+slug,'추가 안내'),
     ...(serviceTools[slug]??[])
   ]})),
-  {label:'고객 및 직원 업무',items:['inbox','product-analytics','members','lead-trash','staff-notes','mail-settings','staff-account'].map(section=>link(section))},
+  {label:'고객 및 직원 업무',items:['inbox','feedback','product-analytics','members','lead-trash','staff-notes','mail-settings','staff-account'].map(section=>link(section))},
   {label:'이미지',items:Object.keys(imageSections).map(section=>link(section))},
   {label:'공통 설정',items:[link('navigation'),link('appearance'),link('settings'),link('excel')]}
 ];
@@ -244,6 +245,7 @@ function Workspace({user,logout,site}) {
       <div className="admin-work">{error&&<p role="alert" className="message error">{error} <button className="btn" onClick={refresh}>다시 시도</button></p>}
       {section==='dashboard'&&<Dashboard/>}
       {section==='highlights'&&<Highlights products={refs.products}/>} {section==='product-analytics'&&<ProductAnalytics/>} {section==='inbox'&&<Inbox/>}
+      {section==='feedback'&&<StaffFeedback/>}
       {section==='appearance'&&<AppearanceEditor page="공통" onChanged={site.retry}/>}
       {Object.hasOwn(pageSections,section)&&<AppearanceEditor key={section} page={pageSections[section]} onChanged={site.retry}/>}
       {servicePage&&<Records key={section} entity="content" kind="page" category={'service:'+servicePage.slug} title={titles[section]} onChanged={site.retry}/>}

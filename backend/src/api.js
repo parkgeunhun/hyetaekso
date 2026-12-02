@@ -1,4 +1,5 @@
 import {phoneHighlights,recordProductEvent,productAnalytics,operationInbox} from './storefront-operations.js';
+import {staffFeedback} from './staff-feedback.js';
 import {listServiceModels,editServiceModels} from './service-models.js';
 import {mailAdmin,recoveryApi} from './mail-workflow.js';
 import { memberSession, memberApi, memberAdmin, guestSession, guestLifetime, applicationDocument } from './members.js';
@@ -170,6 +171,7 @@ export async function handleApi(request,env,db,dependencies={}) {
     if(action==='session'&&method==='GET')return json({username:session.username});
     if(action==='highlights'&&!id)return json(await phoneHighlights(request,db,true));
     if(action==='inbox'&&!id&&method==='GET')return json(await operationInbox(db));
+    if(action==='feedback')return json(await staffFeedback(request,db,id,session.username),method==='POST'?201:200);
     if(action==='product-analytics'&&!id&&method==='GET')return json(await productAnalytics(request,db));
     if(action==='dashboard'&&method==='GET')return json(await dashboard(db));
     if(action==='media-trash'&&method==='GET'&&!id)return json(await mediaTrash(db));
