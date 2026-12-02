@@ -1,0 +1,28 @@
+.quote-field-title {display:inline-flex; align-items:center; gap:4px}
+.purchase-plan {display:grid; gap:5px; min-width:0}
+.quote-help-button {
+  flex:none; display:inline-grid; place-items:center; width:28px; height:28px; padding:0;
+  border:0; border-radius:50%; background:transparent; color:var(--muted); cursor:help;
+}
+.quote-help-button > span {
+  display:grid; place-items:center; width:17px; height:17px; border:1px solid currentColor;
+  border-radius:50%; font:700 12px/1 system-ui,sans-serif;
+}
+.quote-help-button:hover, .quote-help-button:focus-visible, .quote-help-button[aria-expanded=true] {color:var(--accent-text)}
+.quote-help-button[aria-expanded=true] > span {background:var(--panel)}
+.quote-help-popover {
+  position:fixed; z-index:30; visibility:hidden; width:max-content; max-width:min(19rem,calc(100vw - 16px));
+  padding-block:5px; font-size:14px; font-weight:500; line-height:1.55; text-align:left;
+  word-break:keep-all; overflow-wrap:anywhere;
+}
+.quote-help-copy {
+  display:block; padding:10px 12px; border:1px solid var(--line); border-radius:8px;
+  background:var(--site-surface,#fff); color:var(--ink); box-shadow:0 4px 16px #10182029;
+}
+.quote-box > .quote-line {align-items:center}
+.quote-box > .quote-total {flex-wrap:wrap; gap:4px 8px}
+.quote-total .quote-field-title, .quote-line > b, .quote-line > strong {white-space:nowrap}
+.quote-total strong {margin-inline-start:auto}
+@media (max-width:380px) {
+  .quote-line.quote-total strong {font-size:22px}
+}
