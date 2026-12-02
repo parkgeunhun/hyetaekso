@@ -1,5 +1,6 @@
-import { useEffect,useMemo,useState } from 'react';
+import { useEffect,useMemo,useRef,useState } from 'react';
 import { Link,useParams,useSearchParams } from 'react-router-dom';
+import {api} from '../services/api.js';
 import { useResource } from '../hooks/data.js';
 import { useSite } from '../layouts/SiteLayout.jsx';
 import { Breadcrumb,Section,Status } from '../components/common.jsx';
@@ -59,9 +60,19 @@ function PurchaseOptions({label,options,selected,onSelect,hints,children}) {
 }
 function Calculator({item,retry}) {
   const {settings}=useSite(),[selection,setSelection]=useState({}),[color,setColor]=useState(item.colors[0]?.name||''),[mode,setMode]=useState('support'),[months,setMonths]=useState(24);
+  const tracked=useRef({product:null,configured:false});
+  useEffect(()=>{
+    if(tracked.current.product===item.id)return;
+    tracked.current={product:item.id,configured:false};
+    void api('/product-events/'+encodeURIComponent(item.id),{method:'POST',body:{kind:'view'}}).catch(()=>{});
+  },[item.id]);
   const hasOffers=item.offers.length>0;
   const options=(level,values)=>item.offers.filter(row=>selectors.slice(0,level).every(([key])=>!values[key]||values[key]===row[key]));
   function select(level,value) {
+    if(!tracked.current.configured){
+      tracked.current.configured=true;
+      void api('/product-events/'+encodeURIComponent(item.id),{method:'POST',body:{kind:'configure'}}).catch(()=>{});
+    }
     setSelection(prior=>{
       const next={...prior,[selectors[level][0]]:value};
       for(let i=level+1;i<selectors.length;i++) {
@@ -112,5 +123,5 @@ function Calculator({item,retry}) {
 }
 export function PhoneDetail() {
   const {id}=useParams(),resource=useResource('/products/'+encodeURIComponent(id),{keepData:true});
-  return <><Breadcrumb title="휴대폰 상세"/><Section title={resource.data?.name||'휴대폰 상세'}><Status resource={resource}/>{resource.data&&<Calculator item={resource.data} retry={resource.retry}/>}</Section></>;
+  return <><Breadcrumb title="휴대폰 상세"/><Section title={resource.data?.name||'휴대폰 상세'}><Status resource={resource}/>{resource.data&&<Calculator key={resource.data.id} item={resource.data} retry={resource.retry}/>}</Section></>;
 }

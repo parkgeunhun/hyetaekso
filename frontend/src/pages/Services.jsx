@@ -37,8 +37,10 @@ export function Banner() {
 }
 export function Home() {
   const {appearance,navigation}=useSite();
-  const data=useResource('/products'),rail=useRef(null);
+  const data=useResource('/products'),featured=useResource('/highlights'),rail=useRef(null);
   return <><Banner/><nav className="service-bar wrap" aria-label="주요 서비스">{siteMenu(navigation).filter(([path])=>path!=='about').map(([path,label,detail,icon])=><Link to={'/'+path} key={path}><Icon name={icon} size={39}/><strong>{label}</strong><small>{detail}</small></Link>)}</nav>
+    {featured.data?.length>0&&<Section title="추천 휴대폰"><div className="card-grid columns-2">{featured.data.map(phone=><Link className="service-card card-body" key={phone.slot} to={'/phones/'+phone.id}>
+      <small>{phone.slot==='limited'?'한정 혜택':'추천 휴대폰'}</small>{phone.image&&<img src={phone.image} alt="" loading="lazy"/>}<h3>{phone.name}</h3></Link>)}</div></Section>}
     <Section title="최신 스마트폰 한눈에 보기" className="phone-showcase"><Link className="show-all" to="/phones">전체 모델 보기 ›</Link><Status resource={data}/>{data.data&&<div className="rail-wrap">
       <button className="rail-arrow prev" aria-label="이전 상품" onClick={()=>rail.current.scrollBy({left:-420,behavior:'smooth'})}>‹</button>
       <div className="product-rail" ref={rail}>{data.data.items.map(phone=><Link className="rail-item" to={'/phones/'+phone.id} key={phone.id}><small>{phone.sample?'전시 예시':phone.manufacturer}</small>{phone.image&&<img src={phone.image} alt="" loading="lazy"/>}<strong>{phone.name}</strong></Link>)}</div>

@@ -1,3 +1,4 @@
+import {phoneHighlights,recordProductEvent,productAnalytics,operationInbox} from './storefront-operations.js';
 import {listServiceModels,editServiceModels} from './service-models.js';
 import {mailAdmin,recoveryApi} from './mail-workflow.js';
 import { memberSession, memberApi, memberAdmin, guestSession, guestLifetime, applicationDocument } from './members.js';
@@ -98,6 +99,8 @@ export async function handleApi(request,env,db,dependencies={}) {
       return response;
     }
     if(area==='site'&&method==='GET') return json({settings:publicSiteSettings(await settings(db)),appearance:await appearance(db),navigation:await navigation(db),banners:await listBanners(db,true)});
+    if(area==='highlights'&&!action&&method==='GET')return json(await phoneHighlights(request,db));
+    if(area==='product-events'&&action&&!id&&method==='POST')return json(await recordProductEvent(request,db,action));
     if(area==='service-models'&&!id&&action&&method==='GET')return json(await listServiceModels(db,action));
     if(area==='products'&&method==='GET') {
       if(action) return json(await product(db,action));
@@ -165,6 +168,9 @@ export async function handleApi(request,env,db,dependencies={}) {
       return json({ok:true},200,{'Set-Cookie':cookie('',0,env)});
     }
     if(action==='session'&&method==='GET')return json({username:session.username});
+    if(action==='highlights'&&!id)return json(await phoneHighlights(request,db,true));
+    if(action==='inbox'&&!id&&method==='GET')return json(await operationInbox(db));
+    if(action==='product-analytics'&&!id&&method==='GET')return json(await productAnalytics(request,db));
     if(action==='dashboard'&&method==='GET')return json(await dashboard(db));
     if(action==='media-trash'&&method==='GET'&&!id)return json(await mediaTrash(db));
     if(action==='media-trash'&&method==='POST'&&['archive','restore','purge'].includes(id))return json(await deleteMedia(db,(await body(request)).ids,id));

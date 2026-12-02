@@ -93,5 +93,20 @@ test('staff policy, catalog revisions, service publications and mail confirmatio
     assert.equal((await call('recovery/confirm','POST',confirmation)).status,400);
     assert.equal((await (await call('members/session','GET',undefined,member)).json()).member,null);
     assert.equal((await call('members/login','POST',{email:'owner@example.test',password:'updated-test-password'})).status,200);
+    assert.equal((await call('admin/product-analytics')).status,401);
+    assert.equal((await call('admin/inbox')).status,401);
+    assert.equal((await call('admin/highlights','PUT',{limited:'demo-0',recommended:''},admin)).status,400);
+    await db.run('UPDATE products SET sample=0 WHERE id=?',['demo-0']);
+    assert.equal((await call('admin/highlights','PUT',{limited:'demo-0',recommended:''},admin)).status,200);
+    assert.deepEqual((await (await call('highlights')).json()).map(p=>p.id),['demo-0']);
+    for(const kind of ['view','configure'])assert.equal((await call('product-events/demo-0','POST',{kind})).status,200);
+    await db.run('UPDATE leads SET quote=? WHERE receipt=?',[JSON.stringify({productId:'demo-0'}),receipt]);
+    const report=await (await call('admin/product-analytics?days=7','GET',undefined,admin)).json();
+    const count=report.products.find(row=>row.id==='demo-0');
+    assert.deepEqual([count.views,count.configurations,count.applications],[1,1,1]);
+    const inbox=await (await call('admin/inbox','GET',undefined,admin)).json();
+    assert.ok(inbox.leads.some(row=>row.receipt===receipt));
+    await db.run("UPDATE products SET status='draft' WHERE id='demo-0'");
+    assert.deepEqual(await (await call('highlights')).json(),[]);
   } finally {await db.close();}
 });

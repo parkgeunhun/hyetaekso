@@ -21,5 +21,24 @@ test('a member can sign up and staff can record a private dealer policy',async({
     await panel.getByRole('button',{name:'정책 기록',exact:true}).click();
     await expect(panel.getByText('거래처 정책을 기록했습니다.',{exact:true})).toBeVisible();
     await expect(panel.getByText('시험 거래처 · 777원',{exact:true})).toBeVisible();
+    const headers={origin:baseURL};
+    const phoneResponse=await staff.request.post('/api/admin/products',{headers,data:{name:'시험 추천 모델',manufacturer_id:'samsung',status:'published',sample:0,closed:0}});
+    expect(phoneResponse.status()).toBe(201);
+    const product=await phoneResponse.json();
+    try{
+      await panel.goto('/admin/highlights');
+      await panel.getByLabel('한정 혜택',{exact:true}).selectOption(product.id);
+      await panel.getByRole('button',{name:'홈 추천 저장'}).click();
+      await expect(panel.getByText('홈 추천을 저장했습니다.')).toBeVisible();
+      await page.goto('/');
+      await expect(page.getByRole('heading',{name:'시험 추천 모델',exact:true})).toBeVisible();
+      await panel.goto('/admin/product-analytics');
+      await expect(panel.getByRole('columnheader',{name:'조건 선택'})).toBeVisible();
+      await panel.goto('/admin/inbox');
+      await expect(panel.getByRole('heading',{name:'게시판 승인 대기'})).toBeVisible();
+    }finally{
+      await staff.request.put('/api/admin/highlights',{headers,data:{limited:'',recommended:''}});
+      await staff.request.delete('/api/admin/products/'+product.id,{headers});
+    }
   }finally{await staff.close();}
 });
