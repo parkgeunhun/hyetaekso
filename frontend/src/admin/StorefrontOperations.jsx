@@ -5,16 +5,17 @@ import {useResource} from '../hooks/data.js';
 import {api} from '../services/api.js';
 
 const slots=[['limited','한정 혜택'],['recommended','추천 휴대폰']];
-export function Highlights({products=[]}) {
+export function Highlights({products}) {
   const data=useResource('/admin/highlights'),[message,setMessage]=useState(''),[busy,setBusy]=useState(false);
+  const choices=(products??[]).filter(p=>p.status==='published'&&!p.closed&&!p.sample);
   async function save(e){
     e.preventDefault();const fields=Object.fromEntries(new FormData(e.currentTarget));setBusy(true);
     try{await api('/admin/highlights',{method:'PUT',body:fields});data.retry();setMessage('홈 추천을 저장했습니다.');}
     catch(error){setMessage(error.message);}finally{setBusy(false);}
   }
-  return <><h1>홈 추천 휴대폰</h1><Status resource={data}/>{data.data&&<form className="form-panel" onSubmit={save}>
-    {slots.map(([key,label])=><label key={key}>{label}<select name={key} defaultValue={data.data[key]||''}><option value="">표시 안 함</option>
-      {products.filter(p=>p.status==='published'&&!p.closed&&!p.sample).map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>)}
+  return <><h1>홈 추천 휴대폰</h1><Status resource={data}/>{data.data&&Array.isArray(products)&&<form className="form-panel" onSubmit={save}>
+    {slots.map(([key,label])=><label key={key}>{label}<select name={key} aria-label={label} defaultValue={choices.some(p=>p.id===data.data[key])?data.data[key]:''}><option value="">표시 안 함</option>
+      {choices.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>)}
     <button className="btn primary" disabled={busy}>홈 추천 저장</button></form>}{message&&<p role="status">{message}</p>}</>;
 }
 
@@ -29,7 +30,7 @@ export function ProductAnalytics() {
     <Status resource={data}/>{data.data&&<><p>{data.data.from} ~ {data.data.to} · 한국시간</p>
       <p>상세 조회 {total[0]}회 · 조건 선택 시작 {total[1]}회 · 상담 접수 {total[2]}건</p>
       <p>상세 조회와 조건 선택은 이 기능을 적용한 날부터 집계합니다.</p>
-      <table><thead><tr><th>상품</th><th>상세 조회</th><th>조건 선택</th><th>상담 접수</th></tr></thead>
+      <table><thead><tr><th scope="col">상품</th><th scope="col">상세 조회</th><th scope="col">조건 선택</th><th scope="col">상담 접수</th></tr></thead>
         <tbody>{rows.map(p=><tr key={p.id}><th scope="row">{p.name}</th><td>{p.views}</td><td>{p.configurations}</td><td>{p.applications}</td></tr>)}</tbody></table></>}</section></>;
 }
 

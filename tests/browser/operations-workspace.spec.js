@@ -27,13 +27,18 @@ test('a member can sign up and staff can record a private dealer policy',async({
     const product=await phoneResponse.json();
     try{
       await panel.goto('/admin/highlights');
-      await panel.getByLabel('한정 혜택',{exact:true}).selectOption(product.id);
+      const limited=panel.getByRole('combobox',{name:'한정 혜택',exact:true});
+      await expect(limited).toBeVisible();
+      await limited.selectOption(product.id);
       await panel.getByRole('button',{name:'홈 추천 저장'}).click();
       await expect(panel.getByText('홈 추천을 저장했습니다.')).toBeVisible();
+      await panel.reload();
+      await expect(limited).toHaveValue(product.id);
       await page.goto('/');
       await expect(page.getByRole('heading',{name:'시험 추천 모델',exact:true})).toBeVisible();
       await panel.goto('/admin/product-analytics');
-      await expect(panel.getByRole('columnheader',{name:'조건 선택'})).toBeVisible();
+      await expect(panel.getByRole('columnheader',{name:'조건 선택',exact:true})).toBeVisible();
+      await expect(panel.getByRole('rowheader',{name:'시험 추천 모델',exact:true})).toBeVisible();
       await panel.goto('/admin/inbox');
       await expect(panel.getByRole('heading',{name:'게시판 승인 대기'})).toBeVisible();
     }finally{
