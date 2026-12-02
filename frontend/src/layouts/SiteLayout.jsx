@@ -1,7 +1,7 @@
 import { createContext,useContext,useEffect,useState } from 'react';
-import { Link,NavLink,Outlet,useLocation } from 'react-router-dom';
+import { Link,Outlet,useLocation } from 'react-router-dom';
 import { Moon,Sun } from 'lucide-react';
-import { menuLabel, siteMenu } from '../../../shared/navigation.js';
+import { menuLabel } from '../../../shared/navigation.js';
 import { useResource } from '../hooks/data.js';
 import { Icon } from '../components/common.jsx';
 import { defaultBrandImage } from '../../../shared/site-appearance.js';
@@ -9,7 +9,9 @@ import { serviceByPage } from '../../../shared/consultation.js';
 import ConsultationDialog from '../components/ConsultationDialog.jsx';
 import { ConsultationLink } from '../components/ConsultationLink.jsx';
 import { boardTitles } from '../pages/content.js';
+import CategoryNav from './CategoryNav.jsx';
 import './site-theme.css';
+import './categories.css';
 
 const defaultSite={settings:{company:'혜택소'},banners:[],appearance:{}};
 const SiteContext=createContext(defaultSite);
@@ -22,7 +24,7 @@ export default function SiteLayout() {
   const site=useResource('/site');
   const publicInfo=useResource(site.error?.status===401?'/public-info':null);
   const config=site.data??(publicInfo.data?{...defaultSite,settings:publicInfo.data}:defaultSite);
-  const location=useLocation(),[menuOpen,setMenuOpen]=useState(false);
+  const location=useLocation();
   const [dark,setDark]=useState(false);
   const {settings,navigation}=config;
   const favicon=config.appearance?.favicon?.image;
@@ -43,7 +45,7 @@ export default function SiteLayout() {
     if(favicon)icon.removeAttribute('type');
     else icon.type='image/svg+xml';
   },[favicon]);
-  useEffect(()=>{setMenuOpen(false);window.scrollTo(0,0);},[location.pathname]);
+  useEffect(()=>{window.scrollTo(0,0);},[location.pathname]);
   useEffect(()=>{
     if(location.pathname.replace(/\/+$/,'')==='/catalog')return;
     void fetch('/api/page-views',{method:'POST',keepalive:true,credentials:'omit'}).catch(()=>{});
@@ -64,8 +66,7 @@ export default function SiteLayout() {
   return <SiteContext.Provider value={config}><div className="site-shell"><ConsultationDialog>
     <a className="skip" href="#content">본문으로 바로가기</a>
     <header className="site-header">
-      <div className="header-inner"><Logo/><button className="menu-toggle btn" aria-expanded={menuOpen} aria-controls="main-nav" onClick={()=>setMenuOpen(!menuOpen)}>{menuOpen?'닫기':'메뉴 ☰'}</button>
-      <nav id="main-nav" className={menuOpen?'nav-open':''} aria-label="주 메뉴">{siteMenu(navigation).map(([path,label])=><NavLink key={path} to={'/'+path}>{label}</NavLink>)}</nav>
+      <div className="header-inner"><Logo/><CategoryNav key={location.pathname} navigation={navigation}/>
       <div className="header-contact">
         {settings.phone&&<a href={'tel:'+settings.phone.replace(/[^+\d]/g,'')}><Icon name="Phone" size={17}/>{settings.phone}</a>}
         {settings.hours&&<small>{settings.hours}</small>}

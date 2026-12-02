@@ -54,22 +54,20 @@ const titles={
 };
 const link=(section,label=entities[section]?.title||titles[section])=>({section,label});
 const serviceTools={
-  telecom:[
-    {label:'휴대폰 관리',items:['phone-registration','products','manufacturers','categories','capacities','colors','phone-guide','catalog-history'].map(section=>link(section))},
-    {label:'요금제·지원금',items:['carriers','plans','offers','supports','sync','dealer-policies','support-sources'].map(section=>link(section))}
-  ],
   mobility:[link('mobility-models')],
   rental:[link('board-rental'),link('rental-models')],
   support:['board-notice','board-faq','board-review','board-qna','board-page','contact','privacy','terms'].map(section=>link(section))
 };
 const groups=[
-  {label:'홈',items:[link('page-home','홈 기본 화면'),link('banners'),link('highlights')]},
+  {label:'휴대폰 관리',items:['phone-registration','products','manufacturers','categories','capacities','colors','highlights','phone-guide','catalog-history','product-analytics'].map(section=>link(section))},
+  {label:'요금제·지원금',items:['carriers','plans','offers','supports','sync','dealer-policies','support-sources'].map(section=>link(section))},
+  {label:'홈',items:[link('page-home','홈 기본 화면'),link('banners')]},
   ...menu.map(([slug,label])=>({label,items:[
     link('page-'+slug,'화면·배너'),
     link('service-'+slug,'추가 안내'),
     ...(serviceTools[slug]??[])
   ]})),
-  {label:'고객 및 직원 업무',items:['inbox','feedback','product-analytics','members','lead-trash','staff-notes','mail-settings','staff-account'].map(section=>link(section))},
+  {label:'고객 및 직원 업무',items:['inbox','feedback','members','lead-trash','staff-notes','mail-settings','staff-account'].map(section=>link(section))},
   {label:'이미지',items:Object.keys(imageSections).map(section=>link(section))},
   {label:'공통 설정',items:[link('navigation'),link('appearance'),link('settings'),link('excel')]}
 ];
