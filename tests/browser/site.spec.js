@@ -100,7 +100,9 @@ test('consultations can be looked up, filtered, manually registered and selectiv
   const nav=page.getByRole('navigation',{name:'관리 메뉴'});
   const consultations=nav.getByRole('link',{name:'상담',exact:true});
   await expect(consultations).toBeVisible();
-  expect(await consultations.evaluate(node=>node.nextElementSibling.querySelector('summary').textContent)).toBe('홈');
+  const shortcuts=nav.locator(':scope > a');
+  await expect(shortcuts.nth(0)).toHaveAttribute('href','/admin');
+  await expect(shortcuts.nth(1)).toHaveAttribute('href','/admin/leads');
   await expect(nav.locator('a[href^="/admin/leads"]')).toHaveCount(1);
   await consultations.click();
   await expect(consultations).toHaveAttribute('aria-current','page');
@@ -236,7 +238,7 @@ test('admin lists and selectors show meaningful names for phones, support and mo
   await page.getByLabel('비밀번호').fill(process.env.BROWSER_TEST_PASSWORD);
   await page.getByRole('button',{name:'로그인',exact:true}).click();
   const table=page.getByRole('table');
-  await expect(table.getByRole('columnheader')).toHaveText(['모델명','제조사','관리','']);
+  await expect(table.getByRole('columnheader')).toHaveText(['모델명','제조사','공개 상태','판매 상태','관리','']);
   await expect(table.getByRole('columnheader').last()).toHaveAccessibleName('관리 코드 복사');
   await expect(table.getByRole('cell',{name:'갤럭시 S26',exact:true})).toBeVisible();
   const productRow=table.getByRole('row').filter({has:page.getByRole('cell',{name:'갤럭시 S26',exact:true})});
@@ -286,8 +288,10 @@ test('dashboard shows public page views and todays new consultations',async({pag
   const homeView=track();
   await page.goto('/');
   expect((await homeView).status()).toBe(204);
+  const publicMenu=page.getByRole('navigation',{name:'주 메뉴'});
+  await publicMenu.getByRole('button',{name:'자동차·보험',exact:true}).click();
   const serviceView=track();
-  await page.getByRole('banner').getByRole('link',{name:'보험',exact:true}).click();
+  await publicMenu.getByRole('link',{name:'보험',exact:true}).click();
   expect((await serviceView).status()).toBe(204);
   const response=await page.request.post('/api/admin/leads',{
     headers:{Origin:new URL(page.url()).origin},

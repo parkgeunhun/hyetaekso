@@ -198,3 +198,14 @@
 .feedback-status[data-state="in_progress"] { background: #fff2cc; color: #754300; }
 .feedback-status[data-state="done"] { background: #e2f4e9; color: #23583c; }
 .feedback-pages { align-items: center; margin-top: 14px; }
+
+.admin-menu-search {display:grid; gap:4px; margin-bottom:12px}
+.admin-menu-search label, .menu-result-count {color:var(--muted); font-size:13px}
+.admin-menu-search input {width:100%; min-width:0}
+.menu-result-count {margin:4px 8px}
+.menu-result-group {display:block; font-size:12px; font-weight:500}
+.admin-sidebar nav a:not(.active) .menu-result-group {color:var(--muted)}
+.policy-history {list-style:none; padding:0}
+.policy-history li {padding:12px 0; border-top:1px solid var(--line); overflow-wrap:anywhere}
+.policy-history li p {margin:4px 0}
+.policy-history .btn {margin-top:5px}

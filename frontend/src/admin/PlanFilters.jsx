@@ -1,7 +1,4 @@
-import {useLayoutEffect,useRef,useState} from 'react';
-import {useNavigationType,useSearchParams} from 'react-router-dom';
-
-const defaults={q:'',carrier:'',minFee:'',maxFee:'',enabled:'',sort:'carrier'};
+export const planDefaults={q:'',carrier:'',minFee:'',maxFee:'',enabled:'',sort:'carrier'};
 const sorts=['carrier','name','fee-asc','fee-desc'];
 const amount=value=>/^\d+$/.test(value)&&Number.isSafeInteger(Number(value))?value:'';
 
@@ -15,31 +12,6 @@ export function readPlanFilters(params) {
 }
 export function invalidPlanRange(filters) {
   return filters.minFee!==''&&filters.maxFee!==''&&Number(filters.minFee)>Number(filters.maxFee);
-}
-export function usePlanFilters() {
-  const [params,setParams]=useSearchParams(),navigationType=useNavigationType();
-  const [filters,setFilters]=useState(()=>readPlanFilters(params));
-  const latestParams=useRef(params),pendingSearch=useRef(null);
-  useLayoutEffect(()=>{
-    const search=params.toString();
-    if(pendingSearch.current===search){pendingSearch.current=null;return;}
-    if(pendingSearch.current!==null&&navigationType==='REPLACE')return;
-    pendingSearch.current=null;
-    latestParams.current=params;
-    setFilters(readPlanFilters(params));
-  },[params,navigationType]);
-  function update(patch) {
-    const next=new URLSearchParams(latestParams.current);
-    for(const [key,value] of Object.entries(patch)) {
-      if(value===defaults[key])next.delete(key);else next.set(key,value);
-    }
-    latestParams.current=next;
-    pendingSearch.current=next.toString();
-    // Keep controlled inputs synchronous; router transitions only persist the URL.
-    setFilters(readPlanFilters(next));
-    setParams(next,{replace:true});
-  }
-  return [filters,update];
 }
 export function filterPlans(rows,filters) {
   if(invalidPlanRange(filters))return [];
@@ -61,7 +33,7 @@ export function filterPlans(rows,filters) {
 }
 
 export default function PlanFilters({filters,update,carriers=[],rows,count,loaded}) {
-  const active=Object.entries(defaults).some(([key,value])=>filters[key]!==value);
+  const active=Object.entries(planDefaults).some(([key,value])=>filters[key]!==value);
   const options=new Map(carriers.map(row=>[row.id,row.name]));
   for(const row of rows)if(row.carrier_id&&!options.has(row.carrier_id))options.set(row.carrier_id,row.carrier||'통신사 확인 필요');
   const invalid=invalidPlanRange(filters);
@@ -80,7 +52,7 @@ export default function PlanFilters({filters,update,carriers=[],rows,count,loade
       <label>정렬<select value={filters.sort} onChange={e=>update({sort:e.target.value})}><option value="carrier">통신사·이름순</option><option value="fee-asc">월정액 낮은순</option><option value="fee-desc">월정액 높은순</option><option value="name">요금제 이름순</option></select></label>
     </div>
     {invalid&&<p id="plan-fee-error" className="message error" role="alert">최대 월정액을 최소 월정액 이상으로 입력해 주세요.</p>}
-    <div className="plan-filter-summary"><span role="status">{loaded?`전체 ${rows.length}개 중 ${count}개 표시`:'요금제를 불러오는 중입니다.'}</span><button type="button" className="btn" disabled={!active} onClick={()=>update(defaults)}>필터 초기화</button></div>
+    <div className="plan-filter-summary"><span role="status">{loaded?`전체 ${rows.length}개 중 ${count}개 표시`:'요금제를 불러오는 중입니다.'}</span><button type="button" className="btn" disabled={!active} onClick={()=>update(planDefaults)}>필터 초기화</button></div>
     <small className="plan-table-hint">표를 좌우로 밀면 수정·삭제 버튼까지 볼 수 있습니다.</small>
   </section>;
 }
