@@ -1,3 +1,4 @@
+import {snapshot} from './catalog-history.js';
 import { offerEditLimit,offerTitle } from '../../shared/offer-editor.js';
 import { definitions,saveRecord } from './records.js';
 import { ApiError,invalid,text } from './security.js';
@@ -27,7 +28,7 @@ function values(input) {
 
 const matches=(row,expected)=>fields.every(([key])=>row[key]===expected[key]);
 
-export async function saveOfferChanges(db,changes) {
+export async function saveOfferChanges(db,changes,actor) {
   if(!Array.isArray(changes)||!changes.length||changes.length>offerEditLimit) {
     throw invalid('한 번에 1~'+offerEditLimit+'개 가격 조건을 저장할 수 있습니다.');
   }
@@ -43,6 +44,7 @@ export async function saveOfferChanges(db,changes) {
     // Lock the existing rows before comparing snapshots or updating any condition.
     await db.run('UPDATE offers SET extra=extra WHERE id IN ('+placeholders+')',ids);
     const current=new Map((await db.all(namedOffers+' WHERE o.id IN ('+placeholders+')',ids)).map(row=>[row.id,row]));
+    if(actor&&edits.some(({id,after})=>current.has(id)&&!matches(current.get(id),after)))await snapshot(db,'가격 조건 변경 전',actor);
     for(const {id,before,after} of edits) {
       const row=current.get(id);
       if(!row) throw new ApiError(409,'offer_changed','수정 중인 가격 조건이 삭제되었습니다. 목록을 새로 열어 확인해 주세요.');

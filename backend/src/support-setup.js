@@ -1,3 +1,4 @@
+import {snapshot} from './catalog-history.js';
 import {officialEndpoint,officialRequest,parseOfficial,fetchOfficial,limitedText,carrierCode} from './carrier-support.js';
 import {joins,offer,storageKey,supportSignature} from './catalog.js';
 import {ApiError,choice,digest,invalid,money,text} from './security.js';
@@ -60,7 +61,7 @@ export async function previewSupport(db,input,fetcher=fetch) {
     return {...result,version:digest(JSON.stringify(result)),checkedAt};
   } catch(error) {throw new ApiError(422,'source_mismatch',error instanceof SyntaxError?'공식 지원금 응답 형식이 바뀌었습니다.':error.message);}
 }
-export async function importSupport(db,input,fetcher=fetch) {
+export async function importSupport(db,input,fetcher=fetch,actor) {
   const requestKey=text(input.requestKey,'저장 요청 번호',36);
   if(!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(requestKey))throw invalid('저장 요청 번호를 확인해 주세요.');
   const existingId=input.productId?text(input.productId,'휴대폰',64):null;
@@ -70,6 +71,7 @@ export async function importSupport(db,input,fetcher=fetch) {
     const marker='support-import:'+requestKey;
     const [prior]=await db.all('SELECT value FROM settings WHERE id=?',[marker]);
     if(prior)return JSON.parse(prior.value);
+    if(actor)await snapshot(db,'공식 상품 연결 전',actor);
     let product;
     if(existingId){
       await db.run('UPDATE products SET sort_order=sort_order WHERE id=?',[existingId]);

@@ -195,15 +195,16 @@ export function Excel() {
   async function run(apply) {
     setBusy(true);setMessage('');
     try {
-      if(file.size>4*1024*1024)throw new Error('최대 4MB의 XLSX 파일을 선택하세요.');
-      const result=await api('/admin/excel/'+entity,{method:'POST',body:{file:await toBase64(file),apply,fingerprint:preview?.fingerprint}});
+      if(file.size>4*1024*1024)throw new Error('최대 4MB의 파일을 선택하세요.');
+      const csv=entity==='products'&&/\.csv$/i.test(file.name);
+      const result=await api('/admin/excel/'+entity,{method:'POST',body:{file:csv?await file.text():await toBase64(file),format:csv?'csv':'xlsx',apply,fingerprint:preview?.fingerprint}});
       setPreview(apply?null:result);setMessage(result.rows+'개 행 '+(apply?'저장 완료':'검증 완료. 적용하면 저장됩니다.'));
     } catch(error){setMessage(error.message);setPreview(null);}finally{setBusy(false);}
   }
   return <><h1>엑셀 가져오기·내보내기</h1><section className="admin-panel form-stack"><p>양식을 다운로드한 뒤 필요한 행을 편집하세요. 관리 코드가 있는 행은 해당 항목을 업데이트합니다.</p>
     <label>엑셀 종류<select value={entity} disabled={busy} onChange={e=>{setEntity(e.target.value);setPreview(null);}}>{Object.entries(entities).map(([key,value])=><option key={key} value={key}>{value.title}</option>)}</select></label>
-    <a className="btn" href={'/api/admin/excel/'+entity}>XLSX 다운로드</a>
-    <label>가져올 파일<input type="file" accept=".xlsx" disabled={busy} onChange={e=>{setFile(e.target.files[0]||null);setPreview(null);}}/></label>
+    <a className="btn" href={'/api/admin/excel/'+entity}>XLSX 다운로드</a>{entity==='products'&&<a className="btn" href="/api/admin/excel/products?format=csv">상품 CSV 다운로드</a>}
+    <label>가져올 파일<input type="file" accept={entity==='products'?'.xlsx,.csv':'.xlsx'} disabled={busy} onChange={e=>{setFile(e.target.files[0]||null);setPreview(null);}}/></label>
     <div className="actions"><button className="btn" disabled={!file||busy} onClick={()=>run(false)}>변경 미리보기</button>{preview&&<button className="btn primary" disabled={busy} onClick={()=>run(true)}>검증한 변경 적용</button>}</div>{message&&<p role="status">{message}</p>}
   </section></>;
 }

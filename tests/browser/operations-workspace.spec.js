@@ -1,0 +1,25 @@
+import {test,expect} from '@playwright/test';
+
+test('a member can sign up and staff can record a private dealer policy',async({page,browser,baseURL})=>{
+  await page.goto('/register');
+  await page.getByLabel('이메일',{exact:true}).fill('member-'+Date.now()+'@example.test');
+  await page.getByLabel('비밀번호',{exact:true}).fill('local-member-'+Date.now());
+  await page.getByLabel('이름',{exact:true}).fill('시험 회원');
+  await page.getByLabel('휴대폰 번호',{exact:true}).fill('01000001234');
+  await page.locator('input[name="consent"]').check();
+  await page.getByRole('button',{name:'회원가입',exact:true}).click();
+  await expect(page.getByRole('heading',{name:'내 신청 내역'})).toBeVisible();
+  expect((await page.request.get('/api/admin/dealer-policies')).status()).toBe(401);
+  const staff=await browser.newContext({baseURL});
+  try{
+    const signed=await staff.request.post('/api/admin/login',{headers:{origin:baseURL,'cf-connecting-ip':'198.51.100.61'},data:{username:'browser-admin',password:process.env.BROWSER_TEST_PASSWORD}});
+    expect(signed.status()).toBe(200);
+    const panel=await staff.newPage();await panel.goto('/admin/dealer-policies');
+    await panel.getByLabel('거래처',{exact:true}).fill('시험 거래처');
+    const offer=panel.getByLabel('적용 조건');await expect(offer.locator('option').nth(1)).toBeAttached();
+    await offer.selectOption({index:1});await panel.getByLabel('판매 정책 금액(원)').fill('777');
+    await panel.getByRole('button',{name:'정책 기록',exact:true}).click();
+    await expect(panel.getByText('거래처 정책을 기록했습니다.',{exact:true})).toBeVisible();
+    await expect(panel.getByText('시험 거래처 · 777원',{exact:true})).toBeVisible();
+  }finally{await staff.close();}
+});

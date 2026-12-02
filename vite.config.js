@@ -5,6 +5,8 @@ import { localDatabase,seedDemo } from './scripts/local-db.mjs';
 import { localMedia } from './scripts/local-media.mjs';
 import { handleApi } from './backend/src/api.js';
 
+import {sendPreviewMail} from './scripts/preview-mail.mjs';
+
 function localApi(env) {
   return {
     name:'hyetaekso-local-api',
@@ -21,7 +23,7 @@ function localApi(env) {
             const init={method:incoming.method,headers:incoming.headers};
             if(!['GET','HEAD'].includes(init.method))Object.assign(init,{body:Readable.toWeb(incoming),duplex:'half'});
             const request=new Request(new URL(incoming.url,origin),init);
-            const response=await handleApi(request,{...env,APP_ORIGIN:env.APP_ORIGIN||origin,LOCAL_DEV:true,MEDIA},db);
+            const response=await handleApi(request,{...env,APP_ORIGIN:env.APP_ORIGIN||origin,LOCAL_DEV:true,MEDIA,SEND_MAIL:(config,message)=>sendPreviewMail(config,message,env)},db);
             outgoing.writeHead(response.status,Object.fromEntries(response.headers));
             if(response.body)Readable.fromWeb(response.body).pipe(outgoing);else outgoing.end();
           } catch {outgoing.writeHead(500);outgoing.end();}

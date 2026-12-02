@@ -1,3 +1,5 @@
+import {LeadMail} from './MailAdmin.jsx';
+import {downloadReceipt} from '../services/receipt.js';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Modal, Status } from '../components/common.jsx';
@@ -63,6 +65,13 @@ function LeadDetails({id,onClose,onSaved}) {
     <Status resource={detail}/>
     {row&&<form className="form-stack" onSubmit={save}>
       <p>{row.receipt} · {row.service}</p>
+      <div className="actions"><button type="button" className="btn" disabled={busy} onClick={async()=>{
+        setBusy(true);try{await downloadReceipt(row);}catch(e){setResult({error:true,message:e.message});}finally{setBusy(false);}
+      }}>신청서 PDF 내려받기</button>
+      <button type="button" className="btn" disabled={busy} onClick={async()=>{
+        setBusy(true);try{await api('/admin/lead-trash/'+encodeURIComponent(id),{method:'POST'});onSaved();onClose();}
+        catch(e){setResult({error:true,message:e.message});}finally{setBusy(false);}
+      }}>휴지통으로 이동</button></div>
       <p>{[row.name,row.phone,row.birth].filter(Boolean).join(' · ')}</p>
       {row.email&&<p>이메일 {row.email}</p>}
       <p className="preserve">{row.details}</p>
@@ -75,6 +84,7 @@ function LeadDetails({id,onClose,onSaved}) {
       <button className="btn primary" disabled={busy}>저장</button>
       {result&&<p className={'message'+(result.error?' error':'')} role={result.error?'alert':'status'}>{result.message}</p>}
     </form>}
+    {row?.email&&<LeadMail id={id} recipient={row.email}/>}
   </Modal>;
 }
 
@@ -127,6 +137,7 @@ export default function Leads() {
     <div className="admin-head">
       <h1>상담 접수</h1>
       <div className="actions">
+        <a className="btn" href="/api/admin/lead-csv" download>상담 CSV 내려받기</a>
         <Link className="btn" to="/admin/intake-settings">상담 접수 설정</Link>
         <button className="btn primary" type="button" onClick={()=>setAdding(true)}>상담 수동 등록</button>
       </div>

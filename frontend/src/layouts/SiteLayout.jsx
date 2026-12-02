@@ -50,7 +50,7 @@ export default function SiteLayout() {
   },[location.pathname]);
   useEffect(()=>{
     const key=location.pathname.split('/')[1];
-    document.title=(menuLabel(key,navigation)??({phones:'휴대폰',consult:'상담 신청',lookup:'상담 조회',privacy:'개인정보처리방침',terms:'이용약관',sitemap:'사이트맵',board:boardTitles[location.pathname.split('/')[2]]}[key]||'생활에 필요한 혜택'))+' | 혜택소';
+    document.title=(menuLabel(key,navigation)??({login:'회원 로그인',register:'회원가입',account:'내 계정',application:'신청 상세',phones:'휴대폰',consult:'상담 신청',lookup:'상담 조회',privacy:'개인정보처리방침',terms:'이용약관',sitemap:'사이트맵',board:boardTitles[location.pathname.split('/')[2]]}[key]||'생활에 필요한 혜택'))+' | 혜택소';
   },[location.pathname,navigation]);
   useEffect(()=>{
     if(settings.motion==='off'||!('IntersectionObserver' in window)||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
@@ -81,7 +81,7 @@ export default function SiteLayout() {
     <main id="content" key={location.pathname} className={'page '+(settings.motion==='off'?'no-motion':'')}><Outlet/></main>
     <footer className="site-footer"><div className="wrap footer-grid"><div><Logo/><p>{settings.company}</p>{settings.representative&&<p>대표이사 {settings.representative}</p>}{settings.registration&&<p>사업자등록번호 {settings.registration}</p>}{settings.address&&<p>{settings.address}</p>}</div>
       <div><strong>고객센터</strong>{settings.phone&&<p>{settings.phone}</p>}{settings.hours&&<p>{settings.hours}</p>}{settings.email&&<a href={'mailto:'+settings.email}>{settings.email}</a>}</div>
-      <div><strong>바로가기</strong><Link to="/privacy">개인정보처리방침</Link><Link to="/terms">이용약관</Link><Link to="/support">고객센터</Link><Link to="/sitemap">사이트맵</Link></div>
+      <div><strong>바로가기</strong><Link to="/account">내 계정</Link><Link to="/login">회원 로그인</Link><Link to="/register">회원가입</Link><Link to="/lookup">상담 조회</Link><Link to="/privacy">개인정보처리방침</Link><Link to="/terms">이용약관</Link><Link to="/support">고객센터</Link><Link to="/sitemap">사이트맵</Link></div>
       <div className="footer-sign">더 나은 일상의 시작<br/><b>혜택소</b><small>LIFE BENEFIT PLATFORM</small></div></div></footer>
   </ConsultationDialog></div></SiteContext.Provider>;
 }

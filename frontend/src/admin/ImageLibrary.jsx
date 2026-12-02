@@ -4,6 +4,7 @@ import { mediaAccept, mediaCategories } from '../../../shared/media-library.js';
 import { Modal, Status } from '../components/common.jsx';
 import { useResource } from '../hooks/data.js';
 import { api } from '../services/api.js';
+import {ImageCrop,MediaTrash} from './MediaRevisions.jsx';
 import CopyCode from './CopyCode.jsx';
 
 export function uploadMedia(file, category) {
@@ -18,7 +19,7 @@ function CategoryOptions({all}) {
   </>;
 }
 
-function Gallery({initialCategory,kind,onSelect,onEdit}) {
+function Gallery({initialCategory,kind,onSelect,onEdit,onArchived}) {
   const [category,setCategory]=useState(initialCategory);
   const [filterKind,setFilterKind]=useState(kind);
   const [query,setQuery]=useState('');
@@ -36,6 +37,11 @@ function Gallery({initialCategory,kind,onSelect,onEdit}) {
   const selectedFiles=uploads.filter(item=>selected.includes(item.id));
   const allSelected=uploads.length>0&&selectedFiles.length===uploads.length;
 
+  async function archiveSelected(){
+    setDeleting(true);
+    try{await api('/admin/media-trash/archive',{method:'POST',body:{ids:selectedFiles.map(file=>file.id)}});onArchived();}
+    catch(error){setMessage(error.message);}finally{setDeleting(false);}
+  }
   function choosePage(next) {
     setPage(next);setSelected([]);setMessage('');
   }
@@ -73,6 +79,7 @@ function Gallery({initialCategory,kind,onSelect,onEdit}) {
     {resource.data&&<>
       {!onSelect&&uploads.length>0&&<div className="actions media-library-actions">
         <label className="checkbox"><input type="checkbox" checked={allSelected} onChange={()=>setSelected(allSelected?[]:uploads.map(item=>item.id))}/>이 페이지 전체 선택</label>
+        <button className="btn" type="button" disabled={deleting||!selectedFiles.length} onClick={archiveSelected}>선택 항목 휴지통으로</button>
         <button className="btn danger" type="button" disabled={!selectedFiles.length} onClick={()=>confirmDelete(selectedFiles)}>선택 삭제{selectedFiles.length>0?' ('+selectedFiles.length+')':''}</button>
       </div>}
       {items.length===0&&<p className="message">이 조건에 해당하는 파일이 없습니다.</p>}
@@ -144,6 +151,7 @@ function EditMedia({item,onClose,onSaved}) {
       {error&&<p className="message error" role="alert">{error}</p>}
       <button className="btn primary" disabled={busy}>저장</button>
     </form>
+    <ImageCrop item={item} onSaved={onSaved}/>
   </Modal>;
 }
 
@@ -175,7 +183,8 @@ export default function ImageLibrary({category,title}) {
       {busy&&<p role="status">업로드 중…</p>}
       {result&&<p role={result.error?'alert':'status'} className={'message '+(result.error?'error':'')}>{result.message}</p>}
     </div>
-    <div className="admin-panel"><Gallery key={version} initialCategory={category} kind="all" onEdit={setEdit}/></div>
+    <div className="admin-panel"><Gallery key={version} initialCategory={category} kind="all" onEdit={setEdit} onArchived={()=>setVersion(n=>n+1)}/></div>
+    <MediaTrash refresh={version} onChange={()=>setVersion(n=>n+1)}/>
     {edit&&<EditMedia item={edit} onClose={()=>setEdit(null)} onSaved={()=>{setEdit(null);setVersion(current=>current+1);}}/>}
   </>;
 }

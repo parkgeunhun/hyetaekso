@@ -1,3 +1,4 @@
+import {memberSession,guestLifetime} from './members.js';
 import { digest, token, text, choice, money, invalid, ApiError, rateLimit } from './security.js';
 import { quote, product } from './catalog.js';
 import { settings, statuses } from './records.js';
@@ -38,7 +39,7 @@ async function insertLead(db,{requestKey,service,name,phone,email='',birth='',de
   );
   return {id,receipt};
 }
-export async function submitLead(db,request,input) {
+export async function submitLead(db,request,input,guestHash) {
   await rateLimit(db,request,'lead',12,3600000);
   const config=await settings(db);
   if (!config.intake) throw new ApiError(503,'intake_closed','현재 온라인 상담 접수를 준비하고 있습니다.');
@@ -97,8 +98,13 @@ export async function submitLead(db,request,input) {
   const consent={text:config.consent,label:config.consent_label,privacy:config.privacy,agreedAt:createdAt,
     ...(email?{emailNotice:consultationEmailNotice}:{})};
   try {
-    const {receipt}=await insertLead(db,{requestKey,service,name,phone,email,birth,details,snapshot,consent,createdAt});
-    return {receipt,message:config.success_text};
+    return await db.transaction(async()=>{
+      const member=await memberSession(request,db);
+      const {id,receipt}=await insertLead(db,{requestKey,service,name,phone,email,birth,details,snapshot,consent,createdAt});
+      if(member)await db.run('INSERT INTO customer_applications(lead_id,member_id) VALUES(?,?)',[id,member.id]);
+      else if(guestHash)await db.run('INSERT INTO guest_applications(lead_id,session_hash,expires_at) VALUES(?,?,?)',[id,guestHash,createdAt+guestLifetime*1000]);
+      return {receipt,message:config.success_text};
+    });
   } catch(error) {
     const [existing]=await db.all('SELECT receipt,phone FROM leads WHERE request_key=?',[requestKey]);
     if (existing?.phone===phone) return {receipt:existing.receipt,message:config.success_text};
@@ -134,7 +140,7 @@ export async function deleteLeads(db,ids) {
 }
 export async function lookupLead(db,request,input) {
   await rateLimit(db,request,'lookup',10,900000);
-  const [row]=await db.all('SELECT receipt,service,status,created_at FROM leads WHERE receipt=? AND phone=?',
+  const [row]=await db.all('SELECT receipt,service,status,created_at FROM leads WHERE receipt=? AND phone=? AND NOT EXISTS(SELECT 1 FROM lead_trash t WHERE t.lead_id=leads.id)',
     [text(input.receipt,'신청번호',64).toUpperCase(),phoneNumber(input.phone)]);
   if (!row) throw new ApiError(404,'not_found','신청번호와 전화번호를 확인해 주세요.');
   return row;

@@ -34,6 +34,8 @@ export async function lockMediaReferences(db, ...urls) {
   // File deletion and record saves serialize on the same rows. Use a write to
   // check for tombstones even if this transaction already took a read snapshot.
   const matched=await lockMediaFiles(db,keys);
+  const archived=await db.run('UPDATE media_trash SET archived_at=archived_at WHERE file_id IN ('+keys.map(()=>'?').join(',')+')',keys);
+  if(archived.affectedRows??archived.changes)throw new ApiError(409,'media_archived','휴지통에서 파일을 복원한 후 선택해 주세요.');
   if ((matched.affectedRows ?? matched.changes)===keys.length) return;
   const deleted = await db.run('UPDATE media_deleted SET id=id WHERE id IN ('+keys.map(()=>'?').join(',')+')',keys);
   if (deleted.affectedRows ?? deleted.changes) {

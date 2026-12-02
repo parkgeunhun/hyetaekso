@@ -5,6 +5,11 @@ import { useResource } from '../hooks/data.js';
 import { Logo } from '../layouts/SiteLayout.jsx';
 import { Icon,Status } from '../components/common.jsx';
 import { entities } from './fields.js';
+import {MailAdmin,StaffAccount} from './MailAdmin.jsx';
+import CatalogHistory from './CatalogHistory.jsx';
+import ServiceModels from './ServiceModels.jsx';
+import DealerPolicies from './DealerPolicies.jsx';
+import {Members,LeadTrash,StaffNotes} from './CustomerWorkspace.jsx';
 import Leads from './Leads.jsx';
 import { Records,SiteSettings,Excel } from './Editors.jsx';
 import AppearanceEditor from './AppearanceEditor.jsx';
@@ -37,6 +42,8 @@ const titles={
   ...Object.fromEntries(Object.entries(serviceSections).map(([section,{label}])=>[section,label+' 추가 안내'])),
   ...Object.fromEntries(Object.entries(boardSections).map(([section,kind])=>[section,boardTitles[kind]])),
   ...Object.fromEntries(Object.entries(imageSections).map(([section,category])=>[section,mediaCategories[category]??'전체 이미지'])),
+  'mobility-models':'차량 목록','rental-models':'렌탈 모델 목록','mail-settings':'이메일 관리','staff-account':'관리자 계정',
+  'catalog-history':'카탈로그 버전','dealer-policies':'거래처 정책',members:'회원 관리','lead-trash':'상담 휴지통','staff-notes':'업무 메모',
   sync:'지원금 갱신',excel:'엑셀 일괄 작업',leads:'상담 접수',settings:'화면 움직임',
   appearance:'로고·탭 아이콘',navigation:'메뉴 관리',contact:'회사·고객센터 정보',privacy:'개인정보처리방침',
   terms:'이용약관','phone-registration':'휴대폰 등록','phone-guide':'휴대폰 안내 문구',
@@ -45,10 +52,11 @@ const titles={
 const link=(section,label=entities[section]?.title||titles[section])=>({section,label});
 const serviceTools={
   telecom:[
-    {label:'휴대폰 관리',items:['phone-registration','products','manufacturers','categories','capacities','colors','phone-guide'].map(section=>link(section))},
-    {label:'요금제·지원금',items:['carriers','plans','offers','supports','sync','support-sources'].map(section=>link(section))}
+    {label:'휴대폰 관리',items:['phone-registration','products','manufacturers','categories','capacities','colors','phone-guide','catalog-history'].map(section=>link(section))},
+    {label:'요금제·지원금',items:['carriers','plans','offers','supports','sync','dealer-policies','support-sources'].map(section=>link(section))}
   ],
-  rental:[link('board-rental')],
+  mobility:[link('mobility-models')],
+  rental:[link('board-rental'),link('rental-models')],
   support:['board-notice','board-faq','board-review','board-qna','board-page','contact','privacy','terms'].map(section=>link(section))
 };
 const groups=[
@@ -58,6 +66,7 @@ const groups=[
     link('service-'+slug,'추가 안내'),
     ...(serviceTools[slug]??[])
   ]})),
+  {label:'고객 및 직원 업무',items:['members','lead-trash','staff-notes','mail-settings','staff-account'].map(section=>link(section))},
   {label:'이미지',items:Object.keys(imageSections).map(section=>link(section))},
   {label:'공통 설정',items:[link('navigation'),link('appearance'),link('settings'),link('excel')]}
 ];
@@ -83,7 +92,7 @@ function Login({onLogin,logo}) {
     try {onLogin(await api('/admin/login',{method:'POST',body:Object.fromEntries(new FormData(event.currentTarget))}));}
     catch(error){setError(error.message);}finally{setBusy(false);}
   }
-  return <main className="login-page"><form className="form-panel" onSubmit={submit}><Logo image={logo}/><h1>관리자 로그인</h1><p>혜택소 운영 계정으로 로그인하세요.</p><label>아이디<input name="username" autoComplete="username" required/></label><label>비밀번호<input name="password" type="password" autoComplete="current-password" required/></label>{error&&<p role="alert" className="message error">{error}</p>}<button className="btn primary" disabled={busy}>{busy?'로그인 중…':'로그인'}</button></form></main>;
+  return <main className="login-page"><form className="form-panel" onSubmit={submit}><Logo image={logo}/><h1>관리자 로그인</h1><p>혜택소 운영 계정으로 로그인하세요.</p><label>아이디<input name="username" autoComplete="username" required/></label><label>비밀번호<input name="password" type="password" autoComplete="current-password" required/></label>{error&&<p role="alert" className="message error">{error}</p>}<button className="btn primary" disabled={busy}>{busy?'로그인 중…':'로그인'}</button><Link to="/admin/reset-password">관리자 비밀번호 찾기</Link></form></main>;
 }
 const formatCount=value=>Number(value).toLocaleString('ko-KR');
 
@@ -149,7 +158,7 @@ function Sync({refs,onChanged}) {
   const status=useResource('/admin/sync/status'),summary=status.data;
   async function run() {
     setBusy(true);
-    try {const result=await api('/admin/sync',{method:'POST'});setMessage(result.message);resource.retry();status.retry();}catch(error){setMessage(error.message);}finally{setBusy(false);}
+    try {const result=await api('/admin/sync',{method:'POST'});setMessage(result.message);resource.retry();status.retry();onChanged();}catch(error){setMessage(error.message);}finally{setBusy(false);}
   }
   return <>
     <div className="admin-head"><h1>지원금 갱신</h1><button className="btn primary" disabled={busy||summary?.ready===0} onClick={run}>{busy?'갱신 중…':'지금 갱신'}</button></div>
@@ -187,10 +196,21 @@ function Sync({refs,onChanged}) {
           <CopyCode code={row.id} label={time(row.created_at,'Asia/Seoul')+' 지원금 갱신'}/>
         </div>
         <p>{row.message}</p>
+        {row.changes?.length>0&&<SupportChanges changes={row.changes}/>}
         <SyncIssues issues={row.issues}/>
       </li>)}</ul>
     </section>
   </>;
+}
+function SupportChanges({changes}) {
+  const won=value=>Number(value).toLocaleString('ko-KR')+'원';
+  return <details><summary>지원금 변동 내역 ({changes.length}개)</summary>
+    <ul>{changes.map(change=><li key={change.offerId}>
+      <strong>{[change.product,change.storage,change.carrier,change.plan,change.join].join(' · ')}</strong>
+      <p>{change.previous===null?'최초 조회':won(change.previous)} → {won(change.amount)} · {change.source}</p>
+      {change.manual&&<p>현재 고객 견적에는 수동 지원금 {won(change.applied)} 적용 중</p>}
+    </li>)}</ul>
+  </details>;
 }
 function SyncIssues({issues=[]}) {
   if(!issues.length)return null;
@@ -230,6 +250,12 @@ function Workspace({user,logout,site}) {
       {Object.hasOwn(settingSections,section)&&<SiteSettings key={section} only={settingSections[section]} title={titles[section]} onChanged={site.retry}/>}
       {section==='excel'&&<Excel/>}
       {section==='leads'&&<Leads/>}
+      {section==='mail-settings'&&<MailAdmin/>}{section==='staff-account'&&<StaffAccount/>}
+      {section==='mobility-models'&&<ServiceModels key={section} kind="mobility"/>}
+      {section==='rental-models'&&<ServiceModels key={section} kind="rental"/>}
+      {section==='catalog-history'&&<CatalogHistory onChanged={refresh}/>}
+      {section==='dealer-policies'&&<DealerPolicies offers={refs.offers}/>}
+      {section==='members'&&<Members/>}{section==='lead-trash'&&<LeadTrash/>}{section==='staff-notes'&&<StaffNotes/>}
       {section==='sync'&&<Sync refs={refs} onChanged={refresh}/>}
       {section==='offers'&&<OfferEditor refs={refs} onChanged={refresh}/>}
       {section!=='offers'&&Object.hasOwn(entities,section)&&<Records key={section} entity={section} refs={refs} onChanged={section==='banners'?site.retry:refresh}/>}

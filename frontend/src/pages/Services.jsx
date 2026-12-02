@@ -2,6 +2,7 @@ import { useEffect,useRef,useState } from 'react';
 import { Link,useParams } from 'react-router-dom';
 import { menu,pages,boardTitles } from './content.js';
 import { Hero,Breadcrumb,Section,Steps,Callout,Art,Icon,Status,Modal } from '../components/common.jsx';
+import ServiceModelList from './ServiceModelList.jsx';
 import { useSite } from '../layouts/SiteLayout.jsx';
 import { useResource } from '../hooks/data.js';
 import { homeHero, homePromises, heroAppearance, heroSlot, cardSlot, serviceCardTile } from '../../../shared/site-appearance.js';
@@ -67,11 +68,6 @@ function ServiceCards({data,slug,onInsurance}) {
     </div>
   </Section>;
 }
-const brands=[['현대','국산차','전기차','SUV','승용차'],['기아','국산차','전기차','하이브리드','승합차'],['제네시스','국산차','SUV','승용차'],['쉐보레','국산차','SUV'],['르노코리아','국산차','하이브리드','SUV'],['KG모빌리티','국산차','SUV'],['BMW','수입차','전기차','SUV','승용차'],['벤츠','수입차','전기차','승용차'],['아우디','수입차','SUV'],['폭스바겐','수입차','SUV'],['테슬라','수입차','전기차'],['볼보','수입차','하이브리드'],['렉서스','수입차','하이브리드'],['토요타','수입차','하이브리드'],['포르쉐','수입차','승용차'],['랜드로버','수입차','SUV']];
-function MobilityBrands() {
-  const [filter,setFilter]=useState('전체');
-  return <Section title="다양한 브랜드와 차량을 만나보세요" className="center"><div className="tabs" aria-label="차량 분류">{['전체','국산차','수입차','전기차','하이브리드','SUV','승합차','승용차'].map(value=><button key={value} aria-pressed={filter===value} onClick={()=>setFilter(value)}>{value}</button>)}</div><div className="brands">{brands.filter(row=>filter==='전체'||row.includes(filter)).map(([brand])=><ConsultationLink key={brand} service="모빌리티" detail={brand}><Icon name="CarFront" size={22}/>{brand}</ConsultationLink>)}</div></Section>;
-}
 function AboutCompany({settings,image}) {
   const info=[
     ['상호',settings.company],['대표자',settings.representative],['사업자등록번호',settings.registration],
@@ -91,11 +87,11 @@ export function ServicePage({slug}) {
   const [detail,setDetail]=useState(null);
   return <><Breadcrumb title={name}/><Hero data={data} image={visual?.image || visual?.mobile}/>
     {slug==='support'?<SupportBody/>:<>
-      {slug==='mobility'&&<MobilityBrands/>}
+      {slug==='mobility'&&<ServiceModelList key="mobility" kind="mobility"/>}
       <ServiceCards data={data} slug={slug} onInsurance={setDetail}/>
       {slug==='about'&&<AboutCompany settings={settings} image={appearance?.['about-company']?.image}/>}
       {slug==='telecom'&&<Section title="통신 결합 할인"><div className="benefit-box"><span>인터넷</span><b>+</b><span>휴대폰</span><b>+</b><span>TV</span><b>=</b><span>결합 할인 상담</span></div></Section>}
-      {slug==='rental'&&<RentalItems/>}
+      {slug==='rental'&&<><RentalItems/><ServiceModelList key="rental" kind="rental"/></>}
       <Callout title={slug==='about'?'함께 성장할 파트너를 찾습니다':name+' 상담이 필요하신가요?'} service={slug==='about'?'제휴·입점':serviceByPage[slug]} phone={settings.phone}/>
       {detail&&<Modal title={detail.title} onClose={()=>setDetail(null)}><p>{detail.detail}</p><p>{detail.second}</p><p className="message">보장과 가입 조건은 보험사와 개별 상품에 따라 달라집니다.</p></Modal>}
     </>}

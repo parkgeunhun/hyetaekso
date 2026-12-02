@@ -1,6 +1,12 @@
+import {listServiceModels,editServiceModels} from './service-models.js';
+import {mailAdmin,recoveryApi} from './mail-workflow.js';
+import { memberSession, memberApi, memberAdmin, guestSession, guestLifetime, applicationDocument } from './members.js';
+import {catalogHistory,snapshot,versionedTable} from './catalog-history.js';
+import {dealerPolicies} from './dealer-policies.js';
+import { backOffice } from './back-office.js';
 import { serveMedia } from './media-response.js';
 import { databaseMedia, mediaKey, mediaLimit, mediaTypes } from './media-store.js';
-import { deleteMedia, listMedia, mediaDetails, updateMedia } from './media-library.js';
+import { deleteMedia, listMedia, mediaDetails, updateMedia, mediaTrash, reviseImage } from './media-library.js';
 import { listBanners } from './banner-text.js';
 import { ApiError, invalid, digest, token, matchesPassword, cookie, accountSession, requireOrigin, rateLimit, readJson, text, choice } from './security.js';
 import { listProducts, product, quote } from './catalog.js';
@@ -27,14 +33,15 @@ const body=async(request,limit)=>{
 };
 async function dashboard(db) {
   const now=Date.now(),today=koreaDay(now);
-  const leads=await db.all('SELECT status,COUNT(*) AS count FROM leads GROUP BY status');
+  const active='NOT EXISTS (SELECT 1 FROM lead_trash t WHERE t.lead_id=leads.id)';
+  const leads=await db.all('SELECT status,COUNT(*) AS count FROM leads WHERE '+active+' GROUP BY status');
   const [products]=await db.all("SELECT COUNT(*) AS count FROM products WHERE status='published'");
-  const [overdue]=await db.all("SELECT COUNT(*) AS count FROM leads WHERE status='접수완료' AND created_at<?",[now-86400000]);
-  const [newLeads]=await db.all('SELECT COUNT(*) AS count FROM leads WHERE created_at>=? AND created_at<?',[today.start,today.end]);
+  const [overdue]=await db.all("SELECT COUNT(*) AS count FROM leads WHERE status='접수완료' AND created_at<? AND "+active,[now-86400000]);
+  const [newLeads]=await db.all('SELECT COUNT(*) AS count FROM leads WHERE created_at>=? AND created_at<? AND '+active,[today.start,today.end]);
   const [sync]=await db.all('SELECT status,message,created_at FROM sync_runs ORDER BY created_at DESC LIMIT 1');
   return {leads,products:products.count,overdue:overdue.count,sync,newLeadsToday:newLeads.count,pageViews:await recentPageViews(db,now)};
 }
-async function media(request,store,params) {
+async function mediaPayload(request) {
   const contentType=request.headers.get('content-type');
   const extension=Object.keys(mediaTypes).find(key=>mediaTypes[key]===contentType);
   if(!extension||!request.body) throw invalid('JPG·PNG·WebP·GIF 또는 MP4·WebM 파일을 선택해 주세요.');
@@ -56,6 +63,10 @@ async function media(request,store,params) {
     mp4:bytes.subarray(4,8).toString()==='ftyp',webm:bytes.subarray(0,4).toString('hex')==='1a45dfa3'
   };
   if(!signature[extension]) throw invalid('파일의 실제 형식을 확인해 주세요.');
+  return {bytes,contentType,extension};
+}
+async function media(request,store,params) {
+  const {bytes,contentType,extension}=await mediaPayload(request);
   const key=crypto.randomUUID()+'.'+extension;
   const library=params.has('name')||params.has('category') ? mediaDetails(params.get('name')??key,params.get('category')??'other') : undefined;
   await store.put(key,bytes,{httpMetadata:{contentType},library});
@@ -67,6 +78,12 @@ export async function handleApi(request,env,db,dependencies={}) {
   try {
     if(prefix!=='api'||extra)throw notFound();
     if(method!=='GET'&&method!=='HEAD')requireOrigin(request,env);
+    if(area==='recovery'&&!id&&['admin-reset','member-reset','confirm'].includes(action))return json(await recoveryApi(request,db,env,action));
+    if(area==='members'&&action==='email'&&!id)return json(await recoveryApi(request,db,env,'member-email',await memberSession(request,db)));
+    if(area==='members') {
+      const response=await memberApi(request,env,db,action,id);
+      return response instanceof Response?response:json(response);
+    }
     if(area==='public-info'&&!action&&method==='GET')return json(publicCompanyInfo(await settings(db)));
     if(area==='page-views'&&!action&&method==='POST') {
       await recordPageView(db);
@@ -81,6 +98,7 @@ export async function handleApi(request,env,db,dependencies={}) {
       return response;
     }
     if(area==='site'&&method==='GET') return json({settings:publicSiteSettings(await settings(db)),appearance:await appearance(db),navigation:await navigation(db),banners:await listBanners(db,true)});
+    if(area==='service-models'&&!id&&action&&method==='GET')return json(await listServiceModels(db,action));
     if(area==='products'&&method==='GET') {
       if(action) return json(await product(db,action));
       return json({items:await listProducts(db),categories:await db.all('SELECT * FROM categories ORDER BY name'),links:await db.all(`SELECT pc.* FROM product_categories pc JOIN products p ON p.id=pc.product_id WHERE p.status='published'`)});
@@ -105,7 +123,15 @@ export async function handleApi(request,env,db,dependencies={}) {
       return json({message:'검토 후 공개됩니다.'},201);
     }
     if(area==='quote'&&method==='POST') return json(await quote(db,await body(request)));
-    if(area==='consultations'&&method==='POST') return json(action==='lookup'?await lookupLead(db,request,await body(request)):await submitLead(db,request,await body(request)),action==='lookup'?200:201);
+    if(area==='applications'&&action&&!id&&method==='GET')return json(await applicationDocument(request,db,action));
+    if(area==='consultations'&&method==='POST'){
+      const input=await body(request);
+      if(action==='lookup')return json(await lookupLead(db,request,input));
+      if(action)throw notFound();
+      const guest=guestSession(request)??token();
+      const result=await submitLead(db,request,input,digest(guest));
+      return json(result,201,{'Set-Cookie':'hyetaekso_guest='+guest+'; Path=/api; HttpOnly; SameSite=Strict; Max-Age='+guestLifetime+(env.LOCAL_DEV?'':'; Secure')});
+    }
     if(area!=='admin') throw notFound();
     if(action==='login'&&method==='POST') {
       await rateLimit(db,request,'login',8,900000);
@@ -121,12 +147,29 @@ export async function handleApi(request,env,db,dependencies={}) {
     }
     const session=await accountSession(request,db);
     if(!session) throw new ApiError(401,'login_required','관리자 로그인이 필요합니다.');
+    if(action==='staff-email'&&!id)return json(await recoveryApi(request,db,env,'staff-email',session));
+    if(['mail-settings','staff-password','mail-send','mail-history'].includes(action))return json(await mailAdmin(request,env,db,action,id,session.username));
+    if(action==='service-models')return json(await editServiceModels(request,db,id));
+    if(action==='catalog-history') {
+      const response=await catalogHistory(request,db,id,session.username);
+      return response instanceof Response?response:json(response);
+    }
+    if(action==='dealer-policies'&&!id)return json(await dealerPolicies(request,db,session.username));
+    if(['members','member-notes','member-messages'].includes(action)) return json(await memberAdmin(request,db,action,id,session.username));
+    if(['lead-trash','lead-restore','lead-csv','staff-notes'].includes(action)) {
+      const response=await backOffice(request,db,action,id,session.username);
+      return response instanceof Response?response:json(response);
+    }
     if(action==='logout'&&method==='POST') {
       await db.run('DELETE FROM sessions WHERE id=?',[session.id]);
       return json({ok:true},200,{'Set-Cookie':cookie('',0,env)});
     }
     if(action==='session'&&method==='GET')return json({username:session.username});
     if(action==='dashboard'&&method==='GET')return json(await dashboard(db));
+    if(action==='media-trash'&&method==='GET'&&!id)return json(await mediaTrash(db));
+    if(action==='media-trash'&&method==='POST'&&['archive','restore','purge'].includes(id))return json(await deleteMedia(db,(await body(request)).ids,id));
+    if(action==='media-crop'&&id&&method==='POST')return json(await reviseImage(db,id,await mediaPayload(request)));
+    if(action==='media-revert'&&id&&method==='POST')return json(await reviseImage(db,id,null));
     if(action==='media') {
       if(method==='GET'&&!id)return json(await listMedia(db,searchParams));
       if(method==='POST'&&!id)return await media(request,databaseMedia(db),searchParams);
@@ -142,7 +185,7 @@ export async function handleApi(request,env,db,dependencies={}) {
       if(method==='DELETE'&&id) return json(await resetAppearance(db,id));
       throw notFound();
     }
-    if(action==='phone-registration'&&method==='POST'&&!id) return json(await registerPhone(db,await body(request)),201);
+    if(action==='phone-registration'&&method==='POST'&&!id) return json(await registerPhone(db,await body(request),session.username),201);
     if(action==='navigation'&&!id) {
       if(method==='GET')return json(await navigation(db));
       if(method==='PUT') {
@@ -158,7 +201,7 @@ export async function handleApi(request,env,db,dependencies={}) {
       if(method==='GET'&&id==='status')return json(await supportSyncStatus(db,env));
       if(method==='GET'&&id==='catalog')return json(await supportCatalog(db,Object.fromEntries(searchParams),dependencies.fetch));
       if(method==='POST'&&id==='preview')return json(await previewSupport(db,await body(request),dependencies.fetch));
-      if(method==='POST'&&id==='connect')return json(await importSupport(db,await body(request),dependencies.fetch),201);
+      if(method==='POST'&&id==='connect')return json(await importSupport(db,await body(request),dependencies.fetch,session.username),201);
       if(method==='GET'&&!id)return json(await syncHistory(db));
       if(method==='POST'&&!id)return json(await syncSupports(db,env,dependencies.fetch));
     }
@@ -171,7 +214,7 @@ export async function handleApi(request,env,db,dependencies={}) {
       if(method==='GET') {
         const state=searchParams.get('status'), service=searchParams.get('service'), query=searchParams.get('q')?.slice(0,100)??'';
         const page=Math.max(0,Math.min(100000,Number.parseInt(searchParams.get('page')??'0',10)||0));
-        const clauses=[],args=[];
+        const clauses=['NOT EXISTS (SELECT 1 FROM lead_trash t WHERE t.lead_id=leads.id)'],args=[];
         if(state){clauses.push('status=?');args.push(state);}
         if(service){clauses.push('service=?');args.push(text(service,'상담 유형',60));}
         if(searchParams.get('today')==='1') {
@@ -191,13 +234,14 @@ export async function handleApi(request,env,db,dependencies={}) {
     }
     if(action==='excel'&&id) {
       const {exportWorkbook,importWorkbook}=await import('./workbook.js');
+      if(method==='GET'&&id==='products'&&searchParams.get('format')==='csv')return new Response(await exportWorkbook(db,id,'csv'),{headers:{'Content-Type':'text/csv; charset=utf-8','Content-Disposition':'attachment; filename="hyetaekso-products.csv"','Cache-Control':'no-store'}});
       if(method==='GET')return new Response(await exportWorkbook(db,id),{headers:{'Content-Type':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','Content-Disposition':'attachment; filename="hyetaekso-'+id+'.xlsx"','Cache-Control':'no-store'}});
-      if(method==='POST')return json(await importWorkbook(db,id,await body(request,5600000)));
+      if(method==='POST')return json(await importWorkbook(db,id,await body(request,5600000),session.username));
     }
     if(!Object.hasOwn(definitions,action))throw notFound();
     if(action==='offers'&&!id) {
       if(method==='GET')return json(await listAdminOffers(db));
-      if(method==='PATCH')return json(await saveOfferChanges(db,(await body(request)).changes));
+      if(method==='PATCH')return json(await saveOfferChanges(db,(await body(request)).changes,session.username));
     }
     if(method==='GET') {
       if(action==='banners') return json(await listBanners(db));
@@ -226,14 +270,17 @@ export async function handleApi(request,env,db,dependencies={}) {
     }
     if(method==='POST'||(method==='PUT'&&id)) {
       const input=await body(request);
-      return json(await db.transaction(()=>saveRecord(db,action,input,id)),method==='POST'?201:200);
+      return json(await db.transaction(async()=>{
+        if(versionedTable(action)) await snapshot(db,action+' 변경 전',session.username);
+        return saveRecord(db,action,input,id);
+      }),method==='POST'?201:200);
     }
     if(method==='DELETE'&&id) {
       if(action==='supports') {
         const [record]=await db.all('SELECT mode FROM supports WHERE id=?',[id]);
         if(record?.mode==='feed') throw new ApiError(409,'automatic_support','자동 갱신 지원금은 직접 변경할 수 없습니다.');
       }
-      await db.run('DELETE FROM '+action+' WHERE id=?',[id]);
+      await db.transaction(async()=>{if(versionedTable(action))await snapshot(db,action+' 삭제 전',session.username);await db.run('DELETE FROM '+action+' WHERE id=?',[id]);});
       return json({ok:true});
     }
     throw notFound();

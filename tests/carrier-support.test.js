@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {officialEndpoint,officialRequest,parseOfficial,limitedText} from '../backend/src/carrier-support.js';
-import {product} from '../backend/src/catalog.js';
+import {product,quote} from '../backend/src/catalog.js';
 import {saveRecord} from '../backend/src/records.js';
 import {privateSupportSyncPath,supportSyncStatus,syncSupports} from '../backend/src/sync.js';
 import worker from '../backend/src/index.js';
@@ -91,5 +91,19 @@ test('a failed custom feed does not block official support updates',async()=>{
     const {offers}=await product(db,phone.id);
     assert.equal(offers.find(row=>row.id===official.id)?.support,650000);
     assert.equal(offers.find(row=>row.id===custom.id)?.support_known,false);
+    const quoteBefore=offers.find(row=>row.id===official.id);
+    assert.deepEqual(report.changes.map(({previous,amount})=>[previous,amount]),[[null,650000]]);
+    const run=(price)=>syncSupports(db,{SUPPORT_FEED_URL:feed},url=>
+      String(url)===feed?new Response(null,{status:503}):new Response(html.replace('"sumSaleAmt":650000','"sumSaleAmt":'+price)));
+    assert.equal((await run(650000)).changes.length,0);
+    const change=await run(620000);
+    assert.deepEqual(change.changes.map(({previous,amount,applied})=>[previous,amount,applied]),[[650000,620000,620000]]);
+    const refreshed=(await product(db,phone.id)).offers.find(row=>row.id===official.id);
+    assert.equal(refreshed.support,620000);assert.equal(refreshed.extra,quoteBefore.extra);
+    await assert.rejects(quote(db,{productId:phone.id,offerId:official.id,version:quoteBefore.version}),e=>e.code==='quote_changed');
+    await saveRecord(db,'supports',{offer_id:official.id,amount:123000,source:'수동 검토',expires_at:Date.now()+86400000});
+    const overridden=await run(610000);
+    assert.deepEqual(overridden.changes.map(({manual,amount,applied})=>[manual,amount,applied]),[[true,610000,123000]]);
+    assert.equal((await product(db,phone.id)).offers.find(row=>row.id===official.id).support,123000);
   } finally {db.close();}
 });

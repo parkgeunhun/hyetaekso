@@ -4,6 +4,7 @@ import {pipeline} from 'node:stream/promises';
 import {connectMysql} from '../backend/src/db.js';
 import {handleApi,json} from '../backend/src/api.js';
 import {privateSupportSyncPath,syncSupports} from '../backend/src/sync.js';
+import {sendPreviewMail} from './preview-mail.mjs';
 import {localMedia} from './local-media.mjs';
 
 const {DATABASE_URL,PREVIEW_APP_ORIGIN,SUPPORT_FEED_URL}=process.env;
@@ -14,7 +15,9 @@ if(database.protocol!=='mysql:'||!['localhost','127.0.0.1','[::1]'].includes(dat
 }
 const startup=await connectMysql(DATABASE_URL);
 try { await startup.all('SELECT 1'); } finally { await startup.close(); }
-const env={APP_ORIGIN:origin.origin,SUPPORT_FEED_URL,MEDIA:await localMedia('.local/private-preview-media')};
+const env={APP_ORIGIN:origin.origin,SUPPORT_FEED_URL,MEDIA:await localMedia('.local/private-preview-media'),
+  SEND_MAIL:sendPreviewMail,SMTP_CONFIG_KEY:process.env.SMTP_CONFIG_KEY,SMTP_FROM:process.env.SMTP_FROM,
+  ADMIN_USERNAME:process.env.ADMIN_USERNAME,ADMIN_RECOVERY_EMAIL:process.env.ADMIN_RECOVERY_EMAIL};
 const server=createServer(async(incoming,outgoing)=>{
   let db;
   try {
