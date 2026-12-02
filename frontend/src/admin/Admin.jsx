@@ -1,7 +1,7 @@
 import {Highlights,ProductAnalytics,Inbox} from './StorefrontOperations.jsx';
 import StaffFeedback from './StaffFeedback.jsx';
 import { useEffect,useRef,useState } from 'react';
-import { Link,useParams } from 'react-router-dom';
+import { Link,useOutletContext,useParams } from 'react-router-dom';
 import { api } from '../services/api.js';
 import { useResource } from '../hooks/data.js';
 import { Logo } from '../layouts/SiteLayout.jsx';
@@ -273,12 +273,12 @@ export default function Admin() {
   const resource=useResource('/admin/session'),[user,setUser]=useState(null),[loggedOut,setLoggedOut]=useState(false),[error,setError]=useState('');
   useEffect(()=>{document.title='관리자 | 혜택소';},[]);
   const account=loggedOut?null:user||resource.data;
-  const site=useResource(account?'/site':null);
+  const site=useOutletContext();
   if(resource.loading&&!account)return <main className="login-page"><p>관리자 세션 확인 중…</p></main>;
   if(!account) {
     if(resource.error&&resource.error.status!==401&&!loggedOut)return <main className="login-page"><Status resource={resource}/></main>;
-    return <Login logo={site.data?.appearance?.logo?.image} onLogin={account=>{setUser(account);setLoggedOut(false);}}/>;
+    return <Login logo={site.data?.appearance?.logo?.image} onLogin={account=>{setUser(account);setLoggedOut(false);site.retry();}}/>;
   }
-  async function logout(){try{await api('/admin/logout',{method:'POST'});setUser(null);setLoggedOut(true);}catch(error){setError(error.message);}}
+  async function logout(){try{await api('/admin/logout',{method:'POST'});setUser(null);setLoggedOut(true);site.retry();}catch(error){setError(error.message);}}
   return <>{error&&<p role="alert" className="message error">{error}</p>}<Workspace user={account} logout={logout} site={site}/></>;
 }

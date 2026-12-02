@@ -1,4 +1,4 @@
-import { createContext,useContext,useEffect,useState } from 'react';
+import { createContext,Suspense,useContext,useEffect,useState } from 'react';
 import { Link,Outlet,useLocation } from 'react-router-dom';
 import { Moon,Sun } from 'lucide-react';
 import { menuLabel } from '../../../shared/navigation.js';
@@ -20,17 +20,29 @@ export function Logo({image}={}) {
   const {appearance}=useSite();
   return <Link className="brand" to="/" aria-label="혜택소 홈"><img src={image||appearance?.logo?.image||defaultBrandImage} alt="" width="43" height="43"/><span>혜택소</span></Link>;
 }
-export default function SiteLayout() {
+export default function SiteLayout({staff=false}) {
   const site=useResource('/site');
   const publicInfo=useResource(site.error?.status===401?'/public-info':null);
   const config=site.data??(publicInfo.data?{...defaultSite,settings:publicInfo.data}:defaultSite);
   const location=useLocation();
-  const [dark,setDark]=useState(false);
-  const {settings,navigation}=config;
-  const favicon=config.appearance?.favicon?.image;
   const [,currentPage,subpage]=location.pathname.split('/');
   const consultationService=Object.hasOwn(serviceByPage,currentPage)?serviceByPage[currentPage]:
     currentPage==='board'?(subpage==='rental'?'렌탈':'고객문의'):undefined;
+  const fromPhone=currentPage==='phones'&&Boolean(subpage);
+  return <SiteContext.Provider value={config}><div className={staff?'consultation-layout':'site-shell consultation-layout'}>
+    <ConsultationDialog service={consultationService} fromPhone={fromPhone}>
+      <Suspense fallback={<p className="message" role="status">화면을 불러오는 중…</p>}>
+        {staff?<Outlet context={site}/>:<Storefront consultationService={consultationService} fromPhone={fromPhone}/>}
+      </Suspense>
+    </ConsultationDialog>
+  </div></SiteContext.Provider>;
+}
+
+function Storefront({consultationService,fromPhone}) {
+  const {settings,navigation,appearance}=useSite();
+  const favicon=appearance?.favicon?.image;
+  const location=useLocation();
+  const [dark,setDark]=useState(false);
   useEffect(()=>setDark(document.documentElement.dataset.siteTheme==='dark'),[]);
   function toggleTheme() {
     const next=dark?'light':'dark';
@@ -63,7 +75,7 @@ export default function SiteLayout() {
     elements.forEach(element=>{element.classList.add('will-reveal');observer.observe(element);});
     return ()=>{observer.disconnect();elements.forEach(el=>el.classList.remove('will-reveal','entered'));};
   },[location.pathname,settings.motion]);
-  return <SiteContext.Provider value={config}><div className="site-shell"><ConsultationDialog>
+  return <>
     <a className="skip" href="#content">본문으로 바로가기</a>
     <header className="site-header">
       <div className="header-inner"><Logo/><CategoryNav key={location.pathname} navigation={navigation}/>
@@ -75,7 +87,7 @@ export default function SiteLayout() {
             title={dark?'라이트 모드로 전환':'다크 모드로 전환'} onClick={toggleTheme}>
             {dark?<Sun size={18} aria-hidden="true"/>:<Moon size={18} aria-hidden="true"/>}
           </button>
-          <ConsultationLink className="btn primary" service={consultationService} fromPhone={currentPage==='phones'&&Boolean(subpage)}>상담 신청</ConsultationLink>
+          <ConsultationLink className="btn primary" service={consultationService} fromPhone={fromPhone}>상담 신청</ConsultationLink>
         </div>
       </div></div>
     </header>
@@ -84,5 +96,5 @@ export default function SiteLayout() {
       <div><strong>고객센터</strong>{settings.phone&&<p>{settings.phone}</p>}{settings.hours&&<p>{settings.hours}</p>}{settings.email&&<a href={'mailto:'+settings.email}>{settings.email}</a>}</div>
       <div><strong>바로가기</strong><Link to="/account">내 계정</Link><Link to="/login">회원 로그인</Link><Link to="/register">회원가입</Link><Link to="/lookup">상담 조회</Link><Link to="/privacy">개인정보처리방침</Link><Link to="/terms">이용약관</Link><Link to="/support">고객센터</Link><Link to="/sitemap">사이트맵</Link></div>
       <div className="footer-sign">더 나은 일상의 시작<br/><b>혜택소</b><small>LIFE BENEFIT PLATFORM</small></div></div></footer>
-  </ConsultationDialog></div></SiteContext.Provider>;
+  </>;
 }

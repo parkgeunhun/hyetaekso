@@ -1,4 +1,4 @@
-import { lazy,Suspense } from 'react';
+import { lazy } from 'react';
 import { Route,Routes,Link,Navigate } from 'react-router-dom';
 import SiteLayout from './layouts/SiteLayout.jsx';
 import { Home,ServicePage,Legal,Sitemap } from './pages/Services.jsx';
@@ -16,9 +16,11 @@ const Consultation=lazy(()=>import('./pages/Consultation.jsx').then(mod=>({defau
 const Lookup=lazy(()=>import('./pages/Consultation.jsx').then(mod=>({default:mod.Lookup})));
 const Board=lazy(()=>import('./pages/Board.jsx'));
 export default function App() {
-  return <Suspense fallback={<p className="message" role="status">화면을 불러오는 중…</p>}><Routes>
-    <Route path="/admin/reset-password" element={<Recovery staff/>}/>
-    <Route path="/admin/:section?" element={<Admin/>}/>
+  return <Routes>
+    <Route element={<SiteLayout staff/>}>
+      <Route path="/admin/reset-password" element={<Recovery staff/>}/>
+      <Route path="/admin/:section?" element={<Admin/>}/>
+    </Route>
     <Route element={<SiteLayout/>}>
       <Route index element={<Home/>}/>
       <Route path="forgot-password" element={<Recovery/>}/><Route path="verify" element={<Recovery confirm/>}/>
@@ -33,5 +35,5 @@ export default function App() {
       <Route path="sitemap" element={<Sitemap/>}/>
       <Route path="*" element={<Section title="페이지를 찾을 수 없습니다"><Link to="/">홈으로 돌아가기</Link></Section>}/>
     </Route>
-  </Routes></Suspense>;
+  </Routes>;
 }
