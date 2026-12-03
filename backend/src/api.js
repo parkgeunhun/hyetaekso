@@ -1,4 +1,5 @@
 import {isPublicPhone} from '../../shared/quote.js';
+import {contactPreference} from '../../shared/consultation.js';
 import {Buffer} from 'node:buffer';
 import {isDocument,plainHtml,storedHtml} from '../../shared/rich-document.js';
 import {phoneHighlights,popularPhones,recordProductEvent,productAnalytics,operationInbox} from './storefront-operations.js';
@@ -268,8 +269,9 @@ export async function handleApi(request,env,db,dependencies={}) {
         const where=clauses.length?' WHERE '+clauses.join(' AND '):'';
         // mysql2 sends JS numbers as DOUBLE in prepared statements; MySQL 8.4
         // rejects that type for OFFSET. This literal is a clamped integer.
-        const rows=await db.all('SELECT id,receipt,service,name,phone,status,created_at FROM leads'+where+' ORDER BY created_at DESC LIMIT 51 OFFSET '+String(page*50),args);
-        return json({items:rows.slice(0,50),more:rows.length>50});
+        const rows=await db.all('SELECT id,receipt,service,name,phone,status,created_at,SUBSTR(details,1,40) AS contact_header FROM leads'+where+' ORDER BY created_at DESC LIMIT 51 OFFSET '+String(page*50),args);
+        const items=rows.slice(0,50).map(({contact_header,...lead})=>({...lead,contact:contactPreference(contact_header)}));
+        return json({items,more:rows.length>50});
       }
       if(method==='PATCH'&&id)return json(await updateLead(db,id,await body(request)));
       if(method==='DELETE'&&id){await db.run('DELETE FROM leads WHERE id=?',[id]);return json({ok:true});}

@@ -54,6 +54,22 @@ export const discountOptions = [
 ];
 export const consultationEmailNotice = '이메일 회신을 원하는 경우 입력해 주세요.';
 
+export const contactTimes = [
+  ['언제든', '언제든'],
+  ['오전', '오전 (10~12시)'],
+  ['오후', '오후 (12~18시)'],
+  ['저녁', '저녁 (18시 이후)']
+];
+
+/** Read only the first line added by the consultation form. @param {string} details */
+export function contactPreference(details) {
+  const match =
+    /^\[희망 연락: (카카오톡·문자|전화|카카오톡|문자) \/ ([^\]\r\n]+)\](?:\r?\n|$)/.exec(details);
+  if (!match) return null;
+  const time = contactTimes.find(([value]) => value === match[2]);
+  return time ? { method: match[1], time: time[0] } : null;
+}
+
 /** @param {[string, string | undefined | null][]} fields */
 function inquiryLines(fields) {
   return fields

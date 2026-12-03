@@ -216,6 +216,8 @@ async function scenario(db) {
   assert.equal((await request('/consultations','POST',lead)).data.receipt,created.data.receipt);
   const list=(await request('/admin/leads')).data.items;
   assert.equal(list.length,1);
+  assert.equal(list[0].contact,null);
+  for(const key of ['details','contact_header','quote','consent'])assert.equal(Object.hasOwn(list[0],key),false);
   const detail=(await request('/admin/leads/'+list[0].id)).data;
   assert.equal(detail.email,lead.email);
   assert.equal(detail.details,lead.details);
