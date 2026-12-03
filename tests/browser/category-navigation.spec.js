@@ -1,25 +1,21 @@
 import {test, expect} from '@playwright/test';
-import {defaultNavigation, navigationGroups} from '../../shared/navigation.js';
+import {defaultNavigation} from '../../shared/navigation.js';
 
 test('each service is reachable and the phone catalog is one tap away on desktop and mobile', async ({page}) => {
-  const groups = navigationGroups();
-  expect(groups.flatMap(group => group.items.map(item => item.slug)).sort()).toEqual(defaultNavigation.map(item => item.slug).sort());
-  await page.setViewportSize({width: 1280, height: 900});
   await page.goto('/insurance');
   const nav = page.getByRole('navigation', {name: '주 메뉴'});
   const phones = nav.getByRole('link', {name: '휴대폰', exact: true});
-  await expect(nav.getByRole('link').first()).toHaveAttribute('href', '/phones');
-  for (const group of groups) {
-    const trigger = nav.getByRole('button', {name: group.label});
-    await trigger.focus();
-    await page.keyboard.press('Enter');
-    await expect(trigger).toHaveAttribute('aria-expanded', 'true');
-    for (const item of group.items) await expect(nav.getByRole('link', {name: item.label, exact: true})).toHaveAttribute('href', '/' + item.slug);
-    await page.keyboard.press('Tab');
-    await expect(nav.getByRole('link', {name: group.items[0].label, exact: true})).toBeFocused();
-    await page.keyboard.press('Escape');
-    await expect(trigger).toBeFocused();
-    await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+  for (const width of [1280, 1024, 901]) {
+    await page.setViewportSize({width, height: 900});
+    await expect(nav.getByRole('link')).toHaveText(['휴대폰', ...defaultNavigation.map(item => item.label)]);
+    await expect(nav.getByRole('button')).toHaveCount(0);
+    for (const item of defaultNavigation) {
+      const link = nav.getByRole('link', {name: item.label, exact: true});
+      await expect(link).toBeInViewport();
+      await expect(link).toHaveAttribute('href', '/' + item.slug);
+    }
+    await expect(nav.getByRole('link', {name:'보험',exact:true})).toHaveAttribute('aria-current','page');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
   }
   const toggle = nav.getByRole('button', {name: /전체 메뉴/});
   const header = page.getByRole('banner');
@@ -32,6 +28,12 @@ test('each service is reachable and the phone catalog is one tap away on desktop
     }
   }
   await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await toggle.focus();
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Tab');
+  await expect(nav.getByRole('link',{name:defaultNavigation[0].label,exact:true})).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(toggle).toBeFocused();
   await phones.click();
   await expect(page.getByRole('heading', {name: '휴대폰 전체 모델'})).toBeVisible();
   await expect(phones).toHaveAttribute('aria-current', 'page');
@@ -86,9 +88,15 @@ test('the menu editor keeps saved names, order and visibility in the header, hom
   await page.getByLabel('비밀번호').fill(process.env.BROWSER_TEST_PASSWORD);
   await page.getByRole('button', {name:'로그인', exact:true}).click();
   const admin = page.getByRole('navigation', {name:'관리 메뉴'});
-  await expect(admin.getByText('휴대폰 관리', {exact:true})).toBeVisible();
-  await expect(admin.getByText('요금제·지원금', {exact:true})).toBeVisible();
+  await expect(admin.locator(':scope > details > summary')).toHaveText(['휴대폰 관리','페이지 관리','고객 관리','직원 업무','사이트 설정']);
+  const phoneMenu=admin.locator(':scope > details').filter({has:page.getByText('휴대폰 관리',{exact:true})});
+  await admin.getByText('휴대폰 관리',{exact:true}).click();
+  for(const [label,section] of [['휴대폰 상품','products'],['요금제','plans'],['공통지원금','supports'],['지원금 갱신','sync'],['거래처 정책','dealer-policies']]){
+    await expect(phoneMenu.getByRole('link',{name:label,exact:true})).toHaveAttribute('href','/admin/'+section);
+    await expect(phoneMenu.getByRole('link',{name:label,exact:true})).toBeVisible();
+  }
   await page.getByLabel('렌탈 메뉴 이름').fill('가전 렌탈');
+  await page.getByRole('button', {name:'렌탈 위로'}).click();
   await page.getByRole('button', {name:'렌탈 위로'}).click();
   await expect(page.getByRole('button', {name:'렌탈 위로'})).toBeDisabled();
   for (const label of ['이사·홈','모빌리티','보험']) {
@@ -96,11 +104,13 @@ test('the menu editor keeps saved names, order and visibility in the header, hom
   }
   await page.getByRole('button', {name:'메뉴 저장'}).click();
   await expect(page.getByText('메뉴를 저장했습니다.')).toBeVisible();
+  await page.goto('/admin/plans');
+  await expect(admin.getByRole('link',{name:'요금제',exact:true})).toHaveAttribute('aria-current','page');
+  await page.goto('/admin/rental-models');
+  await expect(admin.getByRole('link',{name:'렌탈 모델 목록',exact:true})).toBeVisible();
   await page.goto('/');
   const nav = page.getByRole('navigation', {name:'주 메뉴'});
-  await expect(nav.getByRole('button', {name:'자동차·보험'})).toHaveCount(0);
-  await nav.getByRole('button', {name:'통신·생활'}).click();
-  await expect(nav.getByRole('link')).toHaveText(['휴대폰','가전 렌탈','통신']);
+  await expect(nav.getByRole('link')).toHaveText(['휴대폰',...items.filter(item=>item.visible).map(item=>item.label)]);
   await expect(page.locator('.service-directory a').first()).toContainText('가전 렌탈');
   await page.goto('/sitemap');
   const main = page.getByRole('main');

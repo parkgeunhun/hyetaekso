@@ -10,7 +10,7 @@ test('staff can navigate to feedback, file a request and track its resolution', 
   });
   expect(login.status()).toBe(200);
   await page.goto('/admin');
-  await page.getByText('고객 및 직원 업무', {exact: true}).click();
+  await page.getByText('직원 업무', {exact: true}).click();
   await page.getByRole('link', {name: '버그·요청사항 제보', exact: true}).click();
   await expect(page.getByRole('heading', {name: '버그·요청사항 제보'})).toBeVisible();
   await page.getByRole('link', {name: '제보 작성'}).click();

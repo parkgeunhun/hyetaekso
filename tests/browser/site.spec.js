@@ -281,7 +281,6 @@ test('dashboard shows public page views and todays new consultations',async({pag
   await page.goto('/');
   expect((await homeView).status()).toBe(204);
   const publicMenu=page.getByRole('navigation',{name:'주 메뉴'});
-  await publicMenu.getByRole('button',{name:'자동차·보험',exact:true}).click();
   const serviceView=track();
   await publicMenu.getByRole('link',{name:'보험',exact:true}).click();
   expect((await serviceView).status()).toBe(204);
