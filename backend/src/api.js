@@ -11,6 +11,7 @@ import { serveMedia } from './media-response.js';
 import { databaseMedia, mediaKey, mediaLimit, mediaTypes } from './media-store.js';
 import { deleteMedia, listMedia, mediaDetails, updateMedia, mediaTrash, reviseImage } from './media-library.js';
 import { listBanners } from './banner-text.js';
+import { createFaq, listFaq, moveFaq } from './faq-order.js';
 import { ApiError, invalid, digest, token, matchesPassword, cookie, accountSession, requireOrigin, rateLimit, readJson, text, choice } from './security.js';
 import { listProducts, product, quote } from './catalog.js';
 import { isPublishedMedia } from './public-media.js';
@@ -120,6 +121,7 @@ export async function handleApi(request,env,db,dependencies={}) {
         const category=text(searchParams.get('category'),'분류',60);
         return json(await db.all("SELECT * FROM content WHERE kind='page' AND category=? AND status='published' ORDER BY created_at DESC,id LIMIT 200",[category]));
       }
+      if(kind==='faq')return json(await listFaq(db,true));
       return json(await db.all("SELECT * FROM content WHERE kind=? AND status='published' ORDER BY created_at DESC LIMIT 200",[kind]));
     }
     if(area==='content'&&method==='POST'&&['qna','review'].includes(action)) {
@@ -157,6 +159,7 @@ export async function handleApi(request,env,db,dependencies={}) {
     if(!session) throw new ApiError(401,'login_required','관리자 로그인이 필요합니다.');
     if(action==='staff-email'&&!id)return json(await recoveryApi(request,db,env,'staff-email',session));
     if(['mail-settings','staff-password','mail-send','mail-history'].includes(action))return json(await mailAdmin(request,env,db,action,id,session.username));
+    if(action==='faq-order'&&!id&&method==='PATCH')return json(await moveFaq(db,await body(request)));
     if(action==='service-models')return json(await editServiceModels(request,db,id));
     if(action==='catalog-history') {
       const response=await catalogHistory(request,db,id,session.username);
@@ -266,6 +269,7 @@ export async function handleApi(request,env,db,dependencies={}) {
         if(kind==='page'&&searchParams.get('scope')==='general') {
           return json(await db.all("SELECT * FROM content WHERE kind='page' AND LOWER(category) NOT LIKE 'service:%' ORDER BY created_at DESC,id LIMIT 2000"));
         }
+        if(kind==='faq')return json(await listFaq(db,false));
         return json(await db.all('SELECT * FROM content WHERE kind=? ORDER BY created_at DESC,id LIMIT 2000',[kind]));
       }
       if(action==='products') {
@@ -284,6 +288,7 @@ export async function handleApi(request,env,db,dependencies={}) {
       const input=await body(request);
       return json(await db.transaction(async()=>{
         if(versionedTable(action)) await snapshot(db,action+' 변경 전',session.username);
+        if(action==='content'&&!id&&input.kind==='faq')return createFaq(db,input);
         return saveRecord(db,action,input,id);
       }),method==='POST'?201:200);
     }

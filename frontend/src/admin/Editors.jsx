@@ -7,6 +7,7 @@ import QuoteHelp,{QuoteHelpScope} from '../components/QuoteHelp.jsx';
 import { entities,phoneModel,recordTitle,settingsFields,optionLabels,won } from './fields.js';
 import { boardTitles,faqCategories,faqCategory } from '../pages/content.js';
 import FaqTitle from '../components/FaqTitle.jsx';
+import FaqTable from './FaqTable.jsx';
 import { isVideoUrl } from '../../../shared/media-library.js';
 import { MediaPicker } from './ImageLibrary.jsx';
 import BannerTextEditor from './BannerTextEditor.jsx';
@@ -122,6 +123,7 @@ export function Records({entity,refs,onChanged,kind,category,general,title:custo
   const mediaCategory=entity==='banners'?'banner':['products','colors'].includes(entity)?'phone':category==='service:mobility'?'car':'other';
   const [form,setForm]=useState(null),[query,setQuery]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState(''),[remove,setRemove]=useState(null);
   const isPlan=entity==='plans',isProduct=entity==='products';
+  const faqBoard=entity==='content'&&kind==='faq';
   const editingFaq=entity==='content'&&(kind??form?.kind)==='faq';
   const [filters,updateFilters]=useListFilters(isProduct?readProductFilters:readPlanFilters,isProduct?productDefaults:planDefaults);
   const isCapacity=entity==='capacities';
@@ -164,12 +166,13 @@ export function Records({entity,refs,onChanged,kind,category,general,title:custo
     try {await api('/admin/'+entity+'/'+remove.id,{method:'DELETE'});setRemove(null);resource.retry();onChanged();}
     catch(error){setError(error.message);}finally{setBusy(false);}
   }
-  return <><div className="admin-head"><div><h1>{title}</h1><p>등록된 항목을 검색하고 변경할 수 있습니다.</p></div>{entity==='products'?<Link className="btn primary" to="/admin/phone-registration">휴대폰 등록</Link>:<button className="btn primary" onClick={()=>{setError('');setForm(blankFields(fields));}}>+ 새 항목</button>}</div>
+  return <><div className="admin-head"><div><h1>{title}</h1><p>{faqBoard?'고객센터에는 공개된 질문만 1번부터 순서대로 표시됩니다. 새 질문은 맨 아래에 추가됩니다.':'등록된 항목을 검색하고 변경할 수 있습니다.'}</p></div>{entity==='products'?<Link className="btn primary" to="/admin/phone-registration">휴대폰 등록</Link>:<button className="btn primary" disabled={faqBoard&&busy} onClick={()=>{setError('');setForm(blankFields(fields));}}>+ 새 항목</button>}</div>
     <div className="admin-panel">
       {isPlan?<PlanFilters filters={filters} update={updateFilters} carriers={refs?.carriers} rows={resource.data??[]} count={records.length} loaded={Boolean(resource.data)}/>:
         isProduct?<ProductFilters filters={filters} update={updateFilters} rows={rows} count={records.length} loaded={Boolean(resource.data)}/>:<label>{searchLabel}<input type="search" value={query} onChange={e=>setQuery(e.target.value)}/></label>}
       <Status resource={resource}/>
-      {isColor?<section className="phone-color-grid" aria-label="휴대폰 색상 목록">
+      {faqBoard?<FaqTable rows={rows} records={records} busy={busy} setBusy={setBusy} onEdit={editItem} onDelete={confirmDelete} reload={resource.retry}/>:
+        isColor?<section className="phone-color-grid" aria-label="휴대폰 색상 목록">
         {records.map(item=><ColorCard key={item.id} item={item} onEdit={()=>editItem(item)} onDelete={()=>confirmDelete(item)}/>)}
       </section>:<div className="table-scroll">
         <table className={isPlan?'plans-table':undefined}>
