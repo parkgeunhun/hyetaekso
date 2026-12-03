@@ -65,7 +65,7 @@ const adminMenu=[
   link('leads','상담'),
   {label:'휴대폰 관리',items:[
     ...links('products','phone-registration','plans','offers','supports','sync'),
-    {label:'상품 기본 설정',items:links('manufacturers','categories','capacities','colors','carriers','support-sources')},
+    {label:'상품 기본 설정',items:links('manufacturers','categories','capacities','carriers','support-sources')},
     {label:'진열·통계·이력',items:links('highlights','phone-guide','product-analytics','catalog-history')}
   ]},
   {label:'페이지 관리',items:[

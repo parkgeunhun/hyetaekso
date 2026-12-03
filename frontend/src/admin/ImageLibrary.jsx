@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
-import { mediaAccept, mediaCategories } from '../../../shared/media-library.js';
+import { isVideoUrl, mediaAccept, mediaCategories } from '../../../shared/media-library.js';
 import { Modal, Status } from '../components/common.jsx';
 import { useResource } from '../hooks/data.js';
 import { api } from '../services/api.js';
@@ -122,6 +122,15 @@ function Gallery({initialCategory,kind,onSelect,onEdit,onArchived}) {
       </div>
     </Modal>}
   </section>;
+}
+
+export function MediaField({label,value,update,type,category}) {
+  const [picker,setPicker]=useState(false);
+  return <div className="media-field"><strong>{label}</strong>
+    <button type="button" className="btn" aria-label={label+' 보관함에서 선택'} onClick={()=>setPicker(true)}>보관함에서 선택</button>
+    {value&&<div className="media-preview">{isVideoUrl(value)?<video controls preload="metadata" src={value}/>:<img src={value} alt={label+' 미리보기'}/>}<button type="button" className="btn" onClick={()=>update('')}>선택 해제</button></div>}
+    {picker&&<MediaPicker type={type} category={category} onClose={()=>setPicker(false)} onSelect={url=>{update(url);setPicker(false);}}/>}
+  </div>;
 }
 
 export function MediaPicker({type,category,onSelect,onClose,canUpload=false}) {

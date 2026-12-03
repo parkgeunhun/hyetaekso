@@ -2,7 +2,8 @@ import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../services/api.js';
 import { blankFields, EditorFields } from './Editors.jsx';
-import { entities } from './fields.js';
+import { colorPhotoHint, entities } from './fields.js';
+import { ColorShortcuts } from './ProductColors.jsx';
 
 const groups = [
   {key: 'capacities', title: '용량·출고가', addLabel: '용량 추가', limit: 20},
@@ -28,8 +29,9 @@ export default function PhoneRegistration({refs, onChanged}) {
   const requestKey = useRef(null);
   const activeRefs = {...refs, plans: (refs.plans ?? []).filter(plan => plan.enabled)};
 
-  function add(type) {
-    setOptions(prior => ({...prior, [type]: [...prior[type], newRow(type)]}));
+  function add(type, initial = {}) {
+    const row = {...newRow(type), ...initial};
+    setOptions(prior => ({...prior, [type]: [...prior[type], row]}));
   }
 
   function update(type, key, updater) {
@@ -86,6 +88,7 @@ export default function PhoneRegistration({refs, onChanged}) {
         const disabled = key==='offers'&&(!options.capacities.length||!activeRefs.plans.length);
         return <fieldset key={key} className="admin-panel editor-fieldset" disabled={busy}>
           <legend>{title}</legend>
+          {key==='colors'&&<ColorShortcuts colors={options.colors} disabled={options.colors.length>=limit} onAdd={name=>add(key,{name})}/>}
           {key==='offers'&&disabled&&<p>가격 조건을 추가하려면 용량과 사용 중인 요금제가 필요합니다.</p>}
           {options[key].map((row, index)=><div key={row.key} className="option-row form-stack">
             <div className="admin-head"><strong>{title} {index+1}</strong>
@@ -96,7 +99,9 @@ export default function PhoneRegistration({refs, onChanged}) {
               {options.capacities.map((capacity,i)=><option key={capacity.key} value={capacity.key}>{capacity.name||'용량 '+(i+1)}</option>)}
             </select></label>}
             <EditorFields fields={fields[key]} form={row} setForm={updater=>update(key,row.key,updater)} refs={activeRefs} mediaCategory="phone"/>
+            {key==='colors'&&<small>{colorPhotoHint}</small>}
           </div>)}
+          {key==='colors'&&!options.colors.length&&<small>{colorPhotoHint}</small>}
           <button className="btn" type="button" onClick={()=>add(key)} disabled={disabled||options[key].length>=limit}>{addLabel}</button>
         </fieldset>;
       })}

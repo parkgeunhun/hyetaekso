@@ -9,11 +9,16 @@ const swatches = new Map(Object.entries({
   피스타치오: '#d1dfb3', '나이트 스카이': '#273445', 글레이셔: '#d9e3ea',
   버건디: '#713946', 오렌지: '#eb7839', '딥 블루': '#304369', 세이지: '#acbbaa',
   내추럴: '#b7afa4', 데저트: '#d7bca5', 틸: '#559da5', 울트라마린: '#6576d4',
-  '(PRODUCT)RED': '#bd1732', 스타라이트: '#f7f1e7', 미드나이트: '#292f3d'
+  '(PRODUCT)RED': '#bd1732', 스타라이트: '#f7f1e7', 미드나이트: '#292f3d', 미드나잇: '#292f3d',
+  레드: '#c42c36', 스카이블루: '#9dc8ed', 라임: '#cee2a3', 베이지: '#e5d8c2',
+  스페이스그레이: '#696c70', 스페이스블랙: '#353638', 로즈골드: '#e5b7ae',
+  내추럴티타늄: '#b7afa4', 티타늄블랙: '#343538', 티타늄화이트: '#efece6'
 }));
 
 /** @param {string} name */
 export function phoneSwatch(name) {
-  const key = name.replace(/^(티타늄|어썸) | (티타늄|쉐도우)$/g, '').replace('아이스 블루', '아이스블루');
-  return swatches.get(key) ?? swatches.get(key.split(' ').at(-1) ?? '');
+  const full = name.trim().replace(/\s+/g, ' ');
+  const key = full.replace(/^(티타늄|어썸) | (티타늄|쉐도우)$/g, '');
+  return swatches.get(full.replaceAll(' ', '')) ?? swatches.get(key) ??
+    swatches.get(key.replaceAll(' ', '')) ?? swatches.get(key.split(' ').at(-1) ?? '');
 }

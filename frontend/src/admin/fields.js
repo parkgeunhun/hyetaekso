@@ -1,5 +1,7 @@
 import { offerTitle } from '../../../shared/offer-editor.js';
 
+export const colorPhotoHint='색상별 사진을 따로 올리지 않으면 휴대폰 대표 사진이 자동으로 표시됩니다.';
+
 export const entities={
   products:{title:'휴대폰 상품',fields:[
     ['manufacturer_id','제조사','manufacturers'],['name','모델명'],['description','상품 설명','area'],['image','대표 이미지','picture'],

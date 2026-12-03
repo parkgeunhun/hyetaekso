@@ -134,19 +134,14 @@ function CatalogCard({ months, item, favorite, onFavorite, compared, limit, onCo
                 aria-label={'색상 ' + colors.join(', ')}
                 role="img"
               >
-                {colors
-                  .slice(0, 5)
-                  .map((color) =>
-                    phoneSwatch(color) ? (
-                      <i
-                        aria-hidden="true"
-                        key={color}
-                        style={{ backgroundColor: phoneSwatch(color) }}
-                      />
-                    ) : (
-                      <span key={color}>{color}</span>
-                    )
-                  )}
+                {colors.slice(0, 5).map((color) => {
+                  const swatch = phoneSwatch(color);
+                  return swatch ? (
+                    <i aria-hidden="true" key={color} title={color} style={{ backgroundColor: swatch }} />
+                  ) : (
+                    <span key={color}>{color}</span>
+                  );
+                })}
                 {colors.length > 5 && <span>+{colors.length - 5}</span>}
               </span>
             )}
