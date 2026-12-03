@@ -164,6 +164,7 @@ function Calculator({item,retry}) {
     summary:{model:item.name,storage:selection.storage,carrier:selection.carrier,plan:row?.plan,monthly:result?.monthly,
       pending:result?.pending,configured:Boolean(row)},
     quoteInput:{productId:item.id,color,selection,offerId:row?.id,version:row?.version,mode,months},
+    resetConditions(){setSelection({});setColor(item.colors[0]?.name||'');setMode('support');setMonths(24);},
     onQuoteChanged:retry
   }),[item,color,selection,hasOffers,row,mode,months,result,retry]);
   useEffect(()=>{

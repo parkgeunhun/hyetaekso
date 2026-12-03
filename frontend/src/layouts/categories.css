@@ -16,7 +16,10 @@
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); font-size: 15px; font-weight: 650;
 }
 .category-links a:hover, .category-links a.active {background: var(--panel); color: var(--accent-text)}
-.category-links a.active {text-decoration: underline; text-underline-offset: 4px}
+.category-links a[aria-current=page] {
+  background:color-mix(in srgb,var(--accent) 18%,var(--site-surface));
+  color:var(--accent-text); text-decoration:underline; text-underline-offset:4px;
+}
 
 .section.phone-showcase {margin-top: 20px; padding: clamp(16px, 2vw, 28px); border: 1px solid var(--line); border-radius: var(--radius)}
 .catalog-intro {display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px 20px; margin-bottom: 18px}
