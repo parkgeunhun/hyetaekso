@@ -14,6 +14,7 @@ import {
 import { Breadcrumb, Modal, Status } from '../components/common.jsx';
 import { useResource } from '../hooks/data.js';
 import { hasPrice, won } from '../services/money.js';
+import { isPublicPhone } from '../../../shared/quote.js';
 import './phone-catalog.css';
 
 const sortLabels = {
@@ -29,8 +30,8 @@ const priceBands = [
   ['150', '150만~200만원', 1500000, 2000000],
   ['200', '200만원 이상', 2000000, Infinity]
 ];
-const states = { regular: '일반 상품', sample: '전시 예시', closed: '상담 마감' };
-const stateOf = (item) => (item.sample ? 'sample' : item.closed ? 'closed' : 'regular');
+const states = { regular: '일반 상품', closed: '상담 마감' };
+const stateOf = (item) => (item.closed ? 'closed' : 'regular');
 const favoritesKey = 'hyetaekso-favorite-phones';
 const colorChips = {
   블랙: '#242733',
@@ -47,7 +48,7 @@ const colorChips = {
   민트: '#a5dbcc',
   그레이: '#a5a7a9'
 };
-const detailUrl = (item) => '/phones/' + encodeURIComponent(item.id);
+const detailUrl = (item, months) => '/phones/' + encodeURIComponent(item.id) + '?months=' + months;
 
 function readFavorites() {
   try {
@@ -65,10 +66,12 @@ function toggle(set, id) {
   return next;
 }
 
-function EmptyCatalog({ items, filtered, onReset }) {
+function EmptyCatalog({ months, items, filtered, onReset }) {
   /** @type {import('../hooks/data.js').Resource<{id: string, name: string}[]>} */
   const popular = useResource(filtered && items.length ? '/popular-phones' : null);
-  const ranked = popular.data ?? [];
+  const ranked = (popular.data ?? []).filter(
+    (row) => isPublicPhone(row) && items.some((item) => item.id === row.id)
+  );
   const alternatives = ranked.length
     ? ranked
     : popular.loading
@@ -88,7 +91,7 @@ function EmptyCatalog({ items, filtered, onReset }) {
               <ul>
                 {alternatives.map((item) => (
                   <li key={item.id}>
-                    <Link to={'/phones/' + encodeURIComponent(item.id)}>{item.name}</Link>
+                    <Link to={detailUrl(item, months)}>{item.name}</Link>
                   </li>
                 ))}
               </ul>
@@ -115,11 +118,12 @@ function PhoneImage({ item }) {
   );
 }
 
-function CatalogCard({ item, favorite, onFavorite, compared, limit, onCompare }) {
+function CatalogCard({ months, item, favorite, onFavorite, compared, limit, onCompare }) {
   const state = stateOf(item),
     colors = item.colors ?? [],
     capacities = item.capacities ?? [];
-  const displayName = item.sample ? item.name.replace(/^\[테스트\]\s*/, '') : item.name;
+  const displayName = item.name;
+  const monthly = item.monthly_by_term?.[months] ?? (months === 36 ? item.monthly_from : null);
   const suffix = capacities.length === 1 ? ' ' + capacities[0].name : '';
   const title =
     suffix && displayName.length > suffix.length && displayName.endsWith(suffix)
@@ -127,7 +131,7 @@ function CatalogCard({ item, favorite, onFavorite, compared, limit, onCompare })
       : displayName;
   return (
     <article className="model-tile">
-      <Link className="catalog-card" to={detailUrl(item)}>
+      <Link className="catalog-card" to={detailUrl(item, months)}>
         <div className="model-visual">
           <span className={'model-tag ' + state}>
             {state === 'regular' ? item.manufacturer : states[state]}
@@ -181,9 +185,9 @@ function CatalogCard({ item, favorite, onFavorite, compared, limit, onCompare })
             <div className="model-price">
               <span>월 최저</span>
               <strong>
-                {hasPrice(item.monthly_from) ? (
+                {hasPrice(monthly) ? (
                   <>
-                    {won(item.monthly_from)}
+                    {won(monthly)}
                     <small>부터</small>
                   </>
                 ) : (
@@ -192,7 +196,7 @@ function CatalogCard({ item, favorite, onFavorite, compared, limit, onCompare })
               </strong>
             </div>
             <small className="model-monthly-note">
-              <span>36개월 할부 · 이자 제외</span>
+              <span>{months}개월 할부 · 이자 제외</span>
               <span>통신사별 상이</span>
             </small>
           </div>
@@ -272,7 +276,7 @@ function FilterPanel({ groups, chosen, change, savedCount }) {
   );
 }
 
-function Comparison({ items, clear }) {
+function Comparison({ months, items, clear }) {
   const [open, setOpen] = useState(false);
   /** @type {[string,(item:import('../../../shared/quote.js').CatalogItem)=>import('react').ReactNode][]} */
   const fields = [
@@ -318,7 +322,7 @@ function Comparison({ items, clear }) {
                   <th scope="col">모델</th>
                   {items.map((item) => (
                     <th scope="col" key={item.id}>
-                      <Link to={detailUrl(item)}>
+                      <Link to={detailUrl(item, months)}>
                         <PhoneImage item={item} />
                         {item.name}
                       </Link>
@@ -353,8 +357,9 @@ export default function Catalog() {
   const [favorites, setFavorites] = useState(readFavorites),
     [compare, setCompare] = useState(() => new Set());
   const mobileButton = useRef(/** @type {HTMLButtonElement|null} */ (null));
-  const items = resource.data?.items ?? [],
-    categories = resource.data?.categories ?? [];
+  const months = params.get('months') === '36' ? 36 : 24;
+  const items = useMemo(() => (resource.data?.items ?? []).filter(isPublicPhone), [resource.data]);
+  const categories = (resource.data?.categories ?? []).filter(isPublicPhone);
   const name = params.get('name') || '',
     sort = params.get('sort') || 'display';
   const manufacturers = [
@@ -425,7 +430,7 @@ export default function Catalog() {
       data?.links.filter((row) => categories.includes(row.category_id)).map((row) => row.product_id)
     );
     const bands = priceBands.filter(([key]) => prices.includes(String(key)));
-    const matching = (data?.items ?? []).filter(
+    const matching = items.filter(
       (item) =>
         (!params.has('saved', '1') || favorites.has(item.id)) &&
         (!makers.length || makers.includes(item.manufacturer_id)) &&
@@ -446,7 +451,7 @@ export default function Catalog() {
     }
     if (sort === 'name') matching.sort((a, b) => a.name.localeCompare(b.name, 'ko'));
     return matching;
-  }, [resource.data, params, name, sort, favorites]);
+  }, [resource.data, items, params, name, sort, favorites]);
 
   const chips = groups.flatMap((group) =>
     selected(group.key).map((value) => ({
@@ -540,6 +545,18 @@ export default function Catalog() {
             </select>
           </div>
         </header>
+        <div className="catalog-term" role="group" aria-label="월 최저 금액 할부 기준">
+          {[24, 36].map((term) => (
+            <button
+              key={term}
+              type="button"
+              aria-pressed={months === term}
+              onClick={() => change('months', term === 24 ? '' : String(term), false)}
+            >
+              {term}개월 기준
+            </button>
+          ))}
+        </div>
         {filtered && (
           <ul className="filter-chips" aria-label="적용한 검색 조건">
             {chips.map(({ key, value, label }) => (
@@ -567,6 +584,7 @@ export default function Catalog() {
             <div className="model-grid">
               {rows.map((item) => (
                 <CatalogCard
+                  months={months}
                   key={item.id}
                   item={item}
                   favorite={favorites.has(item.id)}
@@ -578,7 +596,7 @@ export default function Catalog() {
               ))}
             </div>
             {resource.data && !rows.length && (
-              <EmptyCatalog items={items} filtered={filtered} onReset={reset} />
+              <EmptyCatalog months={months} items={items} filtered={filtered} onReset={reset} />
             )}
           </div>
         </div>
@@ -595,6 +613,7 @@ export default function Catalog() {
         )}
         {compare.size > 0 && (
           <Comparison
+            months={months}
             items={items.filter((item) => compare.has(item.id))}
             clear={() => setCompare(new Set())}
           />

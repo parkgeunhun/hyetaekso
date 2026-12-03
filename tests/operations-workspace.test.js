@@ -31,14 +31,16 @@ test('staff policy, catalog revisions, service publications and mail confirmatio
     assert.equal((await call(guestPath,'GET',undefined,member)).status,404);
     const retry=await call('consultations','POST',guestForm);
     assert.equal((await call(guestPath,'GET',undefined,cookie(retry))).status,404);
-    const preview=await (await call('products/demo-0')).json();
+    assert.equal((await call('products/demo-0')).status,404);
+    assert.deepEqual((await (await call('products')).json()).items,[]);
+    const preview=await (await call('products/demo-0','GET',undefined,admin)).json();
     const policy={partner:'테스트 거래처',offerId:preview.offers[0].id,amount:12345,memo:'직원 원장',effectiveAt:Date.now(),requestId:crypto.randomUUID()};
     for(const session of ['',member])assert.equal((await call('admin/dealer-policies','POST',policy,session)).status,401);
     assert.equal((await call('admin/dealer-policies','POST',policy,admin)).status,200);
     assert.equal((await call('admin/dealer-policies','POST',policy,admin)).status,200);
     assert.equal((await call('admin/dealer-policies','POST',{...policy,amount:2222},admin)).status,409);
     assert.equal((await (await call('admin/dealer-policies','GET',undefined,admin)).json()).length,1);
-    assert.deepEqual(await (await call('products/demo-0')).json(),preview);
+    assert.deepEqual(await (await call('products/demo-0','GET',undefined,admin)).json(),preview);
 
     const backup=await (await call('admin/catalog-history','POST',{title:'수정 전'},admin)).json();
     assert.ok(backup.id);
@@ -47,7 +49,7 @@ test('staff policy, catalog revisions, service publications and mail confirmatio
     const restore=await call('admin/catalog-history/'+backup.id,'POST',{confirm:backup.id},admin);
     assert.equal(restore.status,200);
     assert.ok((await restore.json()).previous);
-    assert.deepEqual(await (await call('products/demo-0')).json(),preview);
+    assert.deepEqual(await (await call('products/demo-0','GET',undefined,admin)).json(),preview);
     assert.equal((await (await call('members/session','GET',undefined,member)).json()).member.email,'owner@example.test');
     assert.equal((await (await call('admin/dealer-policies','GET',undefined,admin)).json())[0].amount,12345);
 

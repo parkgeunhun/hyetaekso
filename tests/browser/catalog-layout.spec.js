@@ -8,6 +8,7 @@ const products = [
     manufacturer: '삼성전자',
     price: 499999,
     monthly_from: 57417,
+    monthly_by_term: { 24: 62300, 36: 57417 },
     colors: ['블랙', '실버'],
     capacities: [
       { name: '128GB', price: 499999 },
@@ -30,8 +31,16 @@ const products = [
     manufacturer_id: 's',
     manufacturer: '삼성전자',
     price: 1000000,
-    sample: 1
+    sample: 0
   },
+  {
+    id: 'test',
+    name: '[테스트] 가상 모델',
+    manufacturer: '테스트 제조사',
+    manufacturer_id: 'hidden'
+  },
+  { id: 'example', name: '예시 모델', sample: 1 },
+  { id: 'maker', name: '노출 금지', manufacturer: '[테스트] 제조사', manufacturer_id: 'hidden' },
   { id: 'd', name: '기타 D', manufacturer_id: 'x', manufacturer: '기타', price: null, closed: 1 }
 ];
 
@@ -40,7 +49,10 @@ test.beforeEach(async ({ page }) => {
     r.fulfill({
       json: {
         items: products,
-        categories: [{ id: 'new', name: '신상품' }],
+        categories: [
+          { id: 'new', name: '신상품' },
+          { id: 'hidden', name: '[테스트] 분류' }
+        ],
         links: [{ product_id: 'b', category_id: 'new' }]
       }
     })
@@ -64,9 +76,15 @@ test('left filters combine manufacturers, price ranges and categories and surviv
   await expect(cards.first()).toContainText('예시 이미지');
   const monthly = cards.first().locator('.model-monthly');
   await expect(monthly).toContainText('월 최저');
+  await expect(filters).not.toContainText('[테스트]');
+  await expect(monthly.locator('strong')).toHaveText('62,300원부터');
+  await expect(cards.first()).toHaveAttribute('href', '/phones/a?months=24');
+  await page.getByRole('button', { name: '36개월 기준' }).click();
+  await expect(cards.first()).toHaveAttribute('href', '/phones/a?months=36');
   await expect(monthly.locator('strong')).toHaveText('57,417원부터');
   await expect(monthly).toContainText('36개월 할부 · 이자 제외');
   await expect(monthly).toContainText('통신사별 상이');
+  await page.getByRole('button', { name: '24개월 기준' }).click();
   await expect(cards.last().locator('.model-monthly strong')).toHaveText('상담 문의');
   const choose = async (label) => {
     const option = filters.getByLabel(label, { exact: true });

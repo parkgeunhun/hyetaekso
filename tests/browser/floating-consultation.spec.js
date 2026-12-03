@@ -110,14 +110,14 @@ test.describe('mobile floating consultation',()=>{
     await checkCorner(page);
     await button.tap();
     await call(page).tap();
-    await expect(dialog.getByRole('button',{name:'상담 신청',exact:true})).toBeEnabled();
+    await expect(dialog.getByRole('button',{name:'무료 견적·혜택 안내받기',exact:true})).toBeEnabled();
     await dialog.getByRole('button',{name:'닫기'}).tap();
 
     await page.getByRole('link',{name:'관리자 비밀번호 찾기'}).tap();
     await expect(page.getByRole('heading',{name:'관리자 비밀번호 찾기'})).toBeVisible();
     await button.tap();
     await call(page).tap();
-    await expect(dialog.getByRole('combobox',{name:'상담 유형'})).toHaveValue('');
+    await expect(dialog.getByRole('combobox',{name:'상담 유형'})).toHaveValue('고객문의');
     await dialog.getByRole('button',{name:'닫기'}).tap();
     await page.goBack();
 
@@ -128,7 +128,7 @@ test.describe('mobile floating consultation',()=>{
     await checkCorner(page);
     await button.tap();
     await call(page).tap();
-    await expect(dialog.getByRole('button',{name:'상담 신청',exact:true})).toBeEnabled();
+    await expect(dialog.getByRole('button',{name:'무료 견적·혜택 안내받기',exact:true})).toBeEnabled();
     await dialog.getByRole('button',{name:'닫기'}).tap();
     await expect(page.locator('.admin-work')).toBeVisible();
   });

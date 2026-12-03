@@ -743,3 +743,27 @@
     height: 18px;
   }
 }
+
+.catalog-term {
+  display: flex;
+  width: fit-content;
+  padding: 4px;
+  margin: 0 0 18px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 13px;
+}
+.catalog-term button {
+  background: transparent;
+  border: 0;
+  color: var(--muted);
+  padding: 0 18px;
+  min-height: 40px;
+  border-radius: 9px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.catalog-term button[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--surface);
+}

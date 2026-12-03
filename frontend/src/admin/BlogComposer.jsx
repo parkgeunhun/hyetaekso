@@ -46,7 +46,7 @@ import {
   storedHtml,
   documentPrefix
 } from '../../../shared/rich-document.js';
-import { MediaPicker } from './ImageLibrary.jsx';
+import { MediaPicker, uploadMedia } from './ImageLibrary.jsx';
 
 const sizes = [10, 12, 13, 14, 15, 16, 18, 20, 22, 24, 26, 28, 32, 36, 40, 48, 56, 64, 72];
 const heights = ['1', '1.2', '1.4', '1.6', '1.8', '2', '2.5', '3'];
@@ -109,10 +109,31 @@ const tableTools = [
   ['표 삭제', 'deleteTable']
 ];
 
+function normalizeLink(input) {
+  const value = input.trim();
+  if (!value) return '';
+  if (/^(?:\/|#|tel:|mailto:)/i.test(value)) return safeLink(value) ? value : '';
+  const href = /^https:\/\//i.test(value) ? value : 'https://' + value;
+  if (!safeLink(href)) return '';
+  try {
+    const url = new URL(href);
+    if (
+      url.username ||
+      url.password ||
+      !/^([a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z0-9-]{2,}$/i.test(url.hostname)
+    )
+      return '';
+    return href;
+  } catch {
+    return '';
+  }
+}
+
 export default function BlogComposer({
   label,
   html,
   update,
+  onUploading,
   category,
   allowImage,
   required,
@@ -121,7 +142,58 @@ export default function BlogComposer({
 }) {
   const [picker, setPicker] = useState(false),
     [link, setLink] = useState(null);
+  const [more, setMore] = useState(false);
+  const [notice, setNotice] = useState('');
+  const [uploading, setUploading] = useState(false);
   const current = useRef(html);
+  const working = useRef(false);
+  async function insertImages(view, files, position) {
+    if (working.current) return;
+    if (!allowImage || banner) {
+      setNotice('이 입력란은 이미지 첨부를 지원하지 않습니다.');
+      return;
+    }
+    if (
+      files.some(
+        (file) => !['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(file.type)
+      )
+    ) {
+      setNotice('JPG, PNG, WebP, GIF 이미지를 선택해 주세요.');
+      return;
+    }
+    if (position != null) editor.commands.setTextSelection(position);
+    const form = view.dom.closest('form');
+    const wait = (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+    };
+    form?.addEventListener('submit', wait, true);
+    working.current = true;
+    onUploading(true);
+    setUploading(true);
+    setNotice('이미지를 보관함에 올리고 있습니다.');
+    try {
+      for (const file of files) {
+        const { url } = await uploadMedia(file, category);
+        if (editor.isDestroyed) return;
+        editor.chain().focus().setImage({ src: url, alt: '' }).run();
+      }
+      setNotice('이미지를 본문에 넣었습니다.');
+    } catch (error) {
+      setNotice(error.message || '보관함에서 이미지를 다시 선택해 주세요.');
+    } finally {
+      working.current = false;
+      onUploading(false);
+      setUploading(false);
+      form?.removeEventListener('submit', wait, true);
+    }
+  }
+  function transfer(view, data, position) {
+    const files = Array.from(data?.files ?? []);
+    if (!files.length) return false;
+    void insertImages(view, files, position);
+    return true;
+  }
   const sanitize = (source) =>
     banner ? bannerDocument(source).html : cleanHtml(source, 1, allowImage).html;
   const [initial] = useState(() => sanitize(html));
@@ -139,7 +211,13 @@ export default function BlogComposer({
         class: 'formatted-body blog-canvas'
       },
       transformPastedHTML: sanitize,
-      handleDrop: (_view, event) => Boolean(event.dataTransfer?.files?.length)
+      handlePaste: (view, event) => transfer(view, event.clipboardData),
+      handleDrop: (view, event) =>
+        transfer(
+          view,
+          event.dataTransfer,
+          view.posAtCoords({ left: event.clientX, top: event.clientY })?.pos
+        )
     },
     onUpdate: ({ editor }) => {
       const source = editor.getHTML();
@@ -192,8 +270,8 @@ export default function BlogComposer({
   const format = (name, Icon, mark, command) =>
     tools(name, Icon, () => chain()[command]().run(), active(mark));
   const applyLink = () => {
-    const href = link.trim();
-    if (!safeLink(href)) return;
+    const href = normalizeLink(link);
+    if (!href) return;
     if (editor.state.selection.empty && !active('link'))
       chain()
         .insertContent({ type: 'text', text: href, marks: [{ type: 'link', attrs: { href } }] })
@@ -263,40 +341,6 @@ export default function BlogComposer({
               </option>
             ))}
           </select>
-          <select
-            aria-label="줄 간격"
-            value={style.lineHeight || ''}
-            onChange={(e) =>
-              e.target.value
-                ? chain().setLineHeight(e.target.value).run()
-                : chain().unsetLineHeight().run()
-            }
-          >
-            <option value="">줄 간격</option>
-            {heights.map((n) => (
-              <option key={n} value={n}>
-                {Number(n) * 100}%
-              </option>
-            ))}
-          </select>
-          <select
-            aria-label="자간"
-            value={style.letterSpacing || ''}
-            onChange={(e) =>
-              chain()
-                .setMark('textStyle', { letterSpacing: e.target.value || null })
-                .removeEmptyTextStyle()
-                .run()
-            }
-          >
-            <option value="">자간</option>
-            {[-2, -1, 0, 1, 2, 3, 4, 5].map((n) => (
-              <option key={n} value={n + 'px'}>
-                {n > 0 ? '+' : ''}
-                {n}px
-              </option>
-            ))}
-          </select>
           <div className="blog-group">
             {tools(
               banner ? '문구 실행 취소' : '실행 취소',
@@ -324,9 +368,6 @@ export default function BlogComposer({
             {format('굵게', Bold, 'bold', 'toggleBold')}
             {format('기울임', Italic, 'italic', 'toggleItalic')}
             {format('밑줄', Underline, 'underline', 'toggleUnderline')}
-            {format('취소선', Strikethrough, 'strike', 'toggleStrike')}
-            {format('위 첨자', Sup, 'superscript', 'toggleSuperscript')}
-            {format('아래 첨자', Sub, 'subscript', 'toggleSubscript')}
             <label
               className="blog-color"
               title="글자 색"
@@ -353,6 +394,8 @@ export default function BlogComposer({
                 onChange={(e) => chain().setBackgroundColor(e.target.value).run()}
               />
             </label>
+            {tools('글자색 초기화', RemoveFormatting, () => chain().unsetColor().run())}
+            {tools('형광펜 초기화', Highlighter, () => chain().unsetBackgroundColor().run())}
           </div>
           {!banner && (
             <>
@@ -360,8 +403,7 @@ export default function BlogComposer({
                 {Object.entries({
                   left: ['왼쪽 정렬', AlignLeft],
                   center: ['가운데 정렬', AlignCenter],
-                  right: ['오른쪽 정렬', AlignRight],
-                  justify: ['양쪽 정렬', AlignJustify]
+                  right: ['오른쪽 정렬', AlignRight]
                 }).map(([align, [name, Icon]]) =>
                   tools(
                     name,
@@ -374,25 +416,8 @@ export default function BlogComposer({
               <div className="blog-group">
                 {format('글머리 목록', List, 'bulletList', 'toggleBulletList')}
                 {format('번호 목록', ListOrdered, 'orderedList', 'toggleOrderedList')}
-                {tools(
-                  '목록 들여쓰기',
-                  IndentIncrease,
-                  () => chain().sinkListItem('listItem').run(),
-                  undefined,
-                  !editor.can().sinkListItem('listItem')
-                )}
-                {tools(
-                  '목록 내어쓰기',
-                  IndentDecrease,
-                  () => chain().liftListItem('listItem').run(),
-                  undefined,
-                  !editor.can().liftListItem('listItem')
-                )}
               </div>
               <div className="blog-group">
-                {format('인용문', Quote, 'blockquote', 'toggleBlockquote')}
-                {format('코드 블록', Code2, 'codeBlock', 'toggleCodeBlock')}
-                {tools('구분선', Minus, () => chain().setHorizontalRule().run())}
                 {tools(
                   '링크 삽입',
                   Link2,
@@ -417,30 +442,111 @@ export default function BlogComposer({
               </div>
             </>
           )}
-          <div className="blog-group blog-accents" role="group" aria-label="빠른 강조">
-            <span>빠른 강조</span>
-            {highlights.map(([name, color, backgroundColor]) => (
-              <button
-                key={name}
-                type="button"
-                title={name + ' 강조'}
-                aria-label={name + ' 강조'}
-                style={{ color, backgroundColor }}
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => chain().setColor(color).setBackgroundColor(backgroundColor).run()}
-              >
-                {name}
-              </button>
-            ))}
-            <button
-              type="button"
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={() => chain().unsetColor().unsetBackgroundColor().run()}
-            >
-              색상 초기화
-            </button>
-          </div>
+          <button
+            type="button"
+            aria-expanded={more}
+            className="more-tools"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => setMore(!more)}
+          >
+            {more ? '접기' : '더보기'}
+          </button>
         </div>
+        {more && (
+          <div className="blog-row blog-more">
+            <select
+              aria-label="줄 간격"
+              value={style.lineHeight || ''}
+              onChange={(e) =>
+                e.target.value
+                  ? chain().setLineHeight(e.target.value).run()
+                  : chain().unsetLineHeight().run()
+              }
+            >
+              <option value="">줄 간격</option>
+              {heights.map((n) => (
+                <option key={n} value={n}>
+                  {Number(n) * 100}%
+                </option>
+              ))}
+            </select>
+            <select
+              aria-label="자간"
+              value={style.letterSpacing || ''}
+              onChange={(e) =>
+                chain()
+                  .setMark('textStyle', { letterSpacing: e.target.value || null })
+                  .removeEmptyTextStyle()
+                  .run()
+              }
+            >
+              <option value="">자간</option>
+              {[-2, -1, 0, 1, 2, 3, 4, 5].map((n) => (
+                <option key={n} value={n + 'px'}>
+                  {n > 0 ? '+' : ''}
+                  {n}px
+                </option>
+              ))}
+            </select>
+
+            <div className="blog-group">
+              {' '}
+              {format('취소선', Strikethrough, 'strike', 'toggleStrike')}
+              {format('위 첨자', Sup, 'superscript', 'toggleSuperscript')}
+              {format('아래 첨자', Sub, 'subscript', 'toggleSubscript')}
+            </div>
+            {!banner && (
+              <div className="blog-group">
+                {tools(
+                  '양쪽 정렬',
+                  AlignJustify,
+                  () => chain().setTextAlign('justify').run(),
+                  editor.isActive({ textAlign: 'justify' })
+                )}
+                {tools(
+                  '목록 들여쓰기',
+                  IndentIncrease,
+                  () => chain().sinkListItem('listItem').run(),
+                  undefined,
+                  !editor.can().sinkListItem('listItem')
+                )}
+                {tools(
+                  '목록 내어쓰기',
+                  IndentDecrease,
+                  () => chain().liftListItem('listItem').run(),
+                  undefined,
+                  !editor.can().liftListItem('listItem')
+                )}
+                {format('인용문', Quote, 'blockquote', 'toggleBlockquote')}
+                {format('코드 블록', Code2, 'codeBlock', 'toggleCodeBlock')}
+                {tools('구분선', Minus, () => chain().setHorizontalRule().run())}
+              </div>
+            )}
+            <div className="blog-group blog-accents" role="group" aria-label="빠른 강조">
+              <span>빠른 강조</span>
+              {highlights.map(([name, color, backgroundColor]) => (
+                <button
+                  key={name}
+                  type="button"
+                  title={name + ' 강조'}
+                  aria-label={name + ' 강조'}
+                  style={{ color, backgroundColor }}
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => chain().setColor(color).setBackgroundColor(backgroundColor).run()}
+                >
+                  {name}
+                </button>
+              ))}
+              <button
+                type="button"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => chain().unsetColor().unsetBackgroundColor().run()}
+              >
+                색상 초기화
+              </button>
+            </div>
+          </div>
+        )}
         {link !== null && (
           <div className="blog-row blog-extra">
             <input
@@ -461,9 +567,12 @@ export default function BlogComposer({
                 }
               }}
             />
-            <button type="button" disabled={!safeLink(link.trim())} onClick={applyLink}>
+            <button type="button" disabled={!normalizeLink(link)} onClick={applyLink}>
               링크 적용
             </button>
+            {link.trim() && !normalizeLink(link) && (
+              <small role="alert">올바른 링크 주소를 입력해 주세요.</small>
+            )}
             <button type="button" onClick={() => setLink(null)}>
               취소
             </button>
@@ -510,6 +619,11 @@ export default function BlogComposer({
           </div>
         )}
       </div>
+      {notice && (
+        <small role="status" aria-busy={uploading}>
+          {notice}
+        </small>
+      )}
       <EditorContent editor={editor} />
       {picker && (
         <MediaPicker

@@ -5,6 +5,7 @@ import { useSite } from '../layouts/SiteLayout.jsx';
 import { serviceTypes } from './content.js';
 import { Breadcrumb,Section } from '../components/common.jsx';
 import { RichText, FormattedText } from '../components/RichText.jsx';
+import { kakaoChannel } from '../components/SocialChannels.jsx';
 import { won } from '../services/money.js';
 import { consultationEmailNotice,serviceInquiry } from '../../../shared/consultation.js';
 
@@ -22,9 +23,26 @@ function inquiryDraft(draft,template) {
 
 function Remaining({name,label}) {
   const [value,setValue]=useState('');
-  return <div className="filters"><label>{label}<select aria-label={label} name={name} required value={value} onChange={e=>setValue(e.target.value)}><option value="" disabled>선택해 주세요</option><option value="no">없음</option><option value="yes">있음</option></select></label>{value==='yes'&&<label>{label} 금액 (선택)<input type="number" min="1" max="100000000" name={name+'Amount'}/></label>}</div>;
+  return <div className="filters"><label>{label}<select aria-label={label} name={name} value={value} onChange={e=>setValue(e.target.value)}><option value="">선택 안 함</option><option value="no">없음</option><option value="yes">있음</option></select></label>{value==='yes'&&<label>{label} 금액 (선택)<input type="number" min="1" max="100000000" name={name+'Amount'}/></label>}</div>;
+}
+function ContactChoices({label,name,choices}) {
+  return <fieldset className="contact-choices"><legend>{label}</legend>
+    <div>{choices.map(([value,title],i)=><label key={value}>
+      <input type="radio" name={name} value={value} defaultChecked={i===0}/>
+      <span>{title}</span>
+    </label>)}</div>
+  </fieldset>;
+}
+
+// Preserve the API's ISO date format and let the server validate calendar dates.
+function birthDate(value) {
+  if(!value)return '';
+  const today=new Date(Date.now()+9*3600000).toISOString().slice(0,10);
+  const date=value.slice(0,2)+'-'+value.slice(2,4)+'-'+value.slice(4);
+  return ('20'+date>today?'19':'20')+date;
 }
 function RequestComplete({result,onRestart}) {
+  const {settings}=useSite();
   const [copyMessage,setCopyMessage]=useState('');
   const receipt=useRef(null);
   async function copyReceipt() {
@@ -41,6 +59,10 @@ function RequestComplete({result,onRestart}) {
   }
   return <div className="form-panel success" role="status"><FormattedText as="h2" text={result.message}/>
     <p>신청번호 <strong ref={receipt}>{result.receipt}</strong></p>
+    <p>추가 문의가 있으시면 접수번호를 알려 주세요. 신청하신 내용을 이어서 안내해 드릴게요.</p>
+    <div className="actions"><a className="btn primary" href={kakaoChannel} target="_blank" rel="noopener noreferrer">카카오톡으로 다시 문의</a>
+      {settings.phone&&<a className="btn" href={'tel:'+settings.phone.replace(/[^+\d]/g,'')}>대표번호 {settings.phone}</a>}
+    </div>
     <div className="actions"><button className="btn" type="button" onClick={copyReceipt}>접수번호 복사</button>
       <Link className="btn" to="/lookup" state={{receipt:result.receipt}}>신청 내역 조회</Link>
       <Link className="btn" to={'/application/'+encodeURIComponent(result.receipt)}>신청서·PDF 보기</Link>
@@ -57,18 +79,18 @@ function RequestComplete({result,onRestart}) {
  */
 export function ConsultationForm({initialService,detail='',quoteInput,summary,quoteUnavailable=false,onQuoteChanged,onClearQuote,onBusyChange}) {
   const {settings}=useSite();
-  const [selectedService,setService]=useState(serviceTypes.includes(initialService)?initialService:'');
+  const [selectedService,setService]=useState(serviceTypes.includes(initialService)?initialService:'고객문의');
   const [editedDetails,setDetails]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState(null),[result,setResult]=useState(null);
   const service=quoteInput?'휴대폰':selectedService;
-  const template=detail&&(quoteInput||service===initialService||(!initialService&&!service))
-    ?detail:service&&service!=='휴대폰'?serviceInquiry(service):'';
+  const template=detail&&(quoteInput||service===initialService||(!initialService&&service==='고객문의'))
+    ?detail:service&&service!=='휴대폰'&&service!=='고객문의'?serviceInquiry(service):'';
   const details=inquiryDraft(editedDetails,template);
   const key=useRef(null);
   const [conflict,setConflict]=useState(null);
   const stale=conflict!==null&&(quoteUnavailable||conflict===(quoteInput?.version??''));
   function restart() {
     key.current=null;setError(null);setResult(null);setConflict(null);setDetails(null);
-    setService(serviceTypes.includes(initialService)?initialService:'');
+    setService(serviceTypes.includes(initialService)?initialService:'고객문의');
   }
   async function submit(event) {
     event.preventDefault();
@@ -76,7 +98,9 @@ export function ConsultationForm({initialService,detail='',quoteInput,summary,qu
     setBusy(true);onBusyChange?.(true);setError(null);
     try {
       key.current??=crypto.randomUUID();
-      const values=Object.fromEntries(new FormData(event.currentTarget));
+      const {contactMethod,contactTime,birth,...values}=Object.fromEntries(new FormData(event.currentTarget));
+      values.details=('[희망 연락: '+contactMethod+' / '+contactTime+']\n'+values.details).trimEnd();
+      if(birth)values.birth=birthDate(birth);
       setResult(await api('/consultations',{method:'POST',body:{...values,...quoteInput,service,requestKey:key.current,consent:values.consent==='on'}}));
     } catch(error) {
       if(error.code==='quote_changed')setConflict(quoteInput?.version??'');
@@ -86,6 +110,7 @@ export function ConsultationForm({initialService,detail='',quoteInput,summary,qu
   }
   if(result)return <RequestComplete result={result} onRestart={restart}/>;
   return <form className="consultation-form" onSubmit={submit}>
+    <p className="consultation-intro">상담만 받아도 무료이며, 가입을 강요하지 않아요. 평일 기준 평균 30분 내 안내해 드립니다.</p>
     {summary&&<section className="request-quote" aria-label="선택한 휴대폰 견적">
       <h3>{summary.model}</h3>
       {[summary.storage,summary.carrier,summary.plan].some(Boolean)&&<p>{[summary.storage,summary.carrier,summary.plan].filter(Boolean).join(' · ')}</p>}
@@ -95,20 +120,24 @@ export function ConsultationForm({initialService,detail='',quoteInput,summary,qu
         key.current=null;setError(null);setConflict(null);setService('휴대폰');onClearQuote();
       }}>견적 조건 초기화</button>}
     </section>}
-    <p className="consultation-intro">이름과 연락처를 남겨 주시면 혜택소에서 안내해 드립니다.</p>
     <label>이름<input name="name" autoComplete="name" placeholder="홍길동" required minLength={quoteInput?2:undefined} maxLength={quoteInput?40:80}/></label>
     <label>연락처<input name="phone" type="tel" autoComplete="tel" placeholder="010-1234-5678" required maxLength={20}/></label>
+    <ContactChoices name="contactMethod" label="희망 연락 방식" choices={[
+      ['카카오톡·문자','카카오톡·문자로 먼저 받기 (추천)'],['전화','전화 상담 괜찮아요']]}/>
+    <ContactChoices name="contactTime" label="희망 연락 시간대 (선택)" choices={[
+      ['언제든','언제든'],['오전','오전 (10~12시)'],['오후','오후 (12~18시)'],['저녁','저녁 (18시 이후)']]}/>
     <label>이메일 (선택)<input name="email" type="email" autoComplete="email" placeholder="hong@email.com" maxLength={254}/>
       <small>{consultationEmailNotice}</small></label>
     <label>상담 유형<select aria-label="상담 유형" required disabled={Boolean(quoteInput)} value={service} onChange={e=>setService(e.target.value)}>
       <option value="" disabled>선택해 주세요</option>{serviceTypes.map(type=><option key={type}>{type}</option>)}
     </select></label>
-    <label>문의 내용<textarea name="details" aria-label="문의 내용" rows={Math.max(3,Math.min(18,details.split('\n').length+1))} maxLength={3000} placeholder="내용을 적어 주세요."
+    <label>문의 내용<textarea name="details" aria-label="문의 내용" rows={Math.max(3,Math.min(18,details.split('\n').length+1))} maxLength={2976} placeholder="내용을 적어 주세요."
       value={details} onChange={e=>setDetails({text:e.target.value,original:template})}/></label>
     {quoteInput&&<div className="consultation-phone-fields">
       {!quoteInput.offerId&&<FormattedText className="message" text={settings.help_text}/>}
-      <label>생년월일<input name="birth" type="date" autoComplete="bday" required/></label>
-      <Remaining name="penalty" label="남은 위약금"/><Remaining name="balance" label="남은 할부금"/>
+      <details className="quote-extras"><summary>더 정확한 견적을 원하시면 알려주세요 (선택)</summary>
+      <label>생년월일<input name="birth" type="text" inputMode="numeric" placeholder="예: 920514" maxLength={6} pattern="[0-9]{6}" title="생년월일을 숫자 6자리로 입력해 주세요."/></label>
+      <Remaining name="penalty" label="남은 위약금"/><Remaining name="balance" label="남은 할부금"/></details>
     </div>}
     <details className="consultation-consent"><summary>개인정보 수집 동의서 보기</summary>
       <RichText text={settings.consent} minHeading={3}/><RichText text={settings.privacy} minHeading={3}/>
@@ -121,13 +150,13 @@ export function ConsultationForm({initialService,detail='',quoteInput,summary,qu
     {(stale||quoteUnavailable)&&onQuoteChanged&&<button type="button" className="btn" onClick={onQuoteChanged}>상품 정보 다시 불러오기</button>}
     {conflict!==null&&!stale&&!quoteUnavailable&&<p role="status" className="message">최신 견적을 반영했습니다. 변경된 월 예상 납부액을 확인하고 신청해 주세요.</p>}
     {!settings.intake&&<p className="message" role="status">현재 온라인 상담 접수를 준비하고 있습니다.</p>}
-    <button type="submit" className="btn primary consultation-submit" disabled={busy||!settings.intake||stale||quoteUnavailable}>{busy?'접수 중…':'상담 신청'}</button>
+    <button type="submit" className="btn primary consultation-submit" disabled={busy||!settings.intake||stale||quoteUnavailable}>{busy?'접수 중…':'무료 견적·혜택 안내받기'}</button>
   </form>;
 }
 export function Consultation() {
   const [query]=useSearchParams(),kind=query.get('service');
   return <><Breadcrumb title="상담 신청"/><Section title="상담 신청" className="narrow">
-    <div className="form-panel consultation-page"><ConsultationForm key={query.toString()} initialService={kind} detail={(query.get('detail')||'').slice(0,3000)}/></div>
+    <div className="form-panel consultation-page"><ConsultationForm key={query.toString()} initialService={kind} detail={(query.get('detail')||'').slice(0,2976)}/></div>
   </Section></>;
 }
 export function Lookup() {

@@ -1,3 +1,4 @@
+import { isPublicPhone } from '../../../shared/quote.js';
 import { plainText } from '../../../shared/rich-document.js';
 import { useEffect, useId, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
@@ -32,6 +33,22 @@ import { ConsultationLink } from '../components/ConsultationLink.jsx';
 import { serviceByPage, serviceInquiry } from '../../../shared/consultation.js';
 import { bannerLineBreaks } from '../../../shared/banner-text.js';
 
+function HeroActions() {
+  return (
+    <div className="hero-actions">
+      <div>
+        <Link className="btn primary" to="/phones">
+          내 조건으로 월 요금 계산하기 <Icon name="ArrowRight" size={18} />
+        </Link>
+        <ConsultationLink className="btn light-outline" service="고객문의">
+          부담 없이 1분 상담 신청
+        </ConsultationLink>
+      </div>
+      <p>상담만 받아도 무료이며, 가입을 강요하지 않아요.</p>
+    </div>
+  );
+}
+
 export function Banner() {
   const { banners, settings, appearance } = useSite(),
     [index, setIndex] = useState(0),
@@ -54,7 +71,11 @@ export function Banner() {
   if (!active) {
     const visual = appearance?.[heroSlot('home')];
     const fallback = heroAppearance(homeHero, visual);
-    return <Hero data={fallback} image={visual?.image || visual?.mobile} home />;
+    return (
+      <Hero data={fallback} image={visual?.image || visual?.mobile} home>
+        <HeroActions />
+      </Hero>
+    );
   }
   const media = (
     <BannerMedia
@@ -67,84 +88,88 @@ export function Banner() {
   );
   const layered = Array.isArray(active.layers);
   return (
-    <section
-      className={'banner ' + (layered ? 'banner-layered' : '')}
-      aria-label="홈 배너"
-      onMouseEnter={() => hovering(true)}
-      onMouseLeave={() => hovering(false)}
-      onFocus={() => setFocused(true)}
-      onBlur={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget)) setFocused(false);
-      }}
-    >
-      {active.link && active.kind !== 'video' ? <a href={active.link}>{media}</a> : media}
-      {active.intro &&
-        (layered ? (
-          <BannerTextPlane
-            layers={active.layers}
-            className="banner-slide-plane"
-            headingFallback={active.title}
-          />
-        ) : (
-          <div className="banner-intro">
-            <h1 className="preserve">{bannerLineBreaks(active.title || '')}</h1>
-            {active.body && <p className="preserve">{bannerLineBreaks(active.body)}</p>}
-          </div>
-        ))}
-      {banners.length > 1 && (
-        <div className="banner-controls" role="group" aria-label="배너 재생 제어">
-          <button
-            type="button"
-            aria-label="이전 배너"
-            onClick={() => setIndex((slide + banners.length - 1) % banners.length)}
-          >
-            ‹
-          </button>
-          {banners.length <= 6 ? (
-            <div className="slide-indicators">
-              {banners.map((banner, i) => (
-                <button
-                  key={banner.id ?? i}
-                  type="button"
-                  aria-label={i + 1 + '번째 배너 보기'}
-                  aria-current={slide === i ? 'true' : undefined}
-                  onClick={() => setIndex(i)}
-                >
-                  <span />
-                </button>
-              ))}
-            </div>
+    <section className="home-slides" aria-label="홈 배너">
+      <div
+        className={'banner ' + (layered ? 'banner-layered' : '')}
+        onMouseEnter={() => hovering(true)}
+        onMouseLeave={() => hovering(false)}
+        onFocus={() => setFocused(true)}
+        onBlur={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget)) setFocused(false);
+        }}
+      >
+        {active.link && active.kind !== 'video' ? <a href={active.link}>{media}</a> : media}
+        {active.intro &&
+          (layered ? (
+            <BannerTextPlane
+              layers={active.layers}
+              className="banner-slide-plane"
+              headingFallback={active.title}
+            />
           ) : (
-            <select
-              aria-label="배너 선택"
-              value={slide}
-              onChange={(event) => setIndex(Number(event.target.value))}
-            >
-              {banners.map((banner, i) => (
-                <option key={banner.id ?? i} value={i}>
-                  {i + 1} / {banners.length}
-                </option>
-              ))}
-            </select>
-          )}
-          <button
-            type="button"
-            aria-label="다음 배너"
-            onClick={() => setIndex((slide + 1) % banners.length)}
-          >
-            ›
-          </button>
-          {autoplay && (
+            <div className="banner-intro">
+              <h1 className="preserve">{bannerLineBreaks(active.title || '')}</h1>
+              {active.body && <p className="preserve">{bannerLineBreaks(active.body)}</p>}
+            </div>
+          ))}
+        {banners.length > 1 && (
+          <div className="banner-controls" role="group" aria-label="배너 재생 제어">
             <button
               type="button"
-              aria-label={paused ? '자동 넘김 재생' : '자동 넘김 정지'}
-              onClick={() => pause(!paused)}
+              aria-label="이전 배너"
+              onClick={() => setIndex((slide + banners.length - 1) % banners.length)}
             >
-              {paused ? '▶' : 'Ⅱ'}
+              ‹
             </button>
-          )}
-        </div>
-      )}
+            {banners.length <= 6 ? (
+              <div className="slide-indicators">
+                {banners.map((banner, i) => (
+                  <button
+                    key={banner.id ?? i}
+                    type="button"
+                    aria-label={i + 1 + '번째 배너 보기'}
+                    aria-current={slide === i ? 'true' : undefined}
+                    onClick={() => setIndex(i)}
+                  >
+                    <span />
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <select
+                aria-label="배너 선택"
+                value={slide}
+                onChange={(event) => setIndex(Number(event.target.value))}
+              >
+                {banners.map((banner, i) => (
+                  <option key={banner.id ?? i} value={i}>
+                    {i + 1} / {banners.length}
+                  </option>
+                ))}
+              </select>
+            )}
+            <button
+              type="button"
+              aria-label="다음 배너"
+              onClick={() => setIndex((slide + 1) % banners.length)}
+            >
+              ›
+            </button>
+            {autoplay && (
+              <button
+                type="button"
+                aria-label={paused ? '자동 넘김 재생' : '자동 넘김 정지'}
+                onClick={() => pause(!paused)}
+              >
+                {paused ? '▶' : 'Ⅱ'}
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+      <div className="wrap">
+        <HeroActions />
+      </div>
     </section>
   );
 }
@@ -234,9 +259,7 @@ function PhoneRail({ phones, motion }) {
       <div className="product-rail" id={id} ref={rail} role="region" aria-label="휴대폰 모델 목록">
         {phones.map((phone) => (
           <Link className="rail-item" to={'/phones/' + phone.id} key={phone.id}>
-            <small>
-              {phone.sample ? '전시 예시' : phone.closed ? '상담 마감' : phone.manufacturer}
-            </small>
+            <small>{phone.closed ? '상담 마감' : phone.manufacturer}</small>
             {phone.image && <img src={phone.image} alt="" loading="lazy" />}
             <strong>{phone.name}</strong>
           </Link>
@@ -274,7 +297,10 @@ export function Home() {
   const { appearance, navigation, settings } = useSite();
   const data = useResource('/products'),
     featured = useResource('/highlights');
-  const phones = data.data?.items ?? [];
+  const phones = (data.data?.items ?? []).filter(isPublicPhone);
+  const highlights = (featured.data ?? []).filter(
+    (item) => isPublicPhone(item) && phones.some((phone) => phone.id === item.id)
+  );
   const manufacturers = new Map(
     phones
       .filter(
@@ -311,10 +337,10 @@ export function Home() {
           <p className="message">공개된 휴대폰을 준비하고 있습니다.</p>
         )}
       </section>
-      {featured.data?.length > 0 && (
+      {highlights.length > 0 && (
         <Section title="추천 휴대폰">
           <div className="card-grid columns-2">
-            {featured.data.map((phone) => (
+            {highlights.map((phone) => (
               <Link className="service-card card-body" key={phone.slot} to={'/phones/' + phone.id}>
                 <small>{phone.slot === 'limited' ? '한정 혜택' : '추천 휴대폰'}</small>
                 {phone.image && <img src={phone.image} alt="" loading="lazy" />}
@@ -324,6 +350,42 @@ export function Home() {
           </div>
         </Section>
       )}
+      <section className="wrap consultation-steps" aria-labelledby="consult-heading">
+        <h2 id="consult-heading">상담은 이렇게 진행돼요</h2>
+        <ol>
+          <li>
+            <span>01</span>
+            <div>
+              <strong>1분 간편 신청</strong>
+              <p>이름과 연락처, 편한 연락 방식을 남겨 주세요.</p>
+            </div>
+          </li>
+          <li>
+            <span>02</span>
+            <div>
+              <strong>조건 비교표 안내</strong>
+              <p>카카오톡이나 문자로도 받아볼 수 있어요.</p>
+            </div>
+          </li>
+          <li>
+            <span>03</span>
+            <div>
+              <strong>원하실 때만 진행</strong>
+              <p>조건을 충분히 비교하고 결정하세요.</p>
+            </div>
+          </li>
+        </ol>
+        {(settings.hours || settings.phone) && (
+          <div className="step-contact">
+            {settings.hours && <span>상담 시간 {settings.hours}</span>}
+            {settings.phone && (
+              <a href={'tel:' + settings.phone.replace(/[^+\d]/g, '')}>
+                <Icon name="Phone" size={16} /> 대표번호 {settings.phone}
+              </a>
+            )}
+          </div>
+        )}
+      </section>
       {services.length > 0 && (
         <Section title="서비스 안내">
           <ServiceDirectory services={services} illustrated />

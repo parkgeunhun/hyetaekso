@@ -47,25 +47,28 @@ export function mediaLimit(contentType) {
   return (contentType.startsWith('video/') ? 24 : 8) * 1024 * 1024;
 }
 
+// The caller owns the transaction, so a board draft and its files are saved together.
+export async function insertMedia(db,key,bytes,{httpMetadata:{contentType},library}) {
+  if (!mediaKey.test(key) || mediaTypes[key.split('.').pop()] !== contentType || !bytes.length || bytes.length > mediaLimit(contentType)) {
+    throw new TypeError('Invalid media file');
+  }
+  const buffer = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  await db.run('INSERT INTO media_files(id,content_type,size) VALUES(?,?,?)', [key,contentType,buffer.length]);
+  if (await mediaWasDeleted(db,key)) throw new ApiError(409,'media_deleted','이미 삭제된 파일입니다.');
+  if (library) await db.run('INSERT INTO media_library(file_id,label,category,created_at) VALUES(?,?,?,?)',
+    [key,library.label,library.category,Date.now()]);
+  for (let offset = 0; offset < buffer.length; offset += partSize) {
+    const part = buffer.subarray(offset, offset + partSize);
+    await db.run('INSERT INTO media_chunks(file_id,part,payload) VALUES(?,?,?)', [key,offset / partSize,part]);
+  }
+}
+
 export function databaseMedia(db, legacy) {
   const find = async key => (await db.all('SELECT size,content_type FROM media_files WHERE id=?', [key]))[0];
   const metadata = row => ({size: Number(row.size), httpMetadata: {contentType: row.content_type}});
   return {
-    async put(key, bytes, {httpMetadata: {contentType}, library}) {
-      if (!mediaKey.test(key) || mediaTypes[key.split('.').pop()] !== contentType || !bytes.length || bytes.length > mediaLimit(contentType)) {
-        throw new TypeError('Invalid media file');
-      }
-      const buffer = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-      await db.transaction(async () => {
-        await db.run('INSERT INTO media_files(id,content_type,size) VALUES(?,?,?)', [key,contentType,buffer.length]);
-        if (await mediaWasDeleted(db,key)) throw new ApiError(409,'media_deleted','이미 삭제된 파일입니다.');
-        if (library) await db.run('INSERT INTO media_library(file_id,label,category,created_at) VALUES(?,?,?,?)',
-          [key,library.label,library.category,Date.now()]);
-        for (let offset = 0; offset < buffer.length; offset += partSize) {
-          const part = buffer.subarray(offset, offset + partSize);
-          await db.run('INSERT INTO media_chunks(file_id,part,payload) VALUES(?,?,?)', [key,offset / partSize,part]);
-        }
-      });
+    async put(key, bytes, options) {
+      return db.transaction(()=>insertMedia(db,key,bytes,options));
     },
     async head(key) {
       const row = await find(key);

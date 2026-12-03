@@ -11,3 +11,12 @@ export function visibleServices(navigation = defaultNavigation) {
 export function menuLabel(slug, navigation) {
   return navigation?.find(item => item.slug === slug)?.label ?? menu.find(item => item[0] === slug)?.[1];
 }
+
+// Keep custom menu labels and the service keys used by existing applications.
+export function customerServices(navigation) {
+  return visibleServices(navigation).map(item=>({
+    ...item,
+    label:item.slug==='telecom'&&item.label==='통신'?'인터넷·TV':
+      item.slug==='rental'&&item.label==='렌탈'?'가전 렌탈':item.label
+  }));
+}

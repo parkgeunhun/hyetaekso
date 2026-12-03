@@ -1,3 +1,4 @@
+import {publicPhoneSql} from './catalog.js';
 import {ApiError,choice,invalid,rateLimit,readJson,text} from './security.js';
 import {koreaDay} from './page-views.js';
 import {replace} from './records.js';
@@ -29,14 +30,15 @@ export async function phoneHighlights(request,db,admin=false) {
   const [saved]=await db.all("SELECT value FROM settings WHERE id='featured_phones'");
   const ids=saved?JSON.parse(saved.value):{};
   if(admin)return Object.fromEntries(slots.map(slot=>[slot,ids[slot]||'']));
-  const products=await db.all("SELECT id,name,image FROM products WHERE id IN (?,?) AND status='published' AND closed=0 AND sample=0",slots.map(slot=>ids[slot]||''));
+  const products=await db.all(`SELECT p.id,p.name,p.image FROM products p JOIN manufacturers m ON m.id=p.manufacturer_id WHERE p.id IN (?,?) AND ${publicPhoneSql} AND p.closed=0`,slots.map(slot=>ids[slot]||''));
   return slots.flatMap(slot=>{const phone=products.find(row=>row.id===ids[slot]);return phone?[{slot,...phone}]:[];});
 }
 
 export async function popularPhones(db,now=Date.now()) {
   const {end}=koreaDay(now);
   return db.all(`SELECT p.id,p.name FROM product_activity_daily a JOIN products p ON p.id=a.product_id
-    WHERE a.day BETWEEN ? AND ? AND p.status='published' AND p.sample=0 AND p.closed=0
+    JOIN manufacturers m ON m.id=p.manufacturer_id
+    WHERE ${publicPhoneSql} AND a.day BETWEEN ? AND ? AND p.closed=0
     GROUP BY p.id,p.name,p.sort_order HAVING SUM(a.views)>0
     ORDER BY SUM(a.views) DESC,p.sort_order,p.name,p.id LIMIT 3`,[dayKey(end-30*dayMs),dayKey(end-1)]);
 }

@@ -1,4 +1,6 @@
-import {isDocument} from '../../shared/rich-document.js';
+import {isPublicPhone} from '../../shared/quote.js';
+import {Buffer} from 'node:buffer';
+import {isDocument,plainHtml,storedHtml} from '../../shared/rich-document.js';
 import {phoneHighlights,popularPhones,recordProductEvent,productAnalytics,operationInbox} from './storefront-operations.js';
 import {staffFeedback} from './staff-feedback.js';
 import {listServiceModels,editServiceModels} from './service-models.js';
@@ -8,7 +10,7 @@ import {catalogHistory,snapshot,versionedTable} from './catalog-history.js';
 import {dealerPolicies} from './dealer-policies.js';
 import { backOffice } from './back-office.js';
 import { serveMedia } from './media-response.js';
-import { databaseMedia, mediaKey, mediaLimit, mediaTypes } from './media-store.js';
+import { databaseMedia, insertMedia, mediaKey, mediaLimit, mediaTypes } from './media-store.js';
 import { deleteMedia, listMedia, mediaDetails, updateMedia, mediaTrash, reviseImage } from './media-library.js';
 import { listBanners } from './banner-text.js';
 import { createFaq, listFaq, moveFaq } from './faq-order.js';
@@ -107,8 +109,17 @@ export async function handleApi(request,env,db,dependencies={}) {
     if(area==='product-events'&&action&&!id&&method==='POST')return json(await recordProductEvent(request,db,action));
     if(area==='service-models'&&!id&&action&&method==='GET')return json(await listServiceModels(db,action));
     if(area==='products'&&method==='GET') {
-      if(action) return json(await product(db,action));
-      return json({items:await listProducts(db),categories:await db.all('SELECT * FROM categories ORDER BY name'),links:await db.all(`SELECT pc.* FROM product_categories pc JOIN products p ON p.id=pc.product_id WHERE p.status='published'`)});
+      if(action) {
+        const item=await product(db,action);
+        if(!isPublicPhone(item)&&!await accountSession(request,db))throw notFound();
+        return json(item);
+      }
+      const items=await listProducts(db);
+      const categories=(await db.all('SELECT * FROM categories ORDER BY name')).filter(isPublicPhone);
+      const ids=new Set(items.map(item=>item.id)),allowed=new Set(categories.map(item=>item.id));
+      const links=(await db.all("SELECT pc.* FROM product_categories pc JOIN products p ON p.id=pc.product_id WHERE p.status='published'"))
+        .filter(link=>ids.has(link.product_id)&&allowed.has(link.category_id));
+      return json({items,categories,links});
     }
     if(area==='content'&&method==='GET') {
       const kind=choice(action,kinds,'게시판');
@@ -126,9 +137,25 @@ export async function handleApi(request,env,db,dependencies={}) {
     }
     if(area==='content'&&method==='POST'&&['qna','review'].includes(action)) {
       await rateLimit(db,request,'board',6,3600000);
-      const input=await body(request);
-      if(typeof input.body==='string'&&isDocument(input.body.trim()))throw invalid('일반 텍스트로 작성해 주세요.');
-      await saveRecord(db,'content',{kind:action,title:input.title,body:input.body,status:'draft'});
+      const input=await body(request,4400000);
+      const message=text(input.body,'본문',50000);
+      if(isDocument(message))throw invalid('일반 텍스트로 작성해 주세요.');
+      const pictures=input.images??[];
+      if(!Array.isArray(pictures)||pictures.length>3)throw invalid('사진은 최대 3장까지 첨부해 주세요.');
+      const photos=pictures.map(value=>{
+        if(typeof value!=='string'||value.length>1398104||!/^[A-Za-z0-9+/]+={0,2}$/.test(value))throw invalid('사진 형식을 확인해 주세요.');
+        const bytes=Buffer.from(value,'base64');
+        if(bytes.length>1048576||bytes.length<4||bytes[0]!==255||bytes[1]!==216||bytes[2]!==255||bytes.at(-2)!==255||bytes.at(-1)!==217)throw invalid('1MB 이하의 JPEG 사진을 선택해 주세요.');
+        return {key:crypto.randomUUID()+'.jpg',bytes};
+      });
+      await db.transaction(async()=>{
+        let html=photos.length?plainHtml(message):'';
+        for(const {key,bytes} of photos) {
+          await insertMedia(db,key,bytes,{httpMetadata:{contentType:'image/jpeg'},library:{label:'고객 게시판 첨부 사진',category:'other'}});
+          html+='<img src="/api/media/'+key+'" alt="첨부 사진">';
+        }
+        await saveRecord(db,'content',{kind:action,title:input.title,body:photos.length?storedHtml(html):message,status:'draft'});
+      });
       return json({message:'검토 후 공개됩니다.'},201);
     }
     if(area==='quote'&&method==='POST') return json(await quote(db,await body(request)));

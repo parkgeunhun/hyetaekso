@@ -325,17 +325,19 @@ test('page views roll over at midnight in Korea and distinguish untracked days',
     ]);
   } finally {db.close();}
 });
-test('catalog minimum uses live 36-month totals across storage, carriers and discount types',async()=>{
+test('catalog minimum uses live 24- and 36-month totals across storage, carriers and discount types',async()=>{
   const db=await sqlite(':memory:');
   try {
     const maker=await saveRecord(db,'manufacturers',{name:'최저가 검증'});
     const phone=await saveRecord(db,'products',{manufacturer_id:maker.id,name:'검증 모델',status:'published'});
     const small=await saveRecord(db,'capacities',{product_id:phone.id,name:'128GB',price:1080001});
     const large=await saveRecord(db,'capacities',{product_id:phone.id,name:'256GB',price:1440000});
-    const monthly=async()=>{
+    const monthly=async(months=36)=>{
       const response=await handleApi(new Request(origin+'/api/products'),env,db);
       assert.equal(response.status,200);
-      return (await response.json()).items.find(item=>item.id===phone.id).monthly_from;
+      const item=(await response.json()).items.find(item=>item.id===phone.id);
+      assert.equal(item.monthly_by_term[36],item.monthly_from);
+      return item.monthly_by_term[months];
     };
     assert.equal(await monthly(),null);
     const first=await saveRecord(db,'carriers',{name:'통신사 A'});
@@ -343,9 +345,11 @@ test('catalog minimum uses live 36-month totals across storage, carriers and dis
     const basic=await saveRecord(db,'plans',{carrier_id:first.id,name:'기본',fee:40001,enabled:1});
     const premium=await saveRecord(db,'plans',{carrier_id:second.id,name:'추가 혜택',fee:50000,enabled:1});
     await saveRecord(db,'offers',{capacity_id:small.id,plan_id:basic.id,join_type:'기기변경',extra:36000});
+    assert.equal(await monthly(24),73502);
     assert.equal(await monthly(),59002); // 30,001 plan + 29,001 installment
     const deal=await saveRecord(db,'offers',{capacity_id:large.id,plan_id:premium.id,join_type:'번호이동',extra:180000});
     const support=await saveRecord(db,'supports',{offer_id:deal.id,source:'검증',amount:1080000,expires_at:Date.now()+600000});
+    assert.equal(await monthly(24),57500);
     assert.equal(await monthly(),55000); // A higher fee can still give the lowest total.
     await db.run('UPDATE supports SET expires_at=? WHERE id=?',[Date.now()-1,support.id]);
     assert.equal(await monthly(),59002);
@@ -421,4 +425,27 @@ test('guests can browse, calculate and request consultation while unpublished da
 test('MySQL-compatible database API and guest shopping workflow',{skip:!process.env.MYSQL_TEST_URL},async()=>{
   const db=await connectMysql(process.env.MYSQL_TEST_URL);
   try {await applySchema(db);await scenario(db);await visitorScenario(db);await supportSetupScenario(db);}finally{await db.close();}
+});
+
+test('guest products, categories, popular phones and highlights all omit test data',async()=>{
+  const db=await sqlite(':memory:');
+  const get=async path=>handleApi(new Request(origin+'/api/'+path),env,db);
+  try{
+    const maker=await saveRecord(db,'manufacturers',{name:'제조사'});
+    const hidden=await saveRecord(db,'manufacturers',{name:'[테스트] 제조사'});
+    const category=await saveRecord(db,'categories',{name:'[테스트] 신상품'});
+    const create=(name,manufacturer_id=maker.id,sample=0)=>saveRecord(db,'products',{name,manufacturer_id,status:'published',sample,categories:[category.id]});
+    const shown=await create('공개 모델');
+    const test=await create('[테스트] 모델');
+    const examples=[test,await create('실습용',hidden.id),await create('전시 모델',maker.id,1)];
+    const catalog=await (await get('products')).json();
+    assert.deepEqual(catalog.items.map(row=>row.id),[shown.id]);
+    assert.deepEqual(catalog.categories,[]);
+    assert.deepEqual(catalog.links,[]);
+    await db.run('INSERT INTO settings(id,value) VALUES(?,?)',['featured_phones',JSON.stringify({limited:test.id,recommended:shown.id})]);
+    const day=new Date(Date.now()+9*3600000).toISOString().slice(0,10);
+    for(const item of [shown,...examples])await db.run('INSERT INTO product_activity_daily(product_id,day,views,configurations) VALUES(?,?,1,0)',[item.id,day]);
+    for(const item of examples)assert.equal((await get('products/'+item.id)).status,404);
+    for(const path of ['highlights','popular-phones'])assert.deepEqual((await (await get(path)).json()).map(row=>row.id),[shown.id]);
+  }finally{db.close();}
 });

@@ -1,3 +1,4 @@
+import {isPublicPhone} from '../../shared/quote.js';
 import {memberSession,guestLifetime} from './members.js';
 import { digest, token, text, choice, money, invalid, ApiError, rateLimit } from './security.js';
 import { quote, product } from './catalog.js';
@@ -49,7 +50,6 @@ export async function submitLead(db,request,input,guestHash) {
   if(phoneQuote&&(name.length<2||name.length>40)) throw invalid('이름은 2~40자로 입력해 주세요.');
   if(input.offerId&&!phoneQuote)throw invalid('상담할 휴대폰을 선택해 주세요.');
   const birth=birthDate(input.birth??'');
-  if (phoneQuote&&!birth) throw invalid('생년월일을 입력해 주세요.');
   if (input.consent!==true) throw invalid('개인정보 수집·이용 동의를 확인해 주세요.');
   const requestKey=leadRequestKey(input.requestKey);
   const [previous]=await db.all('SELECT receipt,phone FROM leads WHERE request_key=?',[requestKey]);
@@ -60,7 +60,7 @@ export async function submitLead(db,request,input,guestHash) {
   let snapshot={};
   if (phoneQuote) {
     const item=await product(db,input.productId);
-    if (item.sample||item.closed) throw invalid('이 상품은 상담 접수가 불가능합니다.');
+    if (!isPublicPhone(item)||item.closed) throw invalid('이 상품은 상담 접수가 불가능합니다.');
     if (input.offerId) {
       if (!input.version) throw invalid('견적을 확인한 후 신청해 주세요.');
       snapshot=await quote(db,input);
@@ -77,6 +77,7 @@ export async function submitLead(db,request,input,guestHash) {
     if (input.color && !item.colors.some(color=>color.name===input.color)) throw invalid('색상 선택을 확인해 주세요.');
     snapshot.color=input.color??'';
     for (const key of ['penalty','balance']) {
+      if(input[key]==null||input[key]==='')continue;
       snapshot[key]=choice(input[key],['yes','no'],'남은 금액 여부');
       if (snapshot[key]==='yes'&&input[key+'Amount']!==''&&input[key+'Amount']!=null) snapshot[key+'Amount']=money(input[key+'Amount'],'남은 금액',1);
     }
@@ -84,7 +85,7 @@ export async function submitLead(db,request,input,guestHash) {
   if(phoneQuote) {
     const row=snapshot.row??snapshot.selected??{};
     const won=value=>typeof value==='number'?value.toLocaleString('ko-KR')+'원':'';
-    const remainder=key=>snapshot[key]==='no'?'없음':(won(snapshot[key+'Amount'])||'있음 · 금액 미입력');
+    const remainder=key=>!snapshot[key]?'':snapshot[key]==='no'?'없음':(won(snapshot[key+'Amount'])||'있음 · 금액 미입력');
     const parts=[
       ['모델',snapshot.product],['색상',snapshot.color],['구매 통신사',row.carrier],['가입 유형',row.join_type],['용량',row.storage],['요금제',row.plan],['월정액',won(row.fee)],
       ['할인 방식',snapshot.mode==='support'?'공통지원금':snapshot.mode==='contract'?'선택약정 25%':''],['할부 기간',snapshot.months?snapshot.months+'개월':''],

@@ -21,7 +21,7 @@ export function won(value) {
  * @typedef {{carrier?: string, join_type?: string, storage?: string, plan_id?: string}} PhoneSelection
  * @typedef {QuotePrices & Required<PhoneSelection> & {id: string, version: string, plan: string}} PhoneOffer
  * @typedef {{id: string, name: string, sample: number, closed: number, image?: string,
- *   manufacturer_id: string, manufacturer: string, price: number | null, monthly_from?: number | null,
+ *   manufacturer_id: string, manufacturer: string, price: number | null, monthly_from?: number | null, monthly_by_term?: Partial<Record<24 | 36, number | null>>,
  *   capacities?: {name: string, price: number}[], colors?: string[]}} CatalogItem
  * @typedef {{items: CatalogItem[], categories: {id: string, name: string}[],
  *   links: {category_id: string, product_id: string}[]}} PhoneCatalog
@@ -50,4 +50,24 @@ export function estimate(row, mode, months) {
     months,
     mode
   };
+}
+
+/** @param {{name?: string, manufacturer?: string, sample?: number | boolean}} item */
+export function isPublicPhone(item) {
+  return (
+    !Number(item.sample) &&
+    ![item.name, item.manufacturer].some((name) => name?.trimStart().startsWith('[테스트]'))
+  );
+}
+
+/** @param {QuotePrices} row @param {InstallmentMonths} months */
+export function bestEstimate(row, months) {
+  if (
+    ![row.price, row.fee, row.extra].every(hasPrice) ||
+    (row.support_known && !hasPrice(row.support))
+  )
+    return null;
+  const contract = estimate(row, 'contract', months);
+  const support = estimate(row, 'support', months);
+  return !support.pending && support.monthly <= contract.monthly ? support : contract;
 }

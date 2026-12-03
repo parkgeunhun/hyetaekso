@@ -1743,3 +1743,240 @@ legend {
   min-height: 32px;
   padding: 2px 6px;
 }
+
+.discount-subtitle {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+  margin: 3px 0;
+  word-break: keep-all;
+}
+.consultation-form > * {
+  min-width: 0;
+}
+.contact-choices {
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.contact-choices legend {
+  font-size: 14px;
+  font-weight: 700;
+  margin-bottom: 6px;
+  padding: 0;
+}
+.contact-choices > div {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+.contact-choices label {
+  position: relative;
+  cursor: pointer;
+  display: flex;
+}
+.consultation-form .contact-choices input[type='radio'] {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  min-height: 0;
+  margin: 0;
+}
+.contact-choices label span {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  min-height: 44px;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.4;
+  padding: 8px;
+  word-break: keep-all;
+  color: var(--ink);
+}
+.contact-choices input:checked + span {
+  border-color: var(--accent-text);
+  background: color-mix(in srgb, var(--accent) 16%, var(--surface));
+  font-weight: 750;
+  color: var(--accent-text);
+}
+.contact-choices input:focus-visible + span {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+}
+.quote-extras summary {
+  cursor: pointer;
+  font-weight: 650;
+  font-size: 14px;
+  line-height: 1.6;
+  word-break: keep-all;
+}
+.quote-extras > label,
+.quote-extras .filters {
+  margin-top: 10px;
+}
+@media (max-width: 480px) {
+  .contact-choices:first-of-type > div {
+    grid-template-columns: 1fr;
+  }
+}
+
+.hero-actions {
+  position: relative;
+  z-index: 2;
+  margin-top: 28px;
+  width: fit-content;
+  color: white;
+  text-align: center;
+}
+.hero-actions > div,
+.step-contact,
+.step-contact a {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.hero-actions .btn {
+  min-height: 50px;
+  padding-inline: 22px;
+  font-weight: 750;
+  font-size: 16px;
+}
+.hero-actions .light-outline {
+  background: #101d30bc;
+  border: 1px solid #ffffffbf;
+  color: #fff;
+}
+.hero-actions .light-outline:hover {
+  background: #233649;
+  color: white;
+}
+.hero-actions p {
+  font-size: 14px;
+  line-height: 1.5;
+  margin: 10px 0 0;
+  text-shadow: 0 1px 4px #000;
+}
+.hero.hero-home.hero-layered:has(.hero-actions) .hero-inner {
+  padding-bottom: 28px;
+}
+.hero-layered .hero-actions {
+  margin-top: 0;
+}
+.home-slides {
+  background: #101923;
+}
+.home-slides .hero-actions {
+  margin: auto;
+  padding: 18px 0;
+}
+.consultation-steps {
+  padding: clamp(24px, 4vw, 52px);
+  margin-block: 56px;
+  border-radius: 22px;
+  background: var(--panel);
+}
+.consultation-steps h2 {
+  margin: 0 0 28px;
+  font-size: var(--type-heading);
+  letter-spacing: -0.04em;
+}
+.consultation-steps ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px;
+}
+.consultation-steps li {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  word-break: keep-all;
+}
+.consultation-steps li > span {
+  font-weight: 800;
+  font-size: 14px;
+  padding: 7px 10px;
+  background: var(--selected-surface);
+  color: var(--selected-ink);
+  border-radius: 12px;
+}
+.consultation-steps strong {
+  font-size: 18px;
+  letter-spacing: -0.03em;
+}
+.consultation-steps p {
+  margin: 4px 0 0;
+  font-size: 15px;
+  color: var(--muted);
+}
+.step-contact {
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  border-top: 1px solid var(--line);
+  padding-top: 18px;
+  margin-top: 28px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.step-contact a {
+  color: var(--ink);
+  font-weight: 700;
+  gap: 5px;
+}
+@media (max-width: 800px) {
+  .consultation-steps ol {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 600px) {
+  .hero-actions {
+    width: 100%;
+    margin-top: 20px;
+  }
+  .hero-actions > div {
+    display: grid;
+    gap: 8px;
+  }
+  .hero-actions .btn {
+    min-height: 46px;
+    padding-inline: 10px;
+    font-size: 15px;
+  }
+  .hero-actions p {
+    font-size: 12px;
+    word-break: keep-all;
+  }
+  .hero-home:has(.hero-actions) .hero-inner {
+    padding-bottom: 28px;
+  }
+}
+
+.board-photos button {
+  padding: 6px;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.board-photos img {
+  width: 68px;
+  height: 68px;
+  object-fit: cover;
+  border-radius: 7px;
+}
+
+.hero-home .hero-description {
+  word-break: keep-all;
+  text-wrap: pretty;
+}

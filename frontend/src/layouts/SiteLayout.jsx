@@ -1,7 +1,7 @@
 import { createContext,Suspense,useContext,useEffect,useLayoutEffect,useRef,useState } from 'react';
 import { Link,Outlet,useLocation,useNavigationType } from 'react-router-dom';
 import { Moon,Sun } from 'lucide-react';
-import { menuLabel } from '../../../shared/navigation.js';
+import { customerServices,menuLabel } from '../../../shared/navigation.js';
 import { useResource } from '../hooks/data.js';
 import { Icon,PageSkeleton } from '../components/common.jsx';
 import { defaultBrandImage } from '../../../shared/site-appearance.js';
@@ -87,16 +87,16 @@ function Storefront({consultationService,fromPhone}) {
   const [dark,setDark]=useState(false);
   usePageScroll(location,main);
   useEffect(()=>{
-    const system=matchMedia('(prefers-color-scheme: dark)');
+
     function apply(){
       let saved=manualTheme.current;
       try {saved=localStorage.getItem('hyetaekso-site-theme')??saved;} catch {}
-      const theme=saved==='dark'||saved==='light'?saved:system.matches?'dark':'light';
+      const theme=saved==='dark'||saved==='light'?saved:'light';
       document.documentElement.dataset.siteTheme=theme;setDark(theme==='dark');
     }
     function fromStorage(event){if(!event.key||event.key==='hyetaekso-site-theme'){manualTheme.current=null;apply();}}
-    apply();system.addEventListener('change',apply);window.addEventListener('storage',fromStorage);
-    return ()=>{system.removeEventListener('change',apply);window.removeEventListener('storage',fromStorage);};
+    apply();window.addEventListener('storage',fromStorage);
+    return ()=>{window.removeEventListener('storage',fromStorage);};
   },[]);
   function toggleTheme() {
     const next=dark?'light':'dark';
@@ -141,18 +141,19 @@ function Storefront({consultationService,fromPhone}) {
     inserted.observe(main.current,{childList:true,subtree:true});
     return ()=>{inserted.disconnect();observer.disconnect();elements.forEach(el=>el.classList.remove('will-reveal','entered'));};
   },[location.pathname,settings.motion]);
+  const themeButton=<button type="button" className="btn theme-toggle" aria-label="다크 모드" aria-pressed={dark}
+            title={dark?'라이트 모드로 전환':'다크 모드로 전환'} onClick={toggleTheme}>
+            {dark?<Sun size={18} aria-hidden="true"/>:<Moon size={18} aria-hidden="true"/>}
+          </button>;
   return <>
     <a className="skip" href="#content">본문으로 바로가기</a>
     <header className="site-header">
-      <div className="header-inner"><Logo/><CategoryNav navigation={navigation}/>
+      <div className="header-inner"><Logo/><CategoryNav navigation={navigation} settings={settings} themeButton={themeButton} service={consultationService} fromPhone={fromPhone}/>
       <div className="header-contact">
         {settings.phone&&<a href={'tel:'+settings.phone.replace(/[^+\d]/g,'')}><Icon name="Phone" size={17}/>{settings.phone}</a>}
         {settings.hours&&<small>{settings.hours}</small>}
         <div className="header-actions">
-          <button type="button" className="btn theme-toggle" aria-label="다크 모드" aria-pressed={dark}
-            title={dark?'라이트 모드로 전환':'다크 모드로 전환'} onClick={toggleTheme}>
-            {dark?<Sun size={18} aria-hidden="true"/>:<Moon size={18} aria-hidden="true"/>}
-          </button>
+          {themeButton}
           <ConsultationLink className="btn primary" service={consultationService} fromPhone={fromPhone}>상담 신청</ConsultationLink>
         </div>
       </div></div>
@@ -162,7 +163,7 @@ function Storefront({consultationService,fromPhone}) {
     </main>
     <footer className="site-footer"><div className="wrap footer-grid"><div><Logo/><p>{settings.company}</p>{settings.representative&&<p>대표이사 {settings.representative}</p>}{settings.registration&&<p>사업자등록번호 {settings.registration}</p>}{settings.address&&<p>{settings.address}</p>}<SocialChannels/></div>
       <div><strong>고객센터</strong>{settings.phone&&<p>{settings.phone}</p>}{settings.hours&&<p>{settings.hours}</p>}{settings.email&&<a href={'mailto:'+settings.email}>{settings.email}</a>}</div>
-      <div><strong>바로가기</strong><Link to="/account">내 계정</Link><Link to="/login">회원 로그인</Link><Link to="/register">회원가입</Link><Link to="/lookup">상담 조회</Link><Link to="/privacy">개인정보처리방침</Link><Link to="/terms">이용약관</Link><Link to="/support">고객센터</Link><Link to="/sitemap">사이트맵</Link></div>
+      <div><strong>바로가기</strong>{customerServices(navigation).filter(item=>['about','business','franchise'].includes(item.slug)).map(({slug,label})=><Link key={slug} to={'/'+slug}>{label}</Link>)}<Link to="/account">내 계정</Link><Link to="/login">회원 로그인</Link><Link to="/register">회원가입</Link><Link to="/lookup">상담 조회</Link><Link to="/privacy">개인정보처리방침</Link><Link to="/terms">이용약관</Link><Link to="/support">고객센터</Link><Link to="/sitemap">사이트맵</Link></div>
       <div className="footer-sign">더 나은 일상의 시작<br/><b>혜택소</b><small>LIFE BENEFIT PLATFORM</small></div></div></footer>
   </>;
 }

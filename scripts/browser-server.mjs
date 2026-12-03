@@ -15,6 +15,8 @@ const shell=await readFile(resolve(root,'200.html'));
 const db=await sqlite(previewBuild?'.local/admin-preview.sqlite':':memory:');
 const MEDIA=await localMedia(previewBuild?'.local/admin-preview-media':undefined);
 await seedDemo(db);
+// In-memory catalog fixtures are visible but closed, so sync tests only see their own offers.
+if(!previewBuild)await db.run("UPDATE products SET sample=0,closed=1 WHERE id IN ('demo-0','demo-1','demo-2')");
 const username=previewBuild?'admin':'browser-admin';
 const password=previewBuild?process.env.HYETAEKSO_PREVIEW_PASSWORD:process.env.BROWSER_TEST_PASSWORD;
 if(password) {

@@ -5,6 +5,7 @@ import {
   cleanHtml,
   documentPrefix,
   plainHtml,
+  plainText,
   isDocument,
   readDocument,
   storedHtml
@@ -31,7 +32,18 @@ export default function DocumentEditor({
   const [legacyHtml, setLegacyHtml] = useState(null);
   const [source, setSource] = useState('');
   const [expanded, setExpanded] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [last, setLast] = useState(mode);
+  useLayoutEffect(() => {
+    if (!expanded) return;
+    const host = root.current,
+      bar = host.querySelector('.blog-top');
+    const measure = () => host.style.setProperty('--bar-height', bar.offsetHeight + 'px');
+    const observer = new ResizeObserver(measure);
+    measure();
+    observer.observe(bar);
+    return () => observer.disconnect();
+  }, [expanded]);
   const root = useRef(null),
     legacy = useRef(null);
   const rich = !banner && isDocument(value);
@@ -53,8 +65,21 @@ export default function DocumentEditor({
   const empty = required && !value.trim();
   const [validation, setValidation] = useState(false);
   const visual = mode === 'visual' || (mode === 'preview' && last === 'visual');
+  function finish() {
+    const host = root.current;
+    setExpanded(false);
+    requestAnimationFrame(() => {
+      const submit = Array.from(
+        host
+          .closest('form')
+          ?.querySelectorAll('button:not([type]),button[type="submit"],input[type="submit"]') ?? []
+      ).find((button) => !button.disabled && button.getClientRects().length);
+      (submit ?? host).scrollIntoView({ block: 'center' });
+      (submit ?? host.querySelector('.blog-expand'))?.focus({ preventScroll: true });
+    });
+  }
   function changeMode(next) {
-    if (next === mode) return;
+    if (next === mode || uploading) return;
     if (next === 'preview') {
       setLast(mode);
       setMode('preview');
@@ -120,11 +145,10 @@ export default function DocumentEditor({
           >
             꾸미기
           </button>
-          {legacyMode && (
-            <button type="button" aria-pressed={plain} onClick={() => changeMode('plain')}>
-              기존 문법
-            </button>
-          )}
+          <button type="button" aria-pressed={plain} onClick={() => changeMode('plain')}>
+            일반 텍스트
+          </button>
+
           <button type="button" aria-pressed={mode === 'html'} onClick={() => changeMode('html')}>
             HTML
           </button>
@@ -135,9 +159,19 @@ export default function DocumentEditor({
           >
             {preview ? '본문 편집' : '미리보기'}
           </button>
-          <button type="button" aria-pressed={expanded} onClick={() => setExpanded(!expanded)}>
+          <button
+            type="button"
+            className="blog-expand"
+            aria-pressed={expanded}
+            onClick={() => setExpanded(!expanded)}
+          >
             {expanded ? '축소' : '크게'}
           </button>
+          {expanded && (
+            <button className="blog-done" disabled={uploading} type="button" onClick={finish}>
+              작성 완료
+            </button>
+          )}
         </div>
       </div>
       {markdown && !rich && (
@@ -145,14 +179,20 @@ export default function DocumentEditor({
           <RichText minHeading={1} text={value} />
         </div>
       )}
+      {plain && (rich || bannerHtml) && (
+        <small>일반 텍스트를 수정하면 기존 서식과 첨부 이미지가 제거됩니다.</small>
+      )}
       {plain && (
         <textarea
           aria-label={label}
           rows={compact ? 3 : 10}
           required={required}
           maxLength={maxLength}
-          value={value}
-          onChange={(e) => update(e.target.value)}
+          value={banner ? value : plainText(value)}
+          onChange={(e) => {
+            const text = e.target.value;
+            update(banner ? { html: plainHtml(text), text } : text);
+          }}
         />
       )}
       {visual && html !== null && (
@@ -164,6 +204,7 @@ export default function DocumentEditor({
             compact={compact}
             html={html}
             update={update}
+            onUploading={setUploading}
             category={category}
             allowImage={allowImage}
           />
