@@ -91,10 +91,11 @@ test('the menu editor keeps saved names, order and visibility in the header, hom
   await expect(admin.locator(':scope > details > summary')).toHaveText(['휴대폰 관리','페이지 관리','고객 관리','직원 업무','사이트 설정']);
   const phoneMenu=admin.locator(':scope > details').filter({has:page.getByText('휴대폰 관리',{exact:true})});
   await admin.getByText('휴대폰 관리',{exact:true}).click();
-  for(const [label,section] of [['휴대폰 상품','products'],['요금제','plans'],['공통지원금','supports'],['지원금 갱신','sync'],['거래처 정책','dealer-policies']]){
+  for(const [label,section] of [['휴대폰 상품','products'],['요금제','plans'],['공통지원금','supports'],['지원금 갱신','sync'],['가격 조건','offers']]){
     await expect(phoneMenu.getByRole('link',{name:label,exact:true})).toHaveAttribute('href','/admin/'+section);
     await expect(phoneMenu.getByRole('link',{name:label,exact:true})).toBeVisible();
   }
+  await expect(admin.locator('a[href="/admin/dealer-policies"]')).toHaveCount(0);
   await page.getByLabel('렌탈 메뉴 이름').fill('가전 렌탈');
   await page.getByRole('button', {name:'렌탈 위로'}).click();
   await page.getByRole('button', {name:'렌탈 위로'}).click();

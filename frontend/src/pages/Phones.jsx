@@ -54,10 +54,10 @@ const purchaseHelp={
   months:'단말기 원금을 몇 달에 나눠 낼지 정합니다. 할부 기간을 바꿔도 요금제 월정액은 그대로입니다.'
 };
 
-function QuoteLine({label,help,amount,total=false}) {
-  return <div className={total?'quote-line quote-total':'quote-line'}>
+function QuoteLine({label,help,amount,variant}) {
+  return <div className={variant?'quote-line quote-'+variant:'quote-line'}>
     <span className="quote-field-title">{label}<QuoteHelp label={label}>{help}</QuoteHelp></span>
-    {total?<strong>{amount}</strong>:<b>{amount}</b>}
+    {variant==='total'?<strong>{amount}</strong>:<b key={variant==='extra'?amount:undefined}>{amount}</b>}
   </div>;
 }
 
@@ -73,10 +73,10 @@ function QuoteSummary({row,result}) {
   return <div className="quote-box" aria-live="polite">
     <QuoteLine label="출고가" amount={won(row.price)} help="선택한 용량의 휴대폰 가격입니다. 기기 지원금을 빼기 전 금액입니다."/>
     <QuoteLine label="공통지원금" amount={result.pending?'확인 중':won(result.support)} help={supportHelp}/>
-    <QuoteLine label="추가 지원금" amount={won(row.extra)} help="이 구매 조건에 등록된 추가 기기 할인액입니다. 할인 방식을 어느 쪽으로 골라도 단말기 원금에서 뺍니다."/>
+    <QuoteLine label="추가 지원금" amount={won(row.extra)} help="혜택소 단독 추가 지원금" variant="extra"/>
     <QuoteLine label="선택약정 월 할인" amount={won(result.discount)} help={discountHelp}/>
     <QuoteLine label="단말기 원금" amount={won(result.principal)} help="출고가에서 적용되는 기기 지원금을 뺀 뒤 할부로 나눠 낼 금액입니다."/>
-    <QuoteLine label="월 예상 납부액" amount={won(result.monthly)} help={monthlyHelp} total/>
+    <QuoteLine label="월 예상 납부액" amount={won(result.monthly)} help={monthlyHelp} variant="total"/>
     <small>할부 이자 제외. {result.pending&&'공통지원금 차감 전 금액입니다.'}</small>
   </div>;
 }

@@ -21,9 +21,12 @@ test('staff can find menu names, categories and subsidy terminology from desktop
   await expect(nav.getByRole('status')).toHaveText('검색된 메뉴가 없습니다.');
   await search.press('Escape');
   await expect(search).toHaveValue('');
+  await expect(page.getByRole('link',{name:'거래처 정책 입력'})).toHaveCount(0);
   await search.fill('거래처정책');
+  await expect(nav.getByRole('status')).toHaveText('검색된 메뉴가 없습니다.');
+  await search.fill('추가 지원금');
   await search.press('Enter');
-  await expect(page.getByRole('heading',{name:'거래처 정책',exact:true})).toBeVisible();
+  await expect(page.getByRole('heading',{name:'가격 조건',exact:true})).toBeVisible();
   await page.setViewportSize({width:320,height:800});
   await page.keyboard.press('Control+k');
   await expect(search).toBeFocused();
