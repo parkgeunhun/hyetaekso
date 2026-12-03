@@ -1630,7 +1630,7 @@ legend {
     padding-inline: var(--space-sm);
     word-break: keep-all;
   }
-  .site-shell:has(.quote-dock) .consultation-launcher {
+  .site-shell:has(.quote-dock) .consultation-switch {
     bottom: calc(var(--dock-height) + var(--consultation-gap));
   }
   .site-shell:has(.quote-dock) .site-footer {

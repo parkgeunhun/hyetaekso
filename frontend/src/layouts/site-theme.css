@@ -5,10 +5,13 @@ html[data-site-theme=dark] #root:empty {min-height:100dvh;background:#101722}
   --consultation-gap:clamp(12px,2vw,24px);
   --consultation-bottom:calc(var(--consultation-gap) + env(safe-area-inset-bottom,0px));
 }
-.consultation-launcher {
+.consultation-switch {
   position:fixed; z-index:10;
   right:calc(var(--consultation-gap) + env(safe-area-inset-right,0px)); bottom:var(--consultation-bottom);
-  width:var(--consultation-size); height:var(--consultation-size); padding:0;
+  width:var(--consultation-size); height:var(--consultation-size);
+}
+.consultation-launcher {
+  width:100%; height:100%; padding:0;
   display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px;
   border:1px solid #9c650a; border-radius:50%; background:var(--accent); color:#211806;
   box-shadow:0 3px 12px #18233138; font-size:12px; font-weight:750; line-height:1.1;
@@ -17,14 +20,51 @@ html[data-site-theme=dark] #root:empty {min-height:100dvh;background:#101722}
 @media (hover:hover) {
   .consultation-launcher:hover {background:#ffbc36; box-shadow:0 4px 16px #1823314d}
 }
-html:has(dialog[open]) .consultation-launcher {visibility:hidden}
+.consultation-launcher[aria-expanded=true] {background:#172335;color:white;border-color:#344155}
+.consultation-options {
+  position:absolute; right:0; bottom:calc(100% + 12px);
+  width:min(240px,calc(100vw - 2 * var(--consultation-gap) - env(safe-area-inset-right,0px)));
+  max-height:calc(100dvh - var(--consultation-size) - var(--consultation-bottom) - 108px);
+  overflow:auto; padding:6px;
+  background:var(--surface); color:var(--ink); border:1px solid var(--line); border-radius:18px;
+  box-shadow:0 8px 30px #101d3430,0 2px 5px #101d340d;
+}
+.consultation-options :is(button,a) {
+  display:grid; grid-template-columns:36px 1fr 18px; align-items:center; gap:10px;
+  width:100%; min-height:56px; padding:9px 10px; text-align:left;
+  border:0; border-radius:12px; background:transparent; color:inherit;
+  font-size:15px; font-weight:700; letter-spacing:-.025em; word-break:keep-all;
+  outline-offset:-2px;
+}
+.consultation-options :is(button,a):is(:hover,:focus-visible) {background:var(--panel)}
+.consultation-options :is(button,a)>svg {color:var(--muted)}
+.channel-symbol {
+  display:grid; place-items:center; width:36px; height:36px; border-radius:50%;
+  background:#fff0cc; color:#814805;
+}
+.consultation-options a .channel-symbol {background:#fee500; color:#271b16}
+.footer-social {display:flex; align-items:center; gap:1px; margin:6px 0 0 -9px; color:var(--ink)}
+.footer-social a {
+  display:grid; place-items:center; width:40px; height:40px; border-radius:10px;
+  color:inherit; outline-offset:-2px;
+}
+.footer-social a:is(:hover,:focus-visible) {background:var(--surface); color:var(--accent-text)}
+@media (prefers-reduced-motion:no-preference) {
+  .consultation-options {animation:consultation-open .16s ease-out}
+  .footer-social a {transition:background .15s,color .15s}
+}
+@keyframes consultation-open {
+  from {transform:translateY(6px)}
+  to {transform:translateY(0)}
+}
+html:has(dialog[open]) .consultation-switch {visibility:hidden}
 @media screen {
   .consultation-layout :is(.site-footer,.admin-work) {
     padding-bottom:calc(var(--consultation-size) + var(--consultation-bottom) + 12px)
   }
 }
 @media print {
-  .consultation-launcher {display:none}
+  .consultation-switch {display:none}
 }
 .header-actions{display:flex;align-items:center;gap:7px}
 .header-contact .btn.theme-toggle{width:36px;padding:0}

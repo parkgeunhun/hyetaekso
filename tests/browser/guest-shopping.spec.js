@@ -49,6 +49,7 @@ test('a fresh visitor can view a published phone, choose a quote and submit and 
     await expect(page.locator('.quote-total strong')).toHaveText('95,500원');
     await expect(page.getByRole('link',{name:'이 조건으로 상담하기',exact:true})).toBeVisible();
     await page.getByRole('button',{name:'상담하기',exact:true}).click();
+    await page.getByRole('button',{name:'전화 상담 신청',exact:true}).click();
     const dialog=page.getByRole('dialog',{name:'상담 신청',exact:true});
     await expect(dialog.getByRole('textbox',{name:'문의 내용',exact:true})).toHaveValue(/모델 : 비로그인 검증 휴대폰\n통신사 : SKT\n가입 유형 : 기기변경\n용량 : 256GB\n색상 : 블랙/);
     await expect(dialog.getByRole('textbox',{name:'문의 내용',exact:true})).toHaveValue(/선택약정/);

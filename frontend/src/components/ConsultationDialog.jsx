@@ -1,8 +1,9 @@
 // @ts-check
 
-import { lazy,Suspense,useCallback,useEffect,useRef,useState } from 'react';
+import { lazy,Suspense,useCallback,useEffect,useId,useRef,useState } from 'react';
 import { useLocation,useMatch } from 'react-router-dom';
-import { MessageCircle } from 'lucide-react';
+import { ArrowUpRight, ChevronRight, MessageCircle, Phone, X } from 'lucide-react';
+import { KakaoIcon, kakaoChannel } from './SocialChannels.jsx';
 import { ConsultationContext } from './ConsultationLink.jsx';
 import { Modal,PageSkeleton } from './common.jsx';
 
@@ -13,6 +14,60 @@ const ConsultationForm=lazy(()=>import('../pages/Consultation.jsx').then(module=
  * @typedef {import('./ConsultationLink.jsx').ConsultationOptions} ConsultationOptions
  * @typedef {ConsultationOptions & {pathname: string, phone: PhoneConsultation | null}} DialogRequest
  */
+/** @param {{onPhone: (trigger: HTMLButtonElement) => void}} props */
+function ConsultationLauncher({onPhone}) {
+  const [expanded,setExpanded]=useState(false);
+  const group=useRef(/** @type {HTMLDivElement | null} */ (null));
+  const trigger=useRef(/** @type {HTMLButtonElement | null} */ (null));
+  const phone=useRef(/** @type {HTMLButtonElement | null} */ (null));
+  const optionsId=useId();
+  function dismiss() {
+    setExpanded(false);
+    trigger.current?.focus({preventScroll:true});
+  }
+  useEffect(()=>{
+    if(!expanded)return;
+    phone.current?.focus({preventScroll:true});
+    function outside(event) {
+      if(!group.current?.contains(event.target))setExpanded(false);
+    }
+    document.addEventListener('pointerdown',outside,true);
+    document.addEventListener('focusin',outside,true);
+    return ()=>{
+      document.removeEventListener('pointerdown',outside,true);
+      document.removeEventListener('focusin',outside,true);
+    };
+  },[expanded]);
+  return <div className="consultation-switch" ref={group} onKeyDown={event=>{
+    if(expanded&&event.key==='Escape'){
+      event.preventDefault();
+      event.stopPropagation();
+      dismiss();
+    }
+  }}>
+    <button type="button" className="consultation-launcher" ref={trigger} aria-expanded={expanded}
+      aria-controls={expanded?optionsId:undefined} onClick={()=>setExpanded(!expanded)}>
+      {expanded?<X size={22} aria-hidden="true"/>:<MessageCircle size={22} aria-hidden="true"/>}
+      <span>{expanded?'닫기':'상담하기'}</span>
+    </button>
+    {expanded&&<div id={optionsId} className="consultation-options" role="group" aria-label="상담 방법 선택">
+      <button type="button" ref={phone} aria-haspopup="dialog" onClick={()=>{
+        setExpanded(false);
+        if(trigger.current)onPhone(trigger.current);
+      }}>
+        <span className="channel-symbol"><Phone size={18} aria-hidden="true"/></span>
+        전화 상담 신청
+        <ChevronRight size={17} aria-hidden="true"/>
+      </button>
+      <a href={kakaoChannel} target="_blank" rel="noopener noreferrer" title="카카오톡 채널 열기 (새 창)" onClick={dismiss}>
+        <span className="channel-symbol"><KakaoIcon/></span>
+        카카오톡 상담 신청
+        <ArrowUpRight size={17} aria-hidden="true"/>
+      </a>
+    </div>}
+  </div>;
+}
+
 export default function ConsultationDialog({children,service,fromPhone}) {
   const {pathname}=useLocation();
   const [request,setRequest]=useState(/** @type {DialogRequest | null} */ (null));
@@ -52,11 +107,7 @@ export default function ConsultationDialog({children,service,fromPhone}) {
   }
   return <ConsultationContext.Provider value={{open,setPhone,setArticle}}>
     {children}
-    <button type="button" className="consultation-launcher" aria-haspopup="dialog"
-      onClick={event=>open({initialService:service,fromPhone},event.currentTarget)}>
-      <MessageCircle size={22} strokeWidth={2} aria-hidden="true"/>
-      <span>상담하기</span>
-    </button>
+    <ConsultationLauncher key={pathname} onPhone={trigger=>open({initialService:service,fromPhone},trigger)}/>
     {request?.pathname===pathname&&<Modal title="상담 신청" className="consultation-dialog" onClose={close}>
       <Suspense fallback={<PageSkeleton compact/>}>
         <ConsultationForm initialService={request.initialService} detail={request.detail} {...linkedPhone} onClearQuote={linkedPhone?clearQuote:undefined}
