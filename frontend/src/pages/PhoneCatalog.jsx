@@ -1,6 +1,6 @@
 /// <reference types="vite/client" />
 // @ts-check
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   ChevronDown,
@@ -52,9 +52,9 @@ function toggle(set, id) {
   return next;
 }
 
-function EmptyCatalog({ months, items, filtered, onReset }) {
+function EmptyCatalog({ months, items, filtered, onReset, composing }) {
   /** @type {import('../hooks/data.js').Resource<{id: string, name: string}[]>} */
-  const popular = useResource(filtered && items.length ? '/popular-phones' : null);
+  const popular = useResource(!composing && filtered && items.length ? '/popular-phones' : null);
   const ranked = (popular.data ?? []).filter(
     (row) => isPublicPhone(row) && items.some((item) => item.id === row.id)
   );
@@ -137,7 +137,12 @@ function CatalogCard({ months, item, favorite, onFavorite, compared, limit, onCo
                 {colors.slice(0, 5).map((color) => {
                   const swatch = phoneSwatch(color);
                   return swatch ? (
-                    <i aria-hidden="true" key={color} title={color} style={{ backgroundColor: swatch }} />
+                    <i
+                      aria-hidden="true"
+                      key={color}
+                      title={color}
+                      style={{ backgroundColor: swatch }}
+                    />
                   ) : (
                     <span key={color}>{color}</span>
                   );
@@ -341,8 +346,22 @@ export default function Catalog() {
   const months = params.get('months') === '36' ? 36 : 24;
   const items = useMemo(() => (resource.data?.items ?? []).filter(isPublicPhone), [resource.data]);
   const categories = (resource.data?.categories ?? []).filter(isPublicPhone);
-  const name = params.get('name') || '',
+  const urlName = params.get('name') || '',
     sort = params.get('sort') || 'display';
+  // Router transitions can lag behind the IME. Never write a previous syllable
+  // back into the input while the browser is composing the next one.
+  const [searchText, setSearchText] = useState(urlName);
+  const composing = useRef(false);
+  const name = useDeferredValue(searchText);
+  useEffect(() => {
+    const current = new URLSearchParams(window.location.search).get('name') || '';
+    if (!composing.current && urlName === current) setSearchText(urlName);
+  }, [urlName]);
+
+  function updateSearch(value, isComposing) {
+    setSearchText(value);
+    if (!isComposing) change('name', value, false);
+  }
   const manufacturers = [
     ...new Map(
       items
@@ -365,6 +384,7 @@ export default function Catalog() {
   function change(key, value, multiple = true) {
     // A second input can arrive before the previous router transition renders.
     const next = new URLSearchParams(window.location.search);
+    if (key === 'name' && (next.get(key) || '') === value) return;
     const current = next.getAll(key).filter(Boolean);
     next.delete(key);
     if (multiple) {
@@ -373,6 +393,7 @@ export default function Catalog() {
     setParams(next, { replace: true, preventScrollReset: true });
   }
   function reset() {
+    setSearchText('');
     const next = new URLSearchParams(window.location.search);
     for (const key of ['name', 'sort', 'saved', ...groups.map((group) => group.key)])
       next.delete(key);
@@ -487,8 +508,21 @@ export default function Catalog() {
               type="search"
               aria-label="모델 검색"
               placeholder="모델명 검색"
-              value={name}
-              onChange={(e) => change('name', e.target.value, false)}
+              value={searchText}
+              onCompositionStart={() => {
+                composing.current = true;
+              }}
+              onCompositionEnd={(e) => {
+                composing.current = false;
+                updateSearch(e.currentTarget.value, false);
+              }}
+              onChange={(e) =>
+                updateSearch(
+                  e.currentTarget.value,
+                  composing.current ||
+                    (e.nativeEvent instanceof InputEvent && e.nativeEvent.isComposing)
+                )
+              }
             />
           </label>
           <div className="model-tools">
@@ -545,9 +579,11 @@ export default function Catalog() {
                 <button
                   type="button"
                   aria-label={label + ' 해제'}
-                  onClick={() =>
-                    key === 'name' || key === 'sort' ? change(key, '', false) : change(key, value)
-                  }
+                  onClick={() => {
+                    if (key === 'name') updateSearch('', false);
+                    else if (key === 'sort') change(key, '', false);
+                    else change(key, value);
+                  }}
                 >
                   {label}
                   <X size={14} aria-hidden="true" />
@@ -577,7 +613,13 @@ export default function Catalog() {
               ))}
             </div>
             {resource.data && !rows.length && (
-              <EmptyCatalog months={months} items={items} filtered={filtered} onReset={reset} />
+              <EmptyCatalog
+                months={months}
+                items={items}
+                filtered={filtered}
+                onReset={reset}
+                composing={name !== urlName}
+              />
             )}
           </div>
         </div>

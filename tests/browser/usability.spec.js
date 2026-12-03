@@ -1,5 +1,43 @@
 import {test,expect} from './staff-session.js';
 
+test('Korean IME replaces composing jamo without duplicating phone search text',async({page})=>{
+  const cdp=await page.context().newCDPSession(page);
+  const search=page.getByRole('searchbox',{name:'모델 검색'});
+  const query=()=>new URL(page.url()).searchParams.get('name')||'';
+  for(const width of [1366,390]){
+    await page.setViewportSize({width,height:844});
+    await page.goto('/phones?months=36&sort=name');
+    await search.click();
+    let committed='';
+    // Unlike fill(), Chromium's IME protocol exercises the live composition range.
+    for(const steps of [['ㄱ','가','갤'],['ㄹ','러','럭'],['ㅅ','시']]){
+      for(const text of steps){
+        await cdp.send('Input.imeSetComposition',{text,selectionStart:text.length,selectionEnd:text.length});
+        await expect(search).toHaveValue(committed+text);
+        expect(query()).toBe(committed);
+      }
+      const text=steps.at(-1);
+      await cdp.send('Input.insertText',{text});
+      committed+=text;
+      await expect.poll(query).toBe(committed);
+    }
+    await expect(search).toBeFocused();
+    await expect(search).toHaveValue('갤럭시');
+    await expect(page.locator('.catalog-card').first()).toContainText('갤럭시');
+    await search.press('Backspace');
+    await expect.poll(query).toBe('갤럭');
+    await page.keyboard.insertText('시 S26 Ultra');
+    await expect.poll(query).toBe('갤럭시 S26 Ultra');
+    await expect(page.locator('.catalog-card')).toHaveCount(1);
+    await page.getByRole('button',{name:'검색어 갤럭시 S26 Ultra 해제'}).click();
+    await expect(search).toHaveValue('');
+    expect(query()).toBe('');
+    expect(new URL(page.url()).searchParams.get('months')).toBe('36');
+    await expect(page.getByRole('combobox',{name:'정렬',exact:true})).toHaveValue('name');
+  }
+  await cdp.detach();
+});
+
 test('phone filters survive a detail visit and can be cleared',async({page})=>{
   await page.goto('/phones');
   await page.getByRole('searchbox',{name:'모델 검색'}).fill('S26 Ultra');
