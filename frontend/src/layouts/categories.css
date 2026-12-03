@@ -4,9 +4,45 @@
 }
 .category-nav {flex: 1; justify-content: center; gap: clamp(8px, 1vw, 18px); min-width: 0}
 .phone-nav-link, .category-toggle {justify-content: center; flex: none; white-space: nowrap; font-weight: 750}
-.phone-nav-link {gap: 6px; min-height: 42px; padding: 7px 17px; border-radius: 999px; background: var(--accent); color: #251800}
-.phone-nav-link:hover, .phone-nav-link.active {background: #ffc448; color: #251800}
-.phone-nav-link.active {box-shadow: inset 0 0 0 2px #a55b00}
+.phone-nav-link {
+  position: relative;
+  isolation: isolate;
+  gap: 7px;
+  min-height: 42px;
+  padding: 0 14px 0 12px;
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1.4;
+  letter-spacing: -.025em;
+  border-radius: 11px;
+}
+.phone-nav-link::before {
+  content: '';
+  position: absolute;
+  inset: 2px 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--accent) 11%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--accent) 32%, var(--surface));
+}
+.phone-nav-icon {width: 16px; height: 21px; flex: none; color: #6b4409}
+[data-site-theme=dark] .phone-nav-icon {color: #ffd993}
+[data-site-theme=dark] .phone-nav-icon path:last-child {color: #503003}
+.phone-nav-link[aria-current=page]::before {
+  background: color-mix(in srgb, var(--accent) 21%, var(--surface));
+  border-color: color-mix(in srgb, var(--accent) 75%, var(--surface));
+}
+@media (hover:hover) {
+  .phone-nav-link:hover::before {
+    background: color-mix(in srgb, var(--accent) 18%, var(--surface));
+    border-color: var(--accent);
+  }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .phone-nav-link::before {transition: background-color .18s, border-color .18s}
+  .phone-nav-icon {transition: transform .18s ease-out}
+  .phone-nav-link:active .phone-nav-icon {transform: scale(.92)}
+}
 .category-toggle {display: none; border: 0; border-radius: 7px; background: transparent; color: var(--ink)}
 .category-links, .service-directory {list-style: none; padding: 0; margin: 0}
 .category-links {min-width: 0; justify-content: center; flex-wrap: wrap; gap: 1px clamp(0px, .3vw, 6px)}
@@ -52,8 +88,9 @@
 }
 @media (max-width: 600px) {
   .category-nav {gap: 2px}
-  .phone-nav-link {gap: 3px; padding: 5px 8px; min-height: 36px; font-size: 13px}
-  .phone-nav-link svg {width: 15px}
+  .phone-nav-link {gap: 4px; padding: 0 8px 0 7px; font-size: 13px; border-radius: 9px}
+  .phone-nav-link::before {inset-block: 4px}
+  .phone-nav-icon {width: 14px; height: 18px}
   .category-toggle {width: 30px}
   .service-directory {grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px}
   .catalog-intro p {font-size: 14px}
