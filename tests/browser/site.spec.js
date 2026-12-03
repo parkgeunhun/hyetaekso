@@ -398,6 +398,10 @@ test('administrator changes the public banner and registers a phone with pricing
   const layerSelect=textEditor.getByRole('combobox',{name:'편집할 요소',exact:true});
   await layerSelect.selectOption('headline');
   await textEditor.getByLabel('문구 내용',{exact:true}).fill('관리자에서 바꾼 홈 배너\\r\\n두 번째 줄');
+  const layerOptions=textEditor.getByRole('button',{name:'문구 세부 옵션',exact:true});
+  await expect(layerOptions).toHaveAttribute('aria-expanded','false');
+  await expect(textEditor.locator('.banner-editor-properties')).toHaveCount(0);
+  await layerOptions.click();
   await textEditor.getByLabel('글자 색상',{exact:true}).fill('#2457a8');
   await textEditor.getByLabel('글자 크기 (px)',{exact:true}).fill('46');
   await textEditor.getByRole('combobox',{name:'기본 글꼴',exact:true}).selectOption('Jua');
@@ -416,6 +420,9 @@ test('administrator changes the public banner and registers a phone with pricing
   const savedX=await textEditor.getByLabel('X 좌표 (%)',{exact:true}).inputValue();
   expect(Number(savedX)).toBeGreaterThan(15);
   await textEditor.getByRole('combobox',{name:'문구 정렬',exact:true}).selectOption('center');
+  await layerOptions.click();
+  await expect(textEditor.locator('.banner-editor-properties')).toHaveCount(0);
+  await expect(previewText).toHaveCSS('font-family',/Jua/);
   await textEditor.getByRole('button',{name:'아이콘 넣기',exact:true}).click();
   const picker=textEditor.getByRole('group',{name:'배너 아이콘',exact:true});
   await expect(picker.getByRole('button')).toHaveCount(20);
@@ -489,6 +496,8 @@ test('administrator changes the public banner and registers a phone with pricing
   await slide.getByLabel('배너 문구 표시',{exact:true}).check();
   await expect(slide.getByRole('button',{name:'꾸미기',exact:true})).toHaveAttribute('aria-pressed','true');
   const slideText=slide.getByLabel('문구 내용',{exact:true});
+  await expect(slide.locator('.banner-text-properties')).toHaveCount(0);
+  expect((await slideText.boundingBox()).height).toBeGreaterThanOrEqual(160);
   await slideText.fill('슬라이드 문구');
   await slideText.press('End');
   await slideText.press('Shift+ArrowLeft');

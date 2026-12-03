@@ -137,7 +137,7 @@
 .banner-editor-properties{display:grid;grid-template-columns:repeat(auto-fit,minmax(108px,1fr));gap:8px;align-items:end}
 .banner-editor-properties.banner-text-properties{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
 .banner-text-properties label,.banner-text-properties select,.banner-text-properties input{min-width:0}
-.banner-defaults{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.banner-layer-actions .btn[aria-expanded=true]{background:#fff1ce;border-color:#edbb59;color:#704300}
 @media(max-width:900px){.banner-editor-properties.banner-text-properties{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .banner-editor-properties input[type=color]{min-height:39px;padding:4px;cursor:pointer}
 .banner-editor .actions [aria-pressed=true]{background:#182332;color:#fff}

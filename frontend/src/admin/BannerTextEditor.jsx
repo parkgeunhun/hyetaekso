@@ -1,6 +1,6 @@
 import {fontChoices} from '../../../shared/editor-fonts.js';
-import { useLayoutEffect, useRef, useState } from 'react';
-import { ArrowDown, ArrowUp, Copy, ImagePlus, Monitor, Redo2, Smartphone, Trash2, Type, Undo2 } from 'lucide-react';
+import { useId, useLayoutEffect, useRef, useState } from 'react';
+import { ArrowDown, ArrowUp, Copy, ImagePlus, Monitor, Redo2, SlidersHorizontal, Smartphone, Trash2, Type, Undo2 } from 'lucide-react';
 import DocumentEditor from './DocumentEditor.jsx';
 import { bannerBackdrops, bannerShadows, bannerIconLabels, bannerIconShapes, bannerTextAlignments, defaultHeroLayers, defaultSlideLayers,
   maxBannerLayers, maxBannerText, newBannerIcon, newBannerLayer } from '../../../shared/banner-text.js';
@@ -17,6 +17,8 @@ export default function BannerTextEditor({hero,form,onChange,home=false}) {
   const [selectedId,setSelected]=useState('');
   const [narrow,setNarrow]=useState(false);
   const [showIcons,setShowIcons]=useState(false);
+  const [optionsFor,setOptionsFor]=useState(null);
+  const optionsId=useId();
   const preview=useRef(null);
   // In Chromium editing a contenteditable can collapse a nearby query container.
   // Give the editor canvas an explicit unit while keeping the public banner container-based.
@@ -37,6 +39,7 @@ export default function BannerTextEditor({hero,form,onChange,home=false}) {
   const selected=layers.find(layer=>layer.id===selectedId)??layers[0];
   const selectedIndex=layers.indexOf(selected);
   const isIcon=selected?.type==='icon';
+  const optionsOpen=Boolean(selected && optionsFor===selected.id);
   const full=layers.length>=maxBannerLayers;
 
   function update(id,values) {
@@ -145,6 +148,9 @@ export default function BannerTextEditor({hero,form,onChange,home=false}) {
           {layers.map((layer,index)=><option key={layer.id} value={layer.id}>{index+1}. {layer.type==='icon'?'아이콘':'텍스트'} · {layerName(layer)}</option>)}
         </select></label>
         <div className="actions banner-layer-actions">
+          {!isIcon&&<button className="btn" type="button" title="위치·효과 및 기본 서식" aria-label="문구 세부 옵션"
+            aria-expanded={optionsOpen} aria-controls={optionsOpen?optionsId:undefined}
+            onClick={()=>setOptionsFor(optionsOpen?null:selected.id)}><SlidersHorizontal size={16} aria-hidden="true"/></button>}
           <button className="btn" type="button" aria-label="한 단계 앞으로" title="한 단계 앞으로" disabled={selectedIndex===layers.length-1} onClick={()=>reorder(1)}><ArrowUp size={16} aria-hidden="true"/></button>
           <button className="btn" type="button" aria-label="한 단계 뒤로" title="한 단계 뒤로" disabled={selectedIndex===0} onClick={()=>reorder(-1)}><ArrowDown size={16} aria-hidden="true"/></button>
           <button className="btn" type="button" aria-label="선택 요소 복제" title="복제" disabled={full} onClick={duplicate}><Copy size={16} aria-hidden="true"/></button>
@@ -155,15 +161,7 @@ export default function BannerTextEditor({hero,form,onChange,home=false}) {
         {Object.entries(bannerIconLabels).map(([key,label])=><button type="button" key={key} disabled={full}
           onClick={()=>addIcon(key)} aria-label={label+' 아이콘 추가'}><span><BannerIcon name={key}/></span>{label}</button>)}
       </div>}
-      {selected&&!isIcon&&<>
-        <DocumentEditor key={selected.id} label="문구 내용" banner value={selected.text}
-          bannerHtml={selected.rich} maxLength={maxBannerText} allowImage={false}
-          update={({html,text})=>update(selected.id,{text,rich:html})}/>
-        <div className="banner-defaults"><strong>문구 전체 설정</strong>
-          <label className="checkbox"><input type="checkbox" checked={selected.bold} onChange={event=>update(selected.id,{bold:event.target.checked})}/>전체 굵게</label>
-        </div>
-      </>}
-      {selected&&<div className={'banner-editor-properties'+(isIcon?'':' banner-text-properties')}>
+      {selected&&(isIcon||optionsOpen)&&<div id={optionsId} className={'banner-editor-properties'+(isIcon?'':' banner-text-properties')}>
         {isIcon&&<>
           <label>아이콘 모양<select value={selected.icon} onChange={event=>update(selected.id,{icon:event.target.value})}>
             {Object.entries(bannerIconLabels).map(([key,label])=><option key={key} value={key}>{label}</option>)}
@@ -191,8 +189,12 @@ export default function BannerTextEditor({hero,form,onChange,home=false}) {
           <label>문구 배경<select value={selected.backdrop??'none'} onChange={event=>update(selected.id,{backdrop:event.target.value})}>
             {Object.entries(bannerBackdrops).map(([key,label])=><option key={key} value={key}>{label}</option>)}
           </select></label>
+          <label className="checkbox"><input type="checkbox" checked={selected.bold} onChange={event=>update(selected.id,{bold:event.target.checked})}/>기본 굵게</label>
         </>}
       </div>}
+      {selected&&!isIcon&&<DocumentEditor key={selected.id} label="문구 내용" banner value={selected.text}
+        bannerHtml={selected.rich} maxLength={maxBannerText} allowImage={false}
+        update={({html,text})=>update(selected.id,{text,rich:html})}/>}
     </div>
     {form.layers==null?<button className="btn" type="button" onClick={()=>history.change(defaults)}>이 배치 적용</button>:
       <button className="btn" type="button" onClick={()=>{setSelected('');history.change(null);}}>기본 배치로 복원</button>}
