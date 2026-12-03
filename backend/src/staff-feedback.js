@@ -22,21 +22,27 @@ async function listFeedback(db, params) {
   for (const [field, labels] of [['kind', feedbackKinds], ['status', feedbackStatuses]]) {
     const value = params.get(field);
     if (value) {
-      conditions.push(field + ' = ?');
+      conditions.push('f.' + field + ' = ?');
       values.push(choice(value, Object.keys(labels), '조회 조건'));
     }
   }
   const where = conditions.length ? ' WHERE ' + conditions.join(' AND ') : '';
+  const order = params.get('status') ? 'COALESCE(u.created_at, f.created_at) DESC, ' : '';
   const rows = await db.all(
-    'SELECT id, kind, title, status, author, created_at FROM staff_feedback' + where +
-    ' ORDER BY created_at DESC, id DESC LIMIT ' + (pageSize + 1) + ' OFFSET ' + offset, values
+    `SELECT f.id, f.kind, f.title, f.details, f.status, f.author, f.created_at,
+            CASE WHEN f.status = 'done' THEN u.note END AS completion_note
+       FROM staff_feedback f
+       LEFT JOIN staff_feedback_updates u ON u.feedback_id = f.id AND u.sequence_no = (
+         SELECT MAX(s.sequence_no) FROM staff_feedback_updates s WHERE s.feedback_id = f.id AND s.status = f.status
+       )` + where + ' ORDER BY ' + order + 'f.created_at DESC, f.id DESC LIMIT ' + (pageSize + 1) + ' OFFSET ' + offset,
+    values
   );
   return {items: rows.slice(0, pageSize), page, hasMore: rows.length > pageSize};
 }
 
 async function createFeedback(db, input, author) {
   const id = requestId(input?.requestId);
-  const kind = choice(input.kind, Object.keys(feedbackKinds), '제보 유형');
+  const kind = choice(input.kind ?? 'general', Object.keys(feedbackKinds), '제보 유형');
   const title = text(input.title, '제목', feedbackLimits.title);
   const details = text(input.details, '내용', feedbackLimits.details);
   try {
@@ -71,6 +77,7 @@ async function addUpdate(db, reportId, input, author) {
     throw invalid('변경할 상태를 선택하거나 처리 메모를 입력해 주세요.');
   }
   try {
+    if (status === 'done' && !note) throw invalid('처리완료로 변경하려면 완료 코멘트를 입력해 주세요.');
     await db.transaction(async () => {
       const result = status
         ? await db.run('UPDATE staff_feedback SET status = ?, revision = revision + 1 WHERE id = ? AND status = ?', [status, reportId, previous])

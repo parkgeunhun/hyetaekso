@@ -66,18 +66,40 @@ async function scenario(db, t, checkPagination) {
   assert.equal((await post(report, note)).status, 201);
   assert.equal((await post(report, note)).status, 201);
   assert.equal((await post(report, {...note, note: '다른 메모'})).status, 409);
-  assert.equal((await post(report, {requestId: crypto.randomUUID(), status: 'done', previousStatus: 'in_progress'})).status, 201);
+  const complete = {requestId: crypto.randomUUID(), status: 'done', previousStatus: 'in_progress'};
+  assert.equal((await post(report, complete)).status, 400);
+  assert.equal((await post(report, {...complete, note: '   '})).status, 400);
+  const unchanged = await (await call(report)).json();
+  assert.deepEqual([unchanged.status, unchanged.revision], ['in_progress', 2]);
+  const completed = {...complete, note: '날짜 표시를 반영했습니다.'};
+  assert.equal((await post(report, completed)).status, 201);
+  assert.equal((await post(report, completed)).status, 201);
   const saved = await (await call(report)).json();
   assert.equal(saved.status, 'done');
   assert.equal(saved.revision, 3);
   assert.deepEqual(saved.updates.map(row => [row.status, row.note, row.author]), [
-    ['in_progress', '현상을 확인했습니다.', author], [null, '수정본 검토 중', author], ['done', '', author]
+    ['in_progress', '현상을 확인했습니다.', author], [null, '수정본 검토 중', author], ['done', completed.note, author]
   ]);
 
   const page = query => call(list + '?' + query).then(response => response.json());
-  const bugs = await page('kind=bug&status=done');
-  assert.ok(bugs.items.some(item => item.id === input.requestId));
-  assert.ok((await page('kind=bug&status=open')).items.every(item => item.id !== input.requestId));
+  const listed = async (id, query) => (await page(query)).items.find(item => item.id === id);
+  assert.equal((await post(report, {requestId: crypto.randomUUID(), note: '후속 확인'})).status, 201);
+  const entry = await listed(input.requestId, 'kind=bug&status=done');
+  assert.deepEqual([entry.details, entry.completion_note], [input.details, completed.note]);
+  assert.equal(await listed(input.requestId, 'kind=bug&status=open'), undefined);
+
+  assert.equal((await post(report, {requestId: crypto.randomUUID(), previousStatus: 'done', status: 'open'})).status, 201);
+  assert.equal((await listed(input.requestId, 'status=open')).completion_note, null);
+  const second = {...completed, requestId: crypto.randomUUID(), previousStatus: 'open', note: '재확인 후 완료'};
+  assert.equal((await post(report, second)).status, 201);
+  assert.equal((await listed(input.requestId, 'status=done')).completion_note, second.note);
+
+  const plain = {requestId: crypto.randomUUID(), title: '제목만 분류 없이', details: '일반 제보의 내용'};
+  ownReports.push(plain.requestId);
+  assert.equal((await post(list, plain)).status, 201);
+  assert.equal((await post(list, plain)).status, 201);
+  const unclassified = await listed(plain.requestId, 'kind=general&status=open');
+  assert.deepEqual([unclassified.kind, unclassified.details], ['general', plain.details]);
   if (!checkPagination) return;
   for (let i = 0; i < 21; i++) {
     const requestId = crypto.randomUUID();
