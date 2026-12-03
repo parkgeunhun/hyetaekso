@@ -84,6 +84,7 @@ test('consultations can be looked up, filtered, manually registered and selectiv
   await page.getByLabel('이름',{exact:true}).fill('검증 고객');
   await page.getByLabel('연락처',{exact:true}).fill('01000000000');
   await page.getByRole('textbox',{name:'문의 내용',exact:true}).fill('격리된 브라우저 검증');
+  await page.getByText('오후 (12~18시)',{exact:true}).click();
   await page.getByRole('checkbox').check();
   await page.getByRole('button',{name:'무료 견적·혜택 안내받기',exact:true}).click();
   const receipt=await page.locator('.success strong').textContent();
@@ -95,7 +96,7 @@ test('consultations can be looked up, filtered, manually registered and selectiv
   await expect(page.getByText('렌탈 · 접수완료')).toBeVisible();
   const internet=await page.request.post('/api/consultations',{
     headers:{Origin:new URL(page.url()).origin},
-    data:{requestKey:crypto.randomUUID(),service:'인터넷',name:'검증 고객',phone:'01000000000',consent:true}
+    data:{requestKey:crypto.randomUUID(),service:'인터넷',name:'검증 고객',phone:'01000000000',consent:true,details:'[희망 연락: 전화 / 저녁]'}
   });
   expect(internet.status()).toBe(201);
   const otherReceipt=(await internet.json()).receipt;
@@ -112,15 +113,28 @@ test('consultations can be looked up, filtered, manually registered and selectiv
   await expect(consultations).toHaveAttribute('aria-current','page');
   const type=page.getByRole('combobox',{name:'상담 유형',exact:true});
   await expect(type).toHaveValue('');
-  await expect(page.getByText(receipt,{exact:true})).toBeVisible();
+  const number=page.getByTitle(receipt,{exact:true});
+  const other=page.getByTitle(otherReceipt,{exact:true});
+  await expect(number).toHaveText('…'+receipt.slice(-8));
+  const row=page.getByRole('row').filter({has:number});
+  await expect(row.locator('.lead-channel')).toHaveText('카카오톡·문자');
+  await expect(row.locator('.lead-time')).toHaveText('오후 (12~18시)');
+  await expect(page.getByRole('row').filter({has:other}).locator('.lead-method')).toHaveText('전화');
+  await expect(page.getByRole('row').filter({has:other}).locator('.lead-time')).toHaveText('저녁 (18시 이후)');
+  await number.click();
+  const details=page.getByRole('dialog',{name:'상담 상세'});
+  await expect(details).toContainText(receipt);
+  await expect(details).toContainText('격리된 브라우저 검증');
+  await expect(details.locator('summary,pre')).toHaveCount(0);
+  await details.getByRole('button',{name:'닫기',exact:true}).click();
   await expect(page.getByRole('button',{name:receipt+' 관리 코드 복사',exact:true})).toBeVisible();
-  await expect(page.getByText(otherReceipt,{exact:true})).toBeVisible();
+  await expect(other).toBeVisible();
   await type.selectOption('렌탈');
-  await expect(page.getByText(receipt,{exact:true})).toBeVisible();
-  await expect(page.getByText(otherReceipt,{exact:true})).toHaveCount(0);
+  await expect(number).toBeVisible();
+  await expect(other).toHaveCount(0);
   await expect(consultations).toHaveAttribute('aria-current','page');
   await page.getByRole('button',{name:'초기화',exact:true}).click();
-  await expect(page.getByText(otherReceipt,{exact:true})).toBeVisible();
+  await expect(other).toBeVisible();
   await page.getByRole('button',{name:'상담 수동 등록',exact:true}).click();
   const dialog=page.getByRole('dialog');
   await dialog.getByRole('combobox',{name:'상담 유형',exact:true}).selectOption('휴대폰');
@@ -130,6 +144,7 @@ test('consultations can be looked up, filtered, manually registered and selectiv
   await dialog.getByRole('button',{name:'등록',exact:true}).click();
   const manualRow=page.getByRole('row',{name:/수동 검증 고객/});
   await expect(manualRow).toBeVisible();
+  await expect(manualRow.locator('.lead-channel,.lead-time')).toHaveText(['미지정','미지정']);
   await manualRow.getByRole('button',{name:'보기',exact:true}).click();
   await expect(dialog.getByText('수동 등록 · browser-admin',{exact:true})).toBeVisible();
   await dialog.getByRole('button',{name:'닫기',exact:true}).click();
@@ -149,8 +164,8 @@ test('consultations can be looked up, filtered, manually registered and selectiv
   await dialog.getByRole('button',{name:'삭제 확인',exact:true}).click();
   await expect(page.getByText('2건의 상담을 삭제했습니다.',{exact:true})).toBeVisible();
   await expect(manualRow).toHaveCount(0);
-  await expect(page.getByText(receipt,{exact:true})).toHaveCount(0);
-  await expect(page.getByText(otherReceipt,{exact:true})).toBeVisible();
+  await expect(number).toHaveCount(0);
+  await expect(other).toBeVisible();
 
   await page.getByRole('link',{name:'상담 접수 설정',exact:true}).click();
   await expect(page.getByRole('spinbutton',{name:'상담 보관 일수',exact:true})).toHaveAccessibleDescription(/개인정보 보호법/);
@@ -313,7 +328,8 @@ test('dashboard shows public page views and todays new consultations',async({pag
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
     await todayLeads.getByRole('link',{name:/오늘 상담 보기/}).click();
     await expect(page).toHaveURL(/today=1$/);
-    await expect(page.getByText(lead.receipt,{exact:true})).toBeVisible();
+    await expect(page.getByTitle(lead.receipt,{exact:true})).toBeVisible();
+    expect(await page.locator('.leads-table').evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
   } finally {
     expect((await page.request.delete('/api/admin/leads/'+lead.id,{headers:{Origin:new URL(page.url()).origin}})).status()).toBe(200);
   }

@@ -84,6 +84,44 @@
 .phone-color-card .media-card-actions { flex-wrap: wrap; align-items: center; }
 .phone-color-card .media-card-actions>.code-copy,.offer-row-tools { margin-inline-start: auto; }
 .table-scroll .code-copy-cell { width: 1%; text-align: right; white-space: nowrap; }
+.lead-reference,.lead-preference,.lead-method,.leads-table th label {display:flex;align-items:center;gap:8px}
+.lead-reference,.lead-preference {flex-wrap:wrap}
+.lead-reference small,.lead-unspecified,.lead-date {color:var(--muted)}
+.lead-reference small {font-size:13px;overflow-wrap:anywhere;user-select:all}
+.leads-table th label span {display:none}
+.leads-table th,.leads-table .lead-state,.leads-table .lead-view {white-space:nowrap}
+.leads-table td {word-break:keep-all;font-size:14px}
+.leads-table .lead-name {overflow-wrap:anywhere;min-width:4em;font-weight:650}
+.lead-number button {background:none;border:0;padding:6px 0;font:13px ui-monospace,monospace;white-space:nowrap;color:var(--muted)}
+.lead-number button:hover,.lead-number button:focus-visible {text-decoration:underline;color:var(--accent-text)}
+.lead-method {display:inline-flex;gap:5px;padding:4px 8px;border-radius:7px;font-size:13px;font-weight:650;white-space:nowrap}
+.lead-method.by-message {background:#fff2c8;color:#694500}
+.lead-method.by-phone {background:#e9f2ff;color:#214f88}
+.lead-date {font-size:13px;font-variant-numeric:tabular-nums}
+@media(max-width:1100px) {
+  .table-scroll .leads-table {display:block;min-width:0}
+  .leads-table :is(thead,tbody) {display:block}
+  .leads-table thead tr {display:flex}
+  .leads-table thead th:first-child {flex:1}
+  .leads-table th label span {display:inline;font-size:13px}
+  .leads-table thead th:not(:first-child) {display:none}
+  .leads-table tbody tr {
+    display:grid;align-items:center;gap:9px 6px;padding:13px 2px;border-bottom:1px solid var(--line);
+    grid-template-columns:22px minmax(0,1fr) auto auto;
+    grid-template-areas:"pick name number number" "service service state state" "channel channel time time" "date date view copy";
+  }
+  .leads-table tbody td {padding:0;border:0;min-width:0;overflow-wrap:anywhere}
+  .leads-table td:first-child {grid-area:pick}
+  .leads-table .lead-number {grid-area:number;text-align:right}
+  .leads-table .lead-name {grid-area:name}
+  .leads-table .lead-service {grid-area:service}
+  .leads-table .lead-channel {grid-area:channel}
+  .leads-table .lead-time {grid-area:time;text-align:right;font-size:13px}
+  .leads-table .lead-state {grid-area:state;text-align:right;font-weight:650}
+  .leads-table .lead-date {grid-area:date;font-size:12px}
+  .leads-table .lead-view {grid-area:view;text-align:right}
+  .leads-table .code-copy-cell {grid-area:copy;justify-self:end;width:auto}
+}
 .code-copy { position: relative; display: inline-flex; flex: 0 0 auto; vertical-align: middle; }
 .admin-work .code-copy-button.btn { width: 34px; min-height: 34px; padding: 0; color: var(--muted); }
 .code-copy-feedback:not(:empty) {

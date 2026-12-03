@@ -4,6 +4,8 @@ import {LeadMail} from './MailAdmin.jsx';
 import {downloadReceipt} from '../services/receipt.js';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { MessageCircle, Phone } from 'lucide-react';
+import { contactPreference, contactTimes } from '../../../shared/consultation.js';
 import { Modal, Status } from '../components/common.jsx';
 import { useResource } from '../hooks/data.js';
 import { serviceTypes } from '../pages/content.js';
@@ -12,6 +14,17 @@ import { leadStates } from './fields.js';
 import CopyCode,{ CopyCodeHeader } from './CopyCode.jsx';
 
 const formatTime = value => new Date(Number(value)).toLocaleString('ko-KR');
+const timeLabels = new Map(contactTimes);
+const shortReceipt = receipt => receipt.length>12?'…'+receipt.slice(-8):receipt;
+
+function ContactMethod({contact}) {
+  if(!contact)return <span className="lead-unspecified">미지정</span>;
+  const call=contact.method==='전화';
+  const Icon=call?Phone:MessageCircle;
+  return <span className={'lead-method '+(call?'by-phone':'by-message')}>
+    <Icon size={14} aria-hidden="true"/>{contact.method}
+  </span>;
+}
 
 function ManualLeadForm({onClose,onCreated}) {
   const requestKey=useRef(null);
@@ -50,6 +63,9 @@ function LeadDetails({id,onClose,onSaved}) {
   const detail=useResource('/admin/leads/'+encodeURIComponent(id));
   const [busy,setBusy]=useState(false),[result,setResult]=useState(null);
   const row=detail.data,consent=row?JSON.parse(row.consent):null;
+  const manual=consent?.source==='manual';
+  const contact=row&&!manual?contactPreference(row.details):null;
+  const inquiry=contact?row.details.replace(/^[^\n]*\n?/,''):row?.details;
 
   async function save(event) {
     event.preventDefault();
@@ -66,7 +82,7 @@ function LeadDetails({id,onClose,onSaved}) {
   return <Modal title="상담 상세" onClose={()=>{if(!busy)onClose();}}>
     <Status resource={detail}/>
     {row&&<form className="form-stack" onSubmit={save}>
-      <p>{row.receipt} · {row.service}</p>
+      <div className="lead-reference"><strong>{row.service}</strong><small>신청번호 {row.receipt}</small></div>
       <div className="actions"><button type="button" className="btn" disabled={busy} onClick={async()=>{
         setBusy(true);try{await downloadReceipt(row);}catch(e){setResult({error:true,message:e.message});}finally{setBusy(false);}
       }}>신청서 PDF 내려받기</button>
@@ -76,11 +92,9 @@ function LeadDetails({id,onClose,onSaved}) {
       }}>휴지통으로 이동</button></div>
       <p>{[row.name,row.phone,row.birth].filter(Boolean).join(' · ')}</p>
       {row.email&&<p>이메일 {row.email}</p>}
-      {consent?.source==='manual'?<FormattedText text={row.details}/>:<p className="preserve">{row.details}</p>}
-      {consent?.source==='manual'?<p>수동 등록 · {consent.registeredBy}</p>:<details>
-        <summary>신청 당시 견적·동의 기록</summary>
-        <pre>{JSON.stringify({quote:JSON.parse(row.quote),consent},null,2)}</pre>
-      </details>}
+      {contact&&<div className="lead-preference">희망 연락 <ContactMethod contact={contact}/>{timeLabels.get(contact.time)}</div>}
+      {manual?<FormattedText text={row.details}/>:inquiry&&<p className="preserve">{inquiry}</p>}
+      {manual&&<p>수동 등록 · {consent.registeredBy}</p>}
       <label>진행 상태<select name="status" defaultValue={row.status}>{leadStates.map(state=><option key={state}>{state}</option>)}</select></label>
       <FormEditor label="관리 메모" name="notes" defaultValue={row.notes??""} maxLength={5000}/>
       <button className="btn primary" disabled={busy}>저장</button>
@@ -166,19 +180,24 @@ export default function Leads() {
       </div>
       {message&&<p className="message" role="status">{message}</p>}
       <Status resource={resource}/>
-      <div className="table-scroll"><table>
+      <div className="table-scroll"><table className="leads-table">
         <thead><tr>
-          <th><input ref={selectAll} type="checkbox" aria-label="이 페이지 상담 전체 선택" checked={allSelected}
-            disabled={!items.length} onChange={event=>setSelection(event.target.checked?items.map(item=>item.id):[])}/></th>
-          <th>신청번호</th><th>이름</th><th>유형</th><th>상태</th><th>접수 시간</th><th>상세</th><CopyCodeHeader/>
+          <th><label><input ref={selectAll} type="checkbox" aria-label="이 페이지 상담 전체 선택" checked={allSelected}
+            disabled={!items.length} onChange={event=>setSelection(event.target.checked?items.map(item=>item.id):[])}/><span>전체 선택</span></label></th>
+          <th>신청번호</th><th>이름</th><th>유형</th><th>연락 방식</th><th>희망 시간</th><th>상태</th><th>접수 시간</th><th>상세</th><CopyCodeHeader/>
         </tr></thead>
         <tbody>{items.map(item=><tr key={item.id}>
           <td><input type="checkbox" aria-label={item.receipt+' 선택'} checked={selection.includes(item.id)} onChange={event=>{
             const checked=event.target.checked;
             setSelection(prior=>checked?[...prior,item.id]:prior.filter(id=>id!==item.id));
           }}/></td>
-          <td>{item.receipt}</td><td>{item.name}</td><td>{item.service}</td><td>{item.status}</td><td>{formatTime(item.created_at)}</td>
-          <td><button className="btn" type="button" onClick={()=>setDetailId(item.id)}>보기</button></td>
+          <td className="lead-number"><button type="button" title={item.receipt} aria-label={'신청번호 '+item.receipt+' 상세 보기'}
+            onClick={()=>setDetailId(item.id)}>{shortReceipt(item.receipt)}</button></td>
+          <td className="lead-name">{item.name}</td><td className="lead-service">{item.service}</td>
+          <td className="lead-channel"><ContactMethod contact={item.contact}/></td>
+          <td className="lead-time">{timeLabels.get(item.contact?.time)??'미지정'}</td>
+          <td className="lead-state">{item.status}</td><td className="lead-date">{formatTime(item.created_at)}</td>
+          <td className="lead-view"><button className="btn" type="button" onClick={()=>setDetailId(item.id)}>보기</button></td>
           <td className="code-copy-cell"><CopyCode code={item.id} label={item.receipt}/></td>
         </tr>)}</tbody>
       </table></div>

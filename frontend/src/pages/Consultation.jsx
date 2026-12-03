@@ -7,7 +7,7 @@ import { Breadcrumb,Section } from '../components/common.jsx';
 import { RichText, FormattedText } from '../components/RichText.jsx';
 import { kakaoChannel } from '../components/SocialChannels.jsx';
 import { won } from '../services/money.js';
-import { consultationEmailNotice,serviceInquiry } from '../../../shared/consultation.js';
+import { consultationEmailNotice,contactTimes,serviceInquiry } from '../../../shared/consultation.js';
 
 // Keep customer notes when the linked offer refreshes or the service changes.
 function inquiryDraft(draft,template) {
@@ -124,8 +124,7 @@ export function ConsultationForm({initialService,detail='',quoteInput,summary,qu
     <label>연락처<input name="phone" type="tel" autoComplete="tel" placeholder="010-1234-5678" required maxLength={20}/></label>
     <ContactChoices name="contactMethod" label="희망 연락 방식" choices={[
       ['카카오톡·문자','카카오톡·문자로 먼저 받기 (추천)'],['전화','전화 상담 괜찮아요']]}/>
-    <ContactChoices name="contactTime" label="희망 연락 시간대 (선택)" choices={[
-      ['언제든','언제든'],['오전','오전 (10~12시)'],['오후','오후 (12~18시)'],['저녁','저녁 (18시 이후)']]}/>
+    <ContactChoices name="contactTime" label="희망 연락 시간대 (선택)" choices={contactTimes}/>
     <label>이메일 (선택)<input name="email" type="email" autoComplete="email" placeholder="hong@email.com" maxLength={254}/>
       <small>{consultationEmailNotice}</small></label>
     <label>상담 유형<select aria-label="상담 유형" required disabled={Boolean(quoteInput)} value={service} onChange={e=>setService(e.target.value)}>
