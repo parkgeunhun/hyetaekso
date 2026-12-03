@@ -39,20 +39,20 @@
   .page:not(.no-motion) .quote-extra > b {
     background:linear-gradient(110deg,transparent 35%,color-mix(in srgb,var(--accent) 50%,transparent) 50%,transparent 65%)
       0% 50% / 300% 100% no-repeat;
-    animation:quote-extra-shine 1.25s ease-out;
+    animation:quote-extra-shine 2.5s ease-out infinite;
   }
   .page:not(.no-motion) .quote-extra .quote-help-button[aria-expanded=true] > span {
-    animation:quote-help-halo .8s ease-out;
+    animation:quote-help-halo 2.5s ease-out infinite;
   }
 }
 @keyframes quote-extra-shine {
-  from {background-position:100% 50%}
-  45% {transform:scale(1.06)}
-  to {background-position:0% 50%}
+  from {background-position:100% 50%; transform:scale(1)}
+  22% {transform:scale(1.06)}
+  50%, to {background-position:0% 50%; transform:scale(1)}
 }
 @keyframes quote-help-halo {
   from {box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 65%,transparent)}
-  to {box-shadow:0 0 0 7px transparent}
+  32%, to {box-shadow:0 0 0 7px transparent}
 }
 @media (max-width:380px) {
   .quote-line.quote-total strong {font-size:22px}

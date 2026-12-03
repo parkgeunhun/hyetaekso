@@ -63,10 +63,12 @@ test('quote help explains the selected discount, unknown support and live monthl
   await expect(extraAmount).toHaveText('120,000원');
   await expect(panel.locator('.price-advantage')).toHaveText('월 7,250원 유리');
   await expect(extraAmount).toHaveCSS('animation-name','quote-extra-shine');
+  await expect(extraAmount).toHaveCSS('animation-iteration-count','infinite');
   await extraHelp.hover();
   await expect(tip).toHaveText('혜택소 단독 추가 지원금');
   await expect(extraHelp).toHaveAccessibleDescription('혜택소 단독 추가 지원금');
   await expect(extraHelp.locator('span')).toHaveCSS('animation-name','quote-help-halo');
+  await expect(extraHelp.locator('span')).toHaveCSS('animation-iteration-count','infinite');
   await expect(total).toHaveText('104,000원');
   await help('월 예상 납부액').hover();
   await expect(tip).toContainText('월 통신요금 69,000원과 월 기기 할부금 35,000원');
