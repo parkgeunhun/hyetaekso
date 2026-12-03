@@ -313,9 +313,12 @@ test('home actions are in view and the selected catalog term opens at the advert
     const term=width===390?36:24;
     if(term===36)await page.getByRole('button',{name:'36개월 기준'}).click();
     const card=page.locator('.catalog-card');
-    const amount=await card.locator('.model-monthly strong').innerText();
+    const amount=term===36?'81,750원':'96,750원';
+    await expect(page.getByRole('button',{name:term+'개월 기준'})).toHaveAttribute('aria-pressed','true');
+    await expect(card).toHaveAttribute('href','/phones/ux-phone?months='+term);
+    await expect(card.locator('.model-monthly strong')).toHaveText(amount+'부터');
     await card.click();
-    await expect(page.locator('.quote-total strong')).toHaveText(amount.replace(/\s*부터/,''));
+    await expect(page.locator('.quote-total strong')).toHaveText(amount);
     await expect(page.getByRole('button',{name:term+'개월',exact:true})).toHaveAttribute('aria-pressed','true');
     await expect(page.locator('.purchase-plan option')).toHaveText(['요금제 선택','기본 요금제 · 69,000원','고가 · 95,000원']);
     await expect(page.locator('.phone-media img')).toHaveAttribute('src','/media/catalog-fold.svg');
