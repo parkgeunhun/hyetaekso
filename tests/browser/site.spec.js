@@ -496,7 +496,7 @@ test('administrator changes the public banner and registers a phone with pricing
   await expect(registration).toHaveAttribute('aria-current','page');
   await page.getByLabel('제조사').selectOption('samsung');
   await page.getByLabel('모델명').fill('등록 확인 휴대폰');
-  await page.getByLabel('공개 상태').selectOption('published');
+  await page.getByRole('combobox',{name:'공개 상태',exact:true}).selectOption('published');
   await page.getByRole('button',{name:'용량 추가',exact:true}).click();
   await page.getByLabel('용량',{exact:true}).fill('256GB');
   await page.getByRole('spinbutton',{name:'출고가',exact:true}).fill('1200000');
