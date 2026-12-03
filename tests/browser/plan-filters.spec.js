@@ -40,8 +40,7 @@ test('plan filters combine carrier, fee bounds, status and names and survive edi
     await page.reload();
     await expect(search).toHaveValue(name);await expect(carrier).toHaveValue(kt.id);await expect(min).toHaveValue('39000');await expect(max).toHaveValue('69000');
     await expect(rows).toHaveCount(1);
-    const menu=page.getByRole('navigation',{name:'관리 메뉴',exact:true});
-    await menu.getByText('상품 기본 설정',{exact:true}).click();
+    const menu=page.getByRole('navigation',{name:'요금제 세부 메뉴',exact:true});
     await menu.getByRole('link',{name:'통신사',exact:true}).click();
     await expect(page.getByRole('heading',{name:'통신사',exact:true})).toBeVisible();
     await page.goBack();

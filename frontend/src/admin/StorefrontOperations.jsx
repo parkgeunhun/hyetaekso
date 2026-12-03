@@ -3,7 +3,8 @@ import {Link} from 'react-router-dom';
 import {Status} from '../components/common.jsx';
 import {useResource} from '../hooks/data.js';
 import {api} from '../services/api.js';
-import {Smartphone} from 'lucide-react';
+import {StatusBadge,RecordDate} from '../components/RecordUI.jsx';
+import {Smartphone,ChevronRight} from 'lucide-react';
 import {hasPrice, isPublicPhone, won} from '../../../shared/quote.js';
 import PhoneShowcase,{HighlightBadge,PhoneImage,highlightSlots,visibleHighlights} from '../components/PhoneShowcase.jsx';
 
@@ -113,27 +114,70 @@ export function Highlights({products,capacities}) {
   </>;
 }
 
+const rate=(count,views)=>views>0?(100*count/views).toLocaleString('ko-KR',{maximumFractionDigits:1})+'%':'—';
+const count=value=>value.toLocaleString('ko-KR');
+const metrics=[['views','상세 조회','회'],['configurations','조건 선택 시작','회'],['applications','상담 접수','건']];
+
 export function ProductAnalytics() {
   const [days,setDays]=useState('30'),[id,setId]=useState('');
+  const [sort,setSort]=useState({key:'views',desc:true});
   const data=useResource('/admin/product-analytics?days='+days);
-  const rows=(data.data?.products??[]).filter(p=>!id||p.id===id);
-  const total=rows.reduce((a,p)=>[a[0]+p.views,a[1]+p.configurations,a[2]+p.applications],[0,0,0]);
-  return <><h1>상품별 상담 통계</h1><section className="admin-panel"><div className="filters">
-    <label>조회 기간<select value={days} onChange={e=>setDays(e.target.value)}>{[['1','오늘'],['7','최근 7일'],['30','최근 30일'],['90','최근 90일']].map(([v,n])=><option key={v} value={v}>{n}</option>)}</select></label>
-    <label>상품<select value={id} onChange={e=>setId(e.target.value)}><option value="">전체</option>{data.data?.products.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label></div>
-    <Status resource={data}/>{data.data&&<><p>{data.data.from} ~ {data.data.to} · 한국시간</p>
-      <p>상세 조회 {total[0]}회 · 조건 선택 시작 {total[1]}회 · 상담 접수 {total[2]}건</p>
-      <p>상세 조회와 조건 선택은 이 기능을 적용한 날부터 집계합니다.</p>
-      <table><thead><tr><th scope="col">상품</th><th scope="col">상세 조회</th><th scope="col">조건 선택</th><th scope="col">상담 접수</th></tr></thead>
-        <tbody>{rows.map(p=><tr key={p.id}><th scope="row">{p.name}</th><td>{p.views}</td><td>{p.configurations}</td><td>{p.applications}</td></tr>)}</tbody></table></>}</section></>;
+  const rows=(data.data?.products??[]).filter(p=>!id||String(p.id)===id)
+    .sort((a,b)=>(a[sort.key]-b[sort.key])*(sort.desc?-1:1)||a.name.localeCompare(b.name,'ko'));
+  const totals=Object.fromEntries(metrics.map(([key])=>[key,rows.reduce((sum,row)=>sum+row[key],0)]));
+  const max=rows.reduce((high,row)=>Math.max(high,row[sort.key]),1);
+  return <><h1>상품별 상담 통계</h1><section className="admin-panel">
+    <div className="filters">
+      <label>조회 기간<select value={days} onChange={e=>{setDays(e.target.value);setId('');}}>{[['1','오늘'],['7','최근 7일'],['30','최근 30일'],['90','최근 90일']].map(([v,n])=><option key={v} value={v}>{n}</option>)}</select></label>
+      <label>상품<select value={id} onChange={e=>setId(e.target.value)}><option value="">전체</option>{data.data?.products.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
+    </div>
+    <Status resource={data}/>{data.data&&<>
+      <p className="workspace-count">{data.data.from} ~ {data.data.to} · 한국시간</p>
+      <div className="analytics-kpis">{metrics.map(([key,label,unit])=><article key={key}>
+        <span>{label}</span><strong>{count(totals[key])}<small>{unit}</small></strong>
+        <small>{key==='views'?'선택 기간 합계':(key==='applications'?'전체 상담 전환율 ':'조건 선택률 ')+rate(totals[key],totals.views)}</small>
+      </article>)}</div>
+      <p className="workspace-count">상세 조회와 조건 선택은 집계를 시작한 날부터 반영합니다. 비율은 상세 조회 수 기준이며, 조회가 없으면 —로 표시합니다.</p>
+      <div className="table-scroll"><table className="workspace-table analytics-table">
+        <caption>막대는 {metrics.find(([key])=>key===sort.key)[1]} 최다 상품 대비 비율입니다.</caption>
+        <thead><tr><th scope="col">상품</th>
+          {metrics.map(([key,label])=><th key={key} scope="col" aria-sort={sort.key!==key?'none':sort.desc?'descending':'ascending'}>
+            <button type="button" onClick={()=>setSort({key,desc:key!==sort.key||!sort.desc})}>
+              {key==='configurations'?'조건 선택':label} <span aria-hidden="true">{sort.key===key?sort.desc?'↓':'↑':'↕'}</span>
+            </button></th>)}
+          <th scope="col">조건 선택률</th><th scope="col">상담 전환율</th></tr></thead>
+        <tbody>{rows.map(p=><tr key={p.id}><th scope="row">{p.name}<span className="analytics-bar" aria-hidden="true">
+          <span style={{width:100*p[sort.key]/max+'%'}}/></span></th>
+          {metrics.map(([key])=><td key={key}>{count(p[key])}</td>)}
+          <td>{rate(p.configurations,p.views)}</td><td><strong>{rate(p.applications,p.views)}</strong></td></tr>)}
+          {!rows.length&&<tr><td colSpan={6}>표시할 상품이 없습니다.</td></tr>}
+        </tbody></table></div>
+    </>}</section></>;
+}
+
+const boardName=kind=>kind==='review'?'이용후기':'질문답변';
+function InboxPanel({posts=false,rows,totals}){
+  const title=posts?'게시판 승인 대기':'상담 접수';
+  return <section className="admin-panel inbox-panel">
+    <h2>{title}</h2>
+    <div className="workspace-tags">
+      {totals.map(t=><Link key={t.kind||t.status} to={posts?'/admin/board-'+t.kind:'/admin/leads?status='+encodeURIComponent(t.status)}>
+        {posts?boardName(t.kind):t.status} <b>{count(Number(t.total))}건</b></Link>)}
+      {!totals.length&&<span>{posts?'승인 대기':'접수'} 0건</span>}
+    </div>
+    {rows.length>0?<p className="workspace-count">최근 {rows.length}건</p>:<p>{posts?'승인 대기 중인 게시물이 없습니다.':'접수된 상담이 없습니다.'}</p>}
+    {rows.map(row=><Link className="workspace-row" key={row.id} to={posts?
+      '/admin/board-'+row.kind+'?post='+encodeURIComponent(row.id):'/admin/leads?q='+encodeURIComponent(row.receipt)}>
+      <div><strong>{posts?row.title:row.receipt}</strong><small>{posts?boardName(row.kind):row.service} · <RecordDate value={row.created_at}/></small></div>
+      <StatusBadge>{posts?'승인 대기':row.status}</StatusBadge><ChevronRight size={17} aria-hidden="true"/>
+    </Link>)}
+  </section>;
 }
 
 export function Inbox() {
   const data=useResource('/admin/inbox'),rows=data.data;
-  return <><h1>통합 받은함</h1><Status resource={data}/>{rows&&<>
-    <section className="admin-panel"><h2>상담 접수</h2><p>{rows.totals.map(t=>t.status+' '+t.total+'건').join(' · ')||'접수 0건'}</p>
-    <ul>{rows.leads.map(l=><li key={l.id}><Link to={'/admin/leads?q='+encodeURIComponent(l.receipt)}>{l.receipt} · {l.service}</Link> · {l.status}</li>)}</ul></section>
-    <section className="admin-panel"><h2>게시판 승인 대기</h2><p>{rows.boards.map(b=>(b.kind==='review'?'후기':'문의')+' '+b.total+'건').join(' · ')||'승인 대기 0건'}</p>
-    <ul>{rows.posts.map(row=><li key={row.id}><Link to={'/admin/board-'+row.kind}>{row.title}</Link></li>)}</ul></section>
-  </>}</>;
+  return <><h1>통합 받은함</h1><Status resource={data}/>{rows&&<div className="admin-panels inbox-grid">
+    <InboxPanel rows={rows.leads} totals={rows.totals}/>
+    <InboxPanel posts rows={rows.posts} totals={rows.boards}/>
+  </div>}</>;
 }

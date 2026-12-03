@@ -148,7 +148,14 @@ test('service cards, vehicle models and rental articles prefill separate inquiry
     {id:'car',manufacturer:'현대',category:'SUV',tags:[],model:'테스트 차량',model_year:'2026'}
   ]}));
   await page.goto('/mobility');
-  await page.getByRole('link',{name:'현대 테스트 차량 2026'}).click();
+  const card=page.locator('.model-enquiry').filter({hasText:'테스트 차량'});
+  await expect(card).toContainText('현대');
+  await expect(card).toContainText('2026년형');
+  await expect(card).toContainText('이 모델 무료 상담');
+  await page.getByRole('searchbox',{name:'차량·연식 검색'}).fill('없는차량');
+  await expect(card).toHaveCount(0);
+  await page.locator('.model-results button').click();
+  await card.click();
   await expect(details).toHaveValue('상담 유형 : 모빌리티\n분류 : SUV\n제조사 : 현대\n모델 : 테스트 차량\n연식 : 2026');
   await page.route('**/api/content/rental/test-item',route=>route.fulfill({json:{title:'냉온 정수기',body:'제품 안내'}}));
   await page.goto('/board/rental/test-item');

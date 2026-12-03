@@ -152,10 +152,12 @@ test('the menu editor keeps saved names, order and visibility in the header, hom
   await page.getByLabel('비밀번호').fill(process.env.BROWSER_TEST_PASSWORD);
   await page.getByRole('button', {name:'로그인', exact:true}).click();
   const admin = page.getByRole('navigation', {name:'관리 메뉴'});
-  await expect(admin.locator(':scope > details > summary')).toHaveText(['휴대폰 관리','페이지 관리','고객 관리','직원 업무','사이트 설정']);
+  await expect(admin.locator(':scope > details > summary')).toHaveText(['휴대폰 관리','페이지·게시판 관리','고객·직원','환경 설정']);
+  await expect(admin.locator('details details')).toHaveCount(0);
+  await expect(admin.locator(':scope > a')).toHaveText(['대시보드','상담 접수','통합 받은함']);
   const phoneMenu=admin.locator(':scope > details').filter({has:page.getByText('휴대폰 관리',{exact:true})});
   await admin.getByText('휴대폰 관리',{exact:true}).click();
-  for(const [label,section] of [['휴대폰 상품','products'],['요금제','plans'],['공통지원금','supports'],['지원금 갱신','sync'],['가격 조건','offers']]){
+  for(const [label,section] of [['상품 목록','products'],['요금제','plans'],['공시지원금·갱신','supports'],['가격 조건(매트릭스)','offers']]){
     await expect(phoneMenu.getByRole('link',{name:label,exact:true})).toHaveAttribute('href','/admin/'+section);
     await expect(phoneMenu.getByRole('link',{name:label,exact:true})).toBeVisible();
   }
@@ -172,7 +174,8 @@ test('the menu editor keeps saved names, order and visibility in the header, hom
   await page.goto('/admin/plans');
   await expect(admin.getByRole('link',{name:'요금제',exact:true})).toHaveAttribute('aria-current','page');
   await page.goto('/admin/rental-models');
-  await expect(admin.getByRole('link',{name:'렌탈 모델 목록',exact:true})).toBeVisible();
+  await expect(admin.getByRole('link',{name:'렌탈·차량 목록',exact:true})).toHaveAttribute('aria-current','page');
+  await expect(page.locator('.workspace-tabs a')).toHaveText(['렌탈 모델 목록','차량 목록','렌탈 상품']);
   await page.goto('/');
   const nav = page.getByRole('navigation', {name:'주 메뉴'});
   await expect(nav.getByRole('link')).toHaveText(['휴대폰','가전 렌탈','인터넷·TV','고객센터','사업자 서비스','가맹안내']);

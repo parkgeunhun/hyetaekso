@@ -1,3 +1,4 @@
+import ConfirmAction from './ConfirmAction.jsx';
 import { useState } from 'react';
 import { Status } from '../components/common.jsx';
 import { useResource } from '../hooks/data.js';
@@ -100,9 +101,8 @@ export default function ProductColors({productId, draft, setDraft, busy, setBusy
       <article key={row.id} aria-label={row.name} className="product-color-row">
         <ColorPreview key={row.image} row={row}/>
         <button type="button" className="btn" disabled={locked || !!draft} onClick={() => edit(row)}>수정</button>
-        <button type="button" className="btn" disabled={locked || !!draft} onClick={() => {
-          if (window.confirm('이 휴대폰에서 ‘'+row.name+'’ 색상을 삭제할까요?')) change(row, true);
-        }}>삭제</button>
+        <ConfirmAction title="색상 삭제" className="btn" disabled={locked || !!draft}
+          message={'이 휴대폰에서 ‘'+row.name+'’ 색상을 삭제할까요?'} onConfirm={() => change(row, true)}>삭제</ConfirmAction>
       </article>)}
   </section>;
 }

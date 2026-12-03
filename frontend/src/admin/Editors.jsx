@@ -1,5 +1,6 @@
+import {ConfirmDialog} from './ConfirmAction.jsx';
 import { useEffect,useId,useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link,useSearchParams } from 'react-router-dom';
 import { api } from '../services/api.js';
 import { useResource } from '../hooks/data.js';
 import { Modal,Status } from '../components/common.jsx';
@@ -122,9 +123,25 @@ export function Records({entity,refs,onChanged,kind,category,general,title:custo
   const mediaCategory=entity==='banners'?'banner':['products','colors'].includes(entity)?'phone':category==='service:mobility'?'car':'other';
   const [form,setForm]=useState(null),[query,setQuery]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState(''),[remove,setRemove]=useState(null);
   const isPlan=entity==='plans',isProduct=entity==='products';
+  const [params,setParams]=useSearchParams();
+  const post=entity==='content'?params.get('post'):null;
+  useEffect(()=>{
+    if(!post||!resource.data)return;
+    const target=resource.data.find(row=>String(row.id)===post);
+    if(target)setForm(target);
+    else setError('이 게시물을 찾을 수 없습니다. 목록을 확인해 주세요.');
+    const next=new URLSearchParams(params);next.delete('post');
+    setParams(next,{replace:true});
+  },[post,resource.data,params,setParams]);
+  const [discard,setDiscard]=useState(false);
   const [colorDraft,setColorDraft]=useState(null);
   function closeEditor(){
-    if(busy||(colorDraft&&!window.confirm('작성 중인 색상 변경을 취소하고 닫을까요?')))return;
+    if(busy)return;
+    if(colorDraft){setDiscard(true);return;}
+    dismissEditor();
+  }
+  function dismissEditor(){
+    setDiscard(false);
     setColorDraft(null);
     setForm(null);
   }
@@ -221,6 +238,8 @@ export function Records({entity,refs,onChanged,kind,category,general,title:custo
       {error&&<p role="alert" className="message error">{error}</p>}<button className="btn primary" disabled={busy}>{busy?'저장 중…':'저장'}</button></fieldset></form>
       {isProduct&&form.id&&<ProductColors key={form.id} productId={form.id} draft={colorDraft} setDraft={setColorDraft} busy={busy} setBusy={setBusy}/>}
     </Modal>}
+    {discard&&<ConfirmDialog title="색상 변경 취소" message="작성 중인 색상 변경을 취소하고 닫을까요?"
+      confirmLabel="변경 취소 후 닫기" onCancel={()=>setDiscard(false)} onConfirm={dismissEditor}/>}
     {remove&&<Modal title="항목 삭제" onClose={()=>{if(!busy)setRemove(null);}}><p>{itemTitle(remove)} 항목을 삭제합니다.</p>{error&&<p role="alert" className="message error">{error}</p>}<button className="btn danger" onClick={deleteItem} disabled={busy}>삭제</button></Modal>}
   </>;
 }

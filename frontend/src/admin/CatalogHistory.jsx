@@ -1,3 +1,4 @@
+import ConfirmAction from './ConfirmAction.jsx';
 import {useState} from 'react';
 import {api} from '../services/api.js';
 import {useResource} from '../hooks/data.js';
@@ -15,5 +16,5 @@ export default function CatalogHistory({onChanged}) {
   </form>{message&&<p role="status">{message}</p>}<Status resource={list}/>
     <ul>{list.data?.map(row=><li key={row.id}><strong>{row.title}</strong> · {row.actor} · {new Date(Number(row.created_at)).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})}
       <div className="actions"><a className="btn" href={'/api/admin/catalog-history/'+row.id} download>JSON 내려받기</a>
-      <button type="button" className="btn" disabled={busy} onClick={()=>{if(window.confirm('현재 상품·요금제·지원금 전체를 이 버전으로 복원할까요? 현재 버전도 먼저 저장됩니다.'))void save('/'+row.id,{confirm:row.id});}}>이 버전 복원</button></div></li>)}</ul></>;
+      <ConfirmAction title="카탈로그 버전 복원" className="btn" disabled={busy} message={'현재 상품·요금제·지원금 전체를 ‘'+row.title+'’ 버전으로 복원할까요? 현재 버전도 먼저 저장됩니다.'} onConfirm={()=>save('/'+row.id,{confirm:row.id})}>이 버전 복원</ConfirmAction></div></li>)}</ul></>;
 }

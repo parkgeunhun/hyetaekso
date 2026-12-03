@@ -1,3 +1,4 @@
+import ConfirmAction from './ConfirmAction.jsx';
 import {FormEditor} from './DocumentEditor.jsx';
 import {FormattedText} from '../components/RichText.jsx';
 import {useRef,useState} from 'react';
@@ -29,7 +30,7 @@ export function MailAdmin() {
     {history.data?.map(row=><details key={row.id}><summary>{row.deleted_at?'[휴지통] ':''}{row.subject} · {row.recipient} · {({sent:'발송 완료',sending:'확인 중',failed:'실패'})[row.state]}</summary>
       <FormattedText text={row.body}/><p>{row.actor} · {new Date(Number(row.created_at)).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})}</p>
       <button className="btn" disabled={busy} onClick={()=>run('mail-history/'+row.id,'PATCH',{archived:!row.deleted_at})}>{row.deleted_at?'복원':'휴지통으로'}</button>
-      {row.deleted_at&&<button className="btn" disabled={busy} onClick={()=>{if(window.confirm('발송 기록을 영구 삭제할까요?'))void run('mail-history/'+row.id,'DELETE');}}>영구 삭제</button>}</details>)}</>;
+      {row.deleted_at&&<ConfirmAction title="발송 기록 삭제" disabled={busy} message="발송 기록을 영구 삭제할까요? 삭제 후에는 복구할 수 없습니다." onConfirm={()=>run('mail-history/'+row.id,'DELETE')}>영구 삭제</ConfirmAction>}</details>)}</>;
 }
 export function StaffAccount() {
   const [message,setMessage]=useState(''),[busy,setBusy]=useState(false);

@@ -8,8 +8,8 @@ test('staff add a report inline and complete it with a comment visible on the bo
   await expect(page.getByRole('heading', {name: '관리자 로그인'})).toBeVisible();
   await page.context().addCookies(staffCookies);
   await page.goto('/admin');
-  await page.getByText('직원 업무', {exact: true}).click();
-  await page.getByRole('link', {name: '버그·요청사항 제보', exact: true}).click();
+  await page.getByText('고객·직원', {exact: true}).click();
+  await page.getByRole('link', {name: '제보', exact: true}).click();
   const form = page.getByRole('form', {name: '제보 추가'});
   const group = name => page.getByRole('region', {name, exact: true});
   const item = name => group(name).getByRole('link', {name: title, exact: true});

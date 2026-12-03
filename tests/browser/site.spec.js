@@ -94,7 +94,15 @@ test('consultations can be looked up, filtered, manually registered and selectiv
   await page.getByLabel('신청번호',{exact:true}).fill(receipt);
   await page.getByLabel('신청 당시 휴대폰 번호',{exact:true}).fill('01000000000');
   await page.getByRole('button',{name:'조회',exact:true}).click();
-  await expect(page.getByText('렌탈 · 접수완료')).toBeVisible();
+  const result=page.locator('.lookup-card');
+  await expect(result.getByRole('heading')).toHaveText('렌탈 상담');
+  await expect(result.locator('.record-badge')).toHaveText('접수완료');
+  await expect(result).toContainText(receipt);
+  await expect(result.locator('time')).toBeVisible();
+  await expect(result.getByRole('link',{name:'고객센터 안내'})).toHaveAttribute('href','/support');
+  await result.getByRole('link',{name:'추가 문의하기'}).click();
+  await expect(page.getByRole('dialog',{name:'상담 신청'})).toBeVisible();
+  await page.keyboard.press('Escape');
   const internet=await page.request.post('/api/consultations',{
     headers:{Origin:new URL(page.url()).origin},
     data:{requestKey:crypto.randomUUID(),service:'인터넷',name:'검증 고객',phone:'01000000000',consent:true,details:'[희망 연락: 전화 / 저녁]'}
@@ -104,7 +112,7 @@ test('consultations can be looked up, filtered, manually registered and selectiv
   await page.context().addCookies(staffCookies);
   await page.goto('/admin');
   const nav=page.getByRole('navigation',{name:'관리 메뉴'});
-  const consultations=nav.getByRole('link',{name:'상담',exact:true});
+  const consultations=nav.getByRole('link',{name:'상담 접수',exact:true});
   await expect(consultations).toBeVisible();
   const shortcuts=nav.locator(':scope > a');
   await expect(shortcuts.nth(0)).toHaveAttribute('href','/admin');
@@ -168,6 +176,8 @@ test('consultations can be looked up, filtered, manually registered and selectiv
   await expect(number).toHaveCount(0);
   await expect(other).toBeVisible();
 
+  await nav.getByText('환경 설정',{exact:true}).click();
+  await nav.getByRole('link',{name:'기본·회사 정보'}).click();
   await page.getByRole('link',{name:'상담 접수 설정',exact:true}).click();
   await expect(page.getByRole('spinbutton',{name:'상담 보관 일수',exact:true})).toHaveAccessibleDescription(/개인정보 보호법/);
   await expect(page.getByRole('link',{name:'개인정보 보호법 제21조',exact:true})).toHaveAttribute('href',/^https:\/\/www\.law\.go\.kr\//);
