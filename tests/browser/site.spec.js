@@ -51,7 +51,7 @@ test('insurance shares the public header and the dark mode choice survives a rel
   for(const width of [1280,980,901,820,390,320]){
     await page.setViewportSize({width,height:900});
     if(width<=900){
-      await expect(toggle).toBeHidden();
+      await expect(toggle).toBeInViewport({ratio:1});
       await expect(consult).toBeVisible();
       continue;
     }

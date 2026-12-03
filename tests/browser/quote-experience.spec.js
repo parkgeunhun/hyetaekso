@@ -232,7 +232,8 @@ test('light default, navigation backdrop and the page shell persist correctly ac
   await toggle.click();await nav.getByRole('link',{name:'보험',exact:true}).click();
   await expect(page).toHaveURL('/insurance');await expect(root).not.toHaveCSS('overflow-y','hidden');
   expect(await page.evaluate(()=>window.oldMain===document.querySelector('main')&&window.oldNav===document.querySelector('.category-nav'))).toBe(true);
-  await toggle.click();await page.getByRole('button',{name:'다크 모드'}).click();await page.reload();
+  await expect(toggle).toHaveAttribute('aria-expanded','false');
+  await page.getByRole('button',{name:'다크 모드'}).click();await page.reload();
   await expect(root).toHaveAttribute('data-site-theme','dark');
 });
 

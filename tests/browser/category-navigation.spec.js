@@ -7,7 +7,12 @@ test('each service is reachable and the phone catalog is one tap away on desktop
   const phones = nav.getByRole('link', {name: '휴대폰', exact: true});
   for (const width of [1280, 1024, 901]) {
     await page.setViewportSize({width, height: 900});
-    await expect(nav.getByRole('link')).toHaveText(['휴대폰','인터넷·TV','가전 렌탈','고객센터']);
+    await expect(nav.getByRole('link')).toHaveText(['휴대폰','인터넷·TV','가전 렌탈','고객센터','사업자 서비스','가맹안내']);
+    for(const slug of ['business','franchise']) {
+      const link=nav.locator('.partner-links a[href="/'+slug+'"]');
+      await expect(link).toBeInViewport({ratio:1});
+      expect(await link.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
+    }
     const life=nav.getByRole('button',{name:'생활 서비스'});
     await life.click();
     for(const slug of ['moving','space','mobility','insurance']) await expect(nav.locator('.desktop-links a[href="/'+slug+'"]')).toBeInViewport();
@@ -19,11 +24,12 @@ test('each service is reachable and the phone catalog is one tap away on desktop
   }
   const toggle = nav.getByRole('button', {name: /전체 메뉴/});
   const header = page.getByRole('banner');
-  for (const width of [390, 360, 320]) {
+  const theme=header.getByRole('button',{name:'다크 모드'});
+  for (const width of [900, 390, 360, 320]) {
     await page.setViewportSize({width, height: 720});
-    const controls = [header.getByRole('link', {name:'혜택소 홈'}), phones, header.getByRole('link', {name:'상담 신청'}), toggle];
+    const controls = [header.getByRole('link', {name:'혜택소 홈'}), phones, header.getByRole('link', {name:'상담 신청'}), theme, toggle];
     expect((await header.boundingBox()).height).toBeLessThanOrEqual(60);
-    await expect(header.getByRole('button',{name:'다크 모드'})).toHaveCount(0);
+    await expect(theme).toBeInViewport({ratio:1});
     const bounds = await Promise.all(controls.map(control => control.boundingBox()));
     for (let i = 1; i < bounds.length; i++) {
       expect(bounds[i].x, width + 'px header controls overlap').toBeGreaterThanOrEqual(bounds[i - 1].x + bounds[i - 1].width - 1);
@@ -32,6 +38,7 @@ test('each service is reachable and the phone catalog is one tap away on desktop
   await expect(toggle).toHaveAttribute('aria-expanded', 'false');
   await toggle.focus();
   await page.keyboard.press('Enter');
+  await expect(theme).toHaveCount(1);
   await page.keyboard.press('Tab');
   await expect(nav.getByRole('link',{name:defaultNavigation[0].label,exact:true})).toBeFocused();
   await page.keyboard.press('Escape');
@@ -49,6 +56,18 @@ test('each service is reachable and the phone catalog is one tap away on desktop
   await nav.getByRole('link', {name: '보험', exact: true}).click();
   await expect(page).toHaveURL(/\/insurance$/);
   await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+});
+
+test('partner shortcuts respect the visible services and labels configured by staff',async({page})=>{
+  const navigation=defaultNavigation.map(item=>item.slug==='business'?{...item,label:'기업 상담'}:
+    item.slug==='franchise'?{...item,visible:false}:item);
+  await page.route('**/api/site',route=>route.fulfill({json:{settings:{},navigation,banners:[],appearance:{}}}));
+  await page.setViewportSize({width:1024,height:768});
+  await page.goto('/insurance');
+  const nav=page.getByRole('navigation',{name:'주 메뉴'});
+  await nav.getByRole('link',{name:'기업 상담'}).click();
+  await expect(page).toHaveURL(/\/business$/);
+  await expect(nav.locator('a[href="/franchise"]')).toHaveCount(0);
 });
 
 test('home prioritizes phones and links to the manufacturer filter for available products', async ({page}) => {
@@ -156,7 +175,7 @@ test('the menu editor keeps saved names, order and visibility in the header, hom
   await expect(admin.getByRole('link',{name:'렌탈 모델 목록',exact:true})).toBeVisible();
   await page.goto('/');
   const nav = page.getByRole('navigation', {name:'주 메뉴'});
-  await expect(nav.getByRole('link')).toHaveText(['휴대폰','가전 렌탈','인터넷·TV','고객센터']);
+  await expect(nav.getByRole('link')).toHaveText(['휴대폰','가전 렌탈','인터넷·TV','고객센터','사업자 서비스','가맹안내']);
   await nav.getByRole('button',{name:'생활 서비스'}).click();
   await expect(nav.locator('#life-links a')).toHaveText(['공간']);
   const rental=page.locator('.service-gallery a').first();
