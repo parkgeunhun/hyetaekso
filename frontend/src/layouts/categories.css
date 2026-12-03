@@ -63,3 +63,58 @@
   .site-header .header-contact .theme-toggle {width: 32px}
   .site-header .header-contact .btn.primary {padding-inline: 8px}
 }
+
+/* Home service illustrations */
+.service-directory.service-gallery {
+  grid-template-columns:repeat(5,minmax(0,1fr));
+  gap:clamp(20px,2vw,28px) clamp(12px,1.6vw,22px);
+}
+.service-gallery li {--service-tone:#e5a540}
+.service-gallery [data-service=telecom] {--service-tone:#779ce9}
+.service-gallery [data-service=rental] {--service-tone:#4cb9a6}
+.service-gallery [data-service=moving] {--service-tone:#ee9b61}
+.service-gallery [data-service=space] {--service-tone:#b395cc}
+.service-gallery [data-service=mobility] {--service-tone:#61acca}
+.service-gallery [data-service=business] {--service-tone:#8998ce}
+.service-gallery [data-service=franchise] {--service-tone:#df907a}
+.service-gallery [data-service=support] {--service-tone:#69b79c}
+.service-gallery [data-service=insurance] {--service-tone:#71afb4}
+.service-gallery a {
+  gap:0; padding:0 0 2px; border:0; border-radius:14px 14px 4px 4px; color:var(--ink);
+}
+.service-gallery a:hover {background:transparent; color:var(--ink)}
+.service-visual {
+  position:relative; display:grid; place-items:center; isolation:isolate;
+  height:clamp(76px,7.8vw,102px); overflow:hidden; border-radius:14px;
+  background:color-mix(in srgb,var(--service-tone) 16%,var(--site-surface,#fff));
+}
+.service-visual::before {
+  content:""; position:absolute; z-index:-1; width:64px; height:64px; border-radius:50%;
+  background:color-mix(in srgb,var(--service-tone) 17%,transparent); transform:translate(7px,-1px);
+}
+.service-mark {display:block; width:clamp(72px,7vw,90px); height:auto}
+.service-gallery strong {
+  display:flex; align-items:center; justify-content:space-between; gap:5px; margin:9px 2px 3px;
+  font-size:clamp(15px,1.25vw,18px); line-height:1.35; word-break:keep-all;
+}
+.service-gallery strong svg {flex:none; color:var(--muted)}
+.service-gallery small {margin:0 2px; line-height:1.45; word-break:keep-all}
+.service-gallery a:focus-visible {--mark-pose:translateY(-3px) rotate(-5deg); --arrow-shift:3px}
+@media (hover:hover) and (pointer:fine) {
+  .service-gallery a:hover {--mark-pose:translateY(-3px) rotate(-5deg); --arrow-shift:3px}
+}
+.service-gallery a:active, .service-gallery a[data-pressed] {--mark-pose:scale(.92); --arrow-shift:2px}
+@media (prefers-reduced-motion:no-preference) {
+  .page:not(.no-motion) .service-gallery .will-reveal {transition-delay:var(--service-delay)}
+  .page:not(.no-motion) .service-mark {
+    transform:var(--mark-pose,none); transition:transform .22s cubic-bezier(.2,.7,.25,1);
+  }
+  .page:not(.no-motion) .service-gallery a[data-pressed] .service-mark {transition-duration:80ms}
+  .page:not(.no-motion) .service-gallery strong svg {transform:translateX(var(--arrow-shift,0)); transition:transform .22s ease}
+}
+@media (max-width:900px) {
+  .service-directory.service-gallery {grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media (max-width:600px) {
+  .service-directory.service-gallery {grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px 12px}
+}
