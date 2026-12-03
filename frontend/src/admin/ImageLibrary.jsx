@@ -124,10 +124,24 @@ function Gallery({initialCategory,kind,onSelect,onEdit,onArchived}) {
   </section>;
 }
 
-export function MediaPicker({type,category,onSelect,onClose}) {
+export function MediaPicker({type,category,onSelect,onClose,canUpload=false}) {
+  const [busy,setBusy]=useState(false),[error,setError]=useState('');
+  async function upload(event) {
+    const input=event.target,file=input.files?.[0];
+    if(!file||busy)return;
+    setBusy(true);setError('');
+    try{const {url}=await uploadMedia(file,category);onSelect(url);}
+    catch(cause){setError(cause.message);input.value='';}
+    finally{setBusy(false);}
+  }
   const kind=type==='picture'?'image':type==='video'?'video':'all';
-  return createPortal(<Modal title="이미지 보관함에서 선택" onClose={onClose}>
-    <Gallery initialCategory={category} kind={kind} onSelect={onSelect}/>
+  return createPortal(<Modal title="이미지 보관함에서 선택" onClose={()=>{if(!busy)onClose();}}>
+    {canUpload&&<div className="blog-upload">
+      <label>이미지 업로드 후 본문에 넣기<input type="file" accept={mediaAccept.picture} disabled={busy} onChange={upload}/></label>
+      {busy&&<p role="status">보관함에 업로드하고 있습니다.</p>}
+      {error&&<p className="message error" role="alert">{error}</p>}
+    </div>}
+    {!busy&&<Gallery initialCategory={category} kind={kind} onSelect={onSelect}/>}
   </Modal>,document.body);
 }
 

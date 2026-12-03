@@ -56,8 +56,9 @@ export function EditorFields({fields,form,setForm,refs={},mediaCategory='other',
         {faqOptions.map(name=><option key={name} value={name}>{name}</option>)}
       </select>
     );
-    if(type==='area')return <label key={key}>{label}<textarea rows="4" value={value??''} onChange={e=>update(e.target.value)}/></label>;
-    if(type==='document')return <DocumentEditor key={key} label={label} value={value??''} update={update}/>;
+    if(type==='area'||type==='document')return <DocumentEditor key={key} label={label} value={value??''} update={update}
+      maxLength={key==='description'?(fields.some(([k])=>k==='manufacturer_id')?10000:1000):50000}
+      markdown={type==='document'} category={mediaCategory} required={key==='body'}/>;
     if(['media','picture','video'].includes(type))return <MediaField key={key} label={label} value={value} update={update} type={type} category={mediaCategory}/>;
     if(type==='multiple')return <fieldset key={key}><legend>{label}</legend>{refs.categories?.map(category=><label className="checkbox" key={category.id}><input type="checkbox" checked={(value||[]).includes(category.id)} onChange={e=>update(e.target.checked?[...(value||[]),category.id]:(value||[]).filter(id=>id!==category.id))}/>{category.name}</label>)}</fieldset>;
     if(Array.isArray(type))return labeled(<select id={id} value={value??type[0]} onChange={e=>update(e.target.value)}>{type.map(option=><option key={option} value={option}>{optionLabels[option]||option}</option>)}</select>);

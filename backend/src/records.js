@@ -1,3 +1,4 @@
+import {documentImages,normalizeDocument} from '../../shared/rich-document.js';
 import { officialEndpoints, officialEndpoint } from './carrier-support.js';
 import { ApiError, invalid, text, money, choice, mediaUrl, pictureUrl } from './security.js';
 import { joins, storageKey, offer, supportSignature } from './catalog.js';
@@ -53,6 +54,9 @@ export async function saveSettings(db,input) {
     else if (typeof value==='number') next[key]=flag(input[key]);
     else next[key]=text(input[key],key,50000,key==='company');
   }
+  const articles=['about_intro','privacy','consent','terms','join_change','join_new','join_port','help_text','success_text'];
+  for(const key of articles)if(Object.hasOwn(input,key))next[key]=normalizeDocument(next[key]);
+  await lockMediaReferences(db,...documentImages(...articles.map(key=>next[key])));
   if (next.intake&&(!next.privacy||!next.consent||!next.consent_label)) throw invalid('개인정보 안내와 동의 문구를 먼저 설정해 주세요.');
   await replace(db,'settings','site',{value:JSON.stringify(next)});
   return next;
@@ -98,8 +102,11 @@ export async function saveRecord(db,table,input,id) {
     if (existing) id=existing.id;
     Object.assign(fields,{mode:'manual',updated_at:Date.now(),signature:supportSignature(row)});
   }
-  if (fields.image||fields.mobile||table==='banners') {
-    await lockMediaReferences(db,fields.image,fields.mobile,table==='banners'?fields.link:null);
+  if(table==='content')fields.body=text(normalizeDocument(fields.body),'본문',50000);
+  if(table==='products')fields.description=text(normalizeDocument(fields.description),'설명',10000,false);
+  const embedded=documentImages(fields.body,fields.description);
+  if (fields.image||fields.mobile||table==='banners'||embedded.length) {
+    await lockMediaReferences(db,fields.image,fields.mobile,table==='banners'?fields.link:null,...embedded);
   }
   if (table==='content') fields.created_at=(await db.all('SELECT created_at FROM content WHERE id=?',[id]))[0]?.created_at??Date.now();
   await replace(db,table,id,fields);

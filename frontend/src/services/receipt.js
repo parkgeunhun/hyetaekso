@@ -1,3 +1,4 @@
+import {plainText} from '../../../shared/rich-document.js';
 const fontUrl='/fonts/NotoSansKR-Regular.otf';
 let fontBytes;
 async function koreanFont() {
@@ -35,7 +36,7 @@ export async function createReceiptPdf(row,fontData) {
   let quote={};try{quote=JSON.parse(row.quote||'{}');}catch{}
   for(const [label,value] of [['신청번호',row.receipt],['접수 시각',new Date(Number(row.created_at)).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})],
     ['상담 유형',row.service],['진행 상태',row.status],['신청인',row.name],['연락처',row.phone],['이메일',row.email],
-    ['신청 내용',row.details],['접수 당시 견적',quote.summary||quote.product]]) {
+    ['신청 내용',plainText(row.details)],['접수 당시 견적',quote.summary||quote.product]]) {
     if(value){line(label,12);paragraph(value);y-=6;}
   }
   return doc.save();

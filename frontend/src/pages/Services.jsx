@@ -1,3 +1,4 @@
+import { plainText } from '../../../shared/rich-document.js';
 import { useEffect, useId, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { pages, boardTitles, faqCategories, faqCategory } from './content.js';
@@ -26,7 +27,7 @@ import {
 } from '../../../shared/site-appearance.js';
 import { menuLabel, visibleServices } from '../../../shared/navigation.js';
 import { BannerMedia, BannerTextPlane } from '../components/BannerCanvas.jsx';
-import { hasDocumentTitle, RichText } from '../components/RichText.jsx';
+import { hasDocumentTitle, RichText, FormattedText } from '../components/RichText.jsx';
 import { ConsultationLink } from '../components/ConsultationLink.jsx';
 import { serviceByPage, serviceInquiry } from '../../../shared/consultation.js';
 import { bannerLineBreaks } from '../../../shared/banner-text.js';
@@ -347,7 +348,9 @@ export function Home() {
                     <Icon name={icon} size={22} />
                     {card?.title ?? label}
                   </h3>
-                  <p>{card?.description ?? '서비스에 맞는 조건과 이용 방법을 안내합니다.'}</p>
+                  <FormattedText
+                    text={card?.description ?? '서비스에 맞는 조건과 이용 방법을 안내합니다.'}
+                  />
                 </div>
               </article>
             );
@@ -395,7 +398,7 @@ function ServiceCards({ data, slug, onInsurance }) {
                   </span>
                   {title}
                 </h3>
-                <p>{detail}</p>
+                <FormattedText text={detail} />
                 {second && (
                   <p className="check-line">
                     <Icon name="Check" size={15} />
@@ -525,7 +528,7 @@ export function ServicePage({ slug }) {
           />
           {detail && (
             <Modal title={detail.title} onClose={() => setDetail(null)}>
-              <p>{detail.detail}</p>
+              <FormattedText text={detail.detail} />
               <p>{detail.second}</p>
               <p className="message">보장과 가입 조건은 보험사와 개별 상품에 따라 달라집니다.</p>
               <ConsultationLink
@@ -587,7 +590,9 @@ function SupportBody() {
     faq.data?.filter(
       (item) =>
         (tab === '전체' || faqCategory(item.category) === tab) &&
-        terms.every((term) => (item.title + ' ' + item.body).toLocaleLowerCase('ko').includes(term))
+        terms.every((term) =>
+          (item.title + ' ' + plainText(item.body)).toLocaleLowerCase('ko').includes(term)
+        )
     ) ?? [];
   return (
     <>
@@ -686,7 +691,7 @@ function SupportBody() {
                 <b>Q</b>
                 <FaqTitle item={item} />
               </summary>
-              <p>{item.body}</p>
+              <FormattedText text={item.body} />
             </details>
           ))}
         </div>

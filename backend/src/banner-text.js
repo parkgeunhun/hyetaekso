@@ -1,3 +1,4 @@
+import {fontChoices} from '../../shared/editor-fonts.js';
 import { bannerIconLabels, bannerIconShapes, bannerLineBreaks, bannerTextAlignments, maxBannerLayers, maxBannerText } from '../../shared/banner-text.js';
 import { choice, invalid, money, text } from './security.js';
 
@@ -29,6 +30,7 @@ export function validateBannerLayers(input) {
     return {
       id, text:bannerLineBreaks(value), color:hexColor(item.color,'글자 색상'), bold:item.bold, heading:item.heading,
       ...position,size:money(item.size,'글자 크기',10,120),
+      ...(item.font?{font:choice(item.font,Object.keys(fontChoices),'글꼴')}:{}),
       ...(item.align===undefined?{}:{align:choice(item.align,Object.keys(bannerTextAlignments),'문구 정렬')})
     };
   });

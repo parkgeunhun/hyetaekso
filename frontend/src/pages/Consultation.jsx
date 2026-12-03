@@ -4,7 +4,7 @@ import { api } from '../services/api.js';
 import { useSite } from '../layouts/SiteLayout.jsx';
 import { serviceTypes } from './content.js';
 import { Breadcrumb,Section } from '../components/common.jsx';
-import { RichText } from '../components/RichText.jsx';
+import { RichText, FormattedText } from '../components/RichText.jsx';
 import { won } from '../services/money.js';
 import { consultationEmailNotice,serviceInquiry } from '../../../shared/consultation.js';
 
@@ -39,7 +39,7 @@ function RequestComplete({result,onRestart}) {
       setCopyMessage('선택된 접수번호를 직접 복사해 주세요.');
     }
   }
-  return <div className="form-panel success" role="status"><h2>{result.message}</h2>
+  return <div className="form-panel success" role="status"><FormattedText as="h2" text={result.message}/>
     <p>신청번호 <strong ref={receipt}>{result.receipt}</strong></p>
     <div className="actions"><button className="btn" type="button" onClick={copyReceipt}>접수번호 복사</button>
       <Link className="btn" to="/lookup" state={{receipt:result.receipt}}>신청 내역 조회</Link>
@@ -106,7 +106,7 @@ export function ConsultationForm({initialService,detail='',quoteInput,summary,qu
     <label>문의 내용<textarea name="details" aria-label="문의 내용" rows={Math.max(3,Math.min(18,details.split('\n').length+1))} maxLength={3000} placeholder="내용을 적어 주세요."
       value={details} onChange={e=>setDetails({text:e.target.value,original:template})}/></label>
     {quoteInput&&<div className="consultation-phone-fields">
-      {!quoteInput.offerId&&<p className="message">{settings.help_text}</p>}
+      {!quoteInput.offerId&&<FormattedText className="message" text={settings.help_text}/>}
       <label>생년월일<input name="birth" type="date" autoComplete="bday" required/></label>
       <Remaining name="penalty" label="남은 위약금"/><Remaining name="balance" label="남은 할부금"/>
     </div>}

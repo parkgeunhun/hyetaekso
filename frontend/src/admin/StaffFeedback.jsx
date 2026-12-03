@@ -1,3 +1,6 @@
+import {FormEditor} from './DocumentEditor.jsx';
+import {FormattedText} from '../components/RichText.jsx';
+import {plainText} from '../../../shared/rich-document.js';
 import {useRef, useState} from 'react';
 import {Link, useNavigate, useSearchParams} from 'react-router-dom';
 import {RotateCcw, Trash2} from 'lucide-react';
@@ -97,9 +100,9 @@ function FeedbackGroup({status, params, onNotice}) {
         {trash ? <strong className="feedback-text">{item.title}</strong> : <Link className="feedback-item-link" to={boardUrl(params, {report: item.id})}>
           <strong>{item.title}</strong><span aria-hidden="true">{status === 'done' ? '상세 보기' : '처리하기'} ›</span>
         </Link>}
-        <p className="feedback-text feedback-preview">{item.details}</p>
+        <p className="feedback-text feedback-preview">{plainText(item.details)}</p>
         {item.completion_note && <div className="feedback-completion"><strong>완료 코멘트</strong>
-          <p className="feedback-text feedback-preview">{item.completion_note}</p></div>}
+          <p className="feedback-text feedback-preview">{plainText(item.completion_note)}</p></div>}
         <div className="feedback-item-footer">
           <ReportMeta report={item}/>
           <button type="button" className={'feedback-move' + (trash ? ' restore' : '')}
@@ -153,7 +156,7 @@ function FeedbackForm({report, draft, onDraft, focusTitle, onSaved, onConflict, 
       const path = report ? boardPath + '/' + encodeURIComponent(report.id) : boardPath;
       await api(path, {method: 'POST', body: {...fields, requestId: pending.current.id}});
       pending.current = null;
-      if (report) form.reset();
+      form.reset();
       onSaved(report?.status, target);
     } catch (cause) {
       setError(cause.message);
@@ -178,14 +181,12 @@ function FeedbackForm({report, draft, onDraft, focusTitle, onSaved, onConflict, 
               <option key={key} value={key}>{label}</option>)}
           </select>
         </label>
-        <label>{completing ? '완료 코멘트' : '처리 메모'}
-          <textarea name="note" rows={3} maxLength={feedbackLimits.note} required={completing}/>
-        </label>
+        <FormEditor label={completing ? '완료 코멘트' : '처리 메모'} name="note" maxLength={feedbackLimits.note} required={completing}/>
       </> : <>
         <label>제목<input name="title" maxLength={feedbackLimits.title} required autoFocus={focusTitle}
           value={draft.title} onChange={event => onDraft({...draft, title: event.target.value})}/></label>
-        <label>내용<textarea name="details" rows={3} maxLength={feedbackLimits.details} required
-          value={draft.details} onChange={event => onDraft({...draft, details: event.target.value})}/></label>
+        <FormEditor label="내용" name="details" maxLength={feedbackLimits.details} required
+          value={draft.details} update={details => onDraft({...draft, details})}/>
       </>}
       {error && <p className="message error" role="alert">{error}</p>}
       <button className="btn primary" type="submit">
@@ -204,13 +205,13 @@ function FeedbackDetail({id, onClose, onSaved, onConflict}) {
     {report && <>
       <span className="feedback-status" data-state={report.status}>{feedbackStatuses[report.status]}</span>
       <ReportMeta report={report}/>
-      <p className="feedback-text">{report.details}</p>
+      <FormattedText className="feedback-text" text={report.details}/>
       <FeedbackForm report={report} onBusy={setBusy} onSaved={onSaved} onConflict={() => {detail.retry(); onConflict();}}/>
       <section aria-label="처리 이력"><h3>처리 이력</h3>
         {report.updates.length ? <ol className="feedback-history">{report.updates.map(update => <li key={update.id}>
           <ReportMeta report={update}/>
           {update.status && <strong>{update.status === 'trash' ? '휴지통으로 이동' : '상태 변경 · ' + feedbackStatuses[update.status]}</strong>}
-          {update.note && <p className="feedback-text">{update.note}</p>}
+          {update.note && <FormattedText className="feedback-text" text={update.note}/>}
         </li>)}</ol> : <p className="feedback-empty">아직 등록된 처리 이력이 없습니다.</p>}
       </section>
     </>}

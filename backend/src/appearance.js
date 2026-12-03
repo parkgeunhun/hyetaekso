@@ -1,3 +1,4 @@
+import {documentImages,normalizeDocument} from '../../shared/rich-document.js';
 import { appearanceSlotByKey } from '../../shared/site-appearance.js';
 import { ApiError, invalid, pictureUrl, text } from './security.js';
 import { replace } from './records.js';
@@ -39,7 +40,8 @@ export async function saveAppearance(db, key, input) {
     if (!Array.isArray(values.layers)&&!values.headline&&!values.subtitle) throw invalid('배너 제목을 한 줄 이상 입력해 주세요.');
   }
   if (Object.hasOwn(values,'title') && !values.title) throw invalid('카드 제목을 입력해 주세요.');
-  await lockMediaReferences(db, values.image, values.mobile);
+  if(!slot.hero&&values.description)values.description=normalizeDocument(values.description);
+  await lockMediaReferences(db, values.image, values.mobile,...documentImages(values.description));
   await replace(db, 'settings', prefix + key, {value: JSON.stringify(values)});
   return values;
 }

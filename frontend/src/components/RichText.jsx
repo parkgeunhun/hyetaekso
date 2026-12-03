@@ -1,3 +1,5 @@
+import {isDocument,readDocument} from '../../../shared/rich-document.js';
+import './rich-document.css';
 import { Fragment } from 'react';
 
 const heading=/^(#{1,3})\s+(.+)$/;
@@ -18,9 +20,14 @@ function inline(text) {
   });
 }
 
-export const hasDocumentTitle=text=>/^#\s+\S/m.test(text??'');
+export const hasDocumentTitle=text=>isDocument(text)?/<h1[ >]/.test(readDocument(text).html):/^#\s+\S/m.test(text??'');
+export function FormattedText({text='',className='preserve',minHeading=2,as:Tag='p'}) {
+  if(!isDocument(text))return <Tag className={className}>{text}</Tag>;
+  return <div className={'rich-text formatted-body '+className} dangerouslySetInnerHTML={{__html:readDocument(text,minHeading).html}}/>;
+}
 
 export function RichText({text='',minHeading=2,className=''}) {
+  if(isDocument(text))return <FormattedText text={text} minHeading={minHeading} className={className}/>;
   const blocks=[];
   for(const line of text.split(/\r?\n/)) {
     if(!line.trim()){blocks.push(null);continue;}

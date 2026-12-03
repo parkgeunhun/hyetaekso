@@ -1,3 +1,4 @@
+import {FormattedText} from '../components/RichText.jsx';
 // @ts-check
 
 import { useEffect,useId,useMemo,useRef,useState } from 'react';
@@ -125,7 +126,7 @@ function PhonePhoto({src,label,description}) {
       <img src={src} alt={label}/>
       <span aria-hidden="true"><ZoomIn size={20}/></span>
     </button>
-    {description&&<p className="preserve">{description}</p>}
+    {description&&<FormattedText text={description}/>}
     {view!=='closed'&&<Modal className="phone-viewer" title={label} onClose={close}>
       <div className="phone-viewer-scroll" ref={viewport}>
         <button type="button" className="phone-photo" aria-label={zoomed?'사진 전체 보기':'사진 두 배 확대'}
@@ -197,7 +198,7 @@ function Calculator({item,retry}) {
   return <div className={picture?'phone-detail':'phone-detail no-photo'}>
     {picture&&<PhonePhoto src={picture} label={[item.name,color].filter(Boolean).join(' ')} description={item.description}/>}
     <div>
-      {!picture&&item.description&&<p className="preserve">{item.description}</p>}
+      {!picture&&item.description&&<FormattedText text={item.description}/>}
       <section className="form-panel purchase-panel" aria-labelledby="purchase-heading"><h2 id="purchase-heading">구매 조건 선택</h2>
       {item.colors.length>0&&<PurchaseOptions label="색상" options={item.colors.map(({name})=>[name,name])} selected={color} onSelect={setColor}/>}
       {hasOffers&&selectors.map(([key,label],level)=>{
@@ -211,7 +212,7 @@ function Calculator({item,retry}) {
         </div>;
         const isJoin=key==='join_type';
         return <PurchaseOptions key={key} label={label} options={available} selected={selection[key]} onSelect={value=>select(level,value)} hints={isJoin?joins:undefined}>
-          {isJoin&&<details className="join-help"><summary>가입 유형 설명</summary>{Object.entries(joins).map(([name,help])=><p key={name}><strong>{name}</strong> {help}</p>)}</details>}
+          {isJoin&&<details className="join-help"><summary>가입 유형 설명</summary>{Object.entries(joins).map(([name,help])=><div key={name}><strong>{name}</strong> <FormattedText text={help} as="span"/></div>)}</details>}
         </PurchaseOptions>;
       })}
       {hasOffers&&<div className="purchase-payment">

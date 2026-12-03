@@ -1,3 +1,4 @@
+import {documentImages} from '../../shared/rich-document.js';
 import { mediaCategories, isVideoUrl } from '../../shared/media-library.js';
 import { appearance } from './appearance.js';
 import { appearanceSlotByKey } from '../../shared/site-appearance.js';
@@ -24,9 +25,18 @@ async function mediaReferences(db) {
     UNION ALL SELECT image, name, 'phone', 'image', '휴대폰 상품' FROM products WHERE image<>''
     UNION ALL SELECT c.image, p.name, 'phone', 'image', '휴대폰 색상' FROM colors c JOIN products p ON c.product_id=p.id WHERE c.image<>''
     UNION ALL SELECT image, title, CASE WHEN category='service:mobility' THEN 'car' ELSE 'other' END, 'image', '게시물' FROM content WHERE image<>''`);
+  const addEmbedded=(value,label,location)=>{
+    for(const url of documentImages(value))references.push({url,label,category:'other',kind:'image',location});
+  };
+  const embedded=await db.all(`SELECT title AS label,body AS article,'게시물 본문' AS location FROM content WHERE body LIKE '%/api/media/%'
+    UNION ALL SELECT name,description,'상품 설명' FROM products WHERE description LIKE '%/api/media/%'`);
+  for(const row of embedded)addEmbedded(row.article,row.label,row.location);
+  const [site]=await db.all("SELECT value FROM settings WHERE id='site'");
+  if(site)for(const value of Object.values(JSON.parse(site.value)))addEmbedded(value,'사이트 설정','안내 문서');
   for (const [key, values] of Object.entries(await appearance(db))) {
     const group = key.startsWith('mobility-') ? 'car' : key.endsWith('-hero') ? 'banner' : 'other';
     const slot = appearanceSlotByKey.get(key);
+    addEmbedded(values.description,slot.label,slot.group+' 설명');
     for (const url of [values.image, values.mobile]) if (url) references.push({url,label:slot.label,category:group,location:slot.group+' 화면'});
   }
   return references;

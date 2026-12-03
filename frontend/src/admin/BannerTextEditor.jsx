@@ -1,3 +1,4 @@
+import {fontChoices} from '../../../shared/editor-fonts.js';
 import { useRef, useState } from 'react';
 import { ArrowDown, ArrowUp, Copy, ImagePlus, Monitor, Redo2, Smartphone, Trash2, Type, Undo2 } from 'lucide-react';
 import { bannerIconLabels, bannerIconShapes, bannerTextAlignments, defaultHeroLayers, defaultSlideLayers,
@@ -159,6 +160,9 @@ export default function BannerTextEditor({hero,form,onChange,home=false}) {
         <label>X 좌표 (%)<input type="number" min="0" max="100" required value={selected.x} onChange={event=>update(selected.id,{x:event.target.value})}/></label>
         <label>Y 좌표 (%)<input type="number" min="0" max="100" required value={selected.y} onChange={event=>update(selected.id,{y:event.target.value})}/></label>
         {!isIcon&&<>
+          <label>글꼴<select value={selected.font??''} onChange={event=>update(selected.id,{font:event.target.value})}>
+            {Object.entries(fontChoices).map(([font,name])=><option key={font} value={font} style={{fontFamily:font}}>{name}</option>)}
+          </select></label>
           <label>문구 정렬<select value={selected.align??'left'} onChange={event=>update(selected.id,{align:event.target.value})}>
             {Object.entries(bannerTextAlignments).map(([key,label])=><option key={key} value={key}>{label}</option>)}
           </select></label>

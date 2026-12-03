@@ -1,3 +1,4 @@
+import {FormEditor} from './DocumentEditor.jsx';
 import {useState} from 'react';
 import {api} from '../services/api.js';
 import {useResource} from '../hooks/data.js';
@@ -23,11 +24,11 @@ function MemberDetail({id,refresh,close}) {
       <button type="button" className="btn danger" disabled={busy} onClick={()=>{if(window.confirm('이 회원의 계정과 메시지, 회원 메모를 삭제할까요?'))void run('members/'+id,'DELETE',undefined,()=>{refresh();close();});}}>회원 삭제</button>
       <h3>연결된 신청</h3><ul>{row.applications.map(item=><li key={item.id}>{item.service} · {item.receipt} · {item.status}</li>)}</ul>
       <h3>직원용 회원 메모</h3>{row.notes.map(note=><form className="form-panel" key={note.id} onSubmit={e=>{e.preventDefault();void run('member-notes/'+note.id,'PATCH',Object.fromEntries(new FormData(e.currentTarget)),reload);}}>
-        <label>{note.author}<textarea name="body" defaultValue={note.body} required maxLength={3000}/></label><div><button className="btn" disabled={busy}>메모 수정</button> <button type="button" className="btn" disabled={busy} onClick={()=>run('member-notes/'+note.id,'DELETE',undefined,reload)}>메모 삭제</button></div></form>)}
+        <FormEditor label={note.author} name="body" defaultValue={note.body} required maxLength={3000}/><div><button className="btn" disabled={busy}>메모 수정</button> <button type="button" className="btn" disabled={busy} onClick={()=>run('member-notes/'+note.id,'DELETE',undefined,reload)}>메모 삭제</button></div></form>)}
       <form className="form-panel" onSubmit={async e=>{e.preventDefault();const form=e.currentTarget;if(await run('member-notes/'+id,'POST',Object.fromEntries(new FormData(form)),reload))form.reset();}}>
-        <label>새 메모<textarea name="body" maxLength={3000} required/></label><button className="btn" disabled={busy}>메모 추가</button></form>
+        <FormEditor label="새 메모" name="body" maxLength={3000} required/><button className="btn" disabled={busy}>메모 추가</button></form>
       <form className="form-panel" onSubmit={async e=>{e.preventDefault();const form=e.currentTarget;if(await run('member-messages/'+id,'POST',Object.fromEntries(new FormData(form)),reload))form.reset();}}>
-        <h3>회원 메시지</h3><label>제목<input name="subject" maxLength={200} required/></label><label>내용<textarea name="body" maxLength={4000} required/></label><button className="btn" disabled={busy}>회원 메시지 보내기</button></form>
+        <h3>회원 메시지</h3><label>제목<input name="subject" maxLength={200} required/></label><FormEditor label="내용" name="body" maxLength={4000} required/><button className="btn" disabled={busy}>회원 메시지 보내기</button></form>
     </>}</section>;
 }
 export function Members() {
@@ -48,7 +49,7 @@ export function LeadTrash() {
 export function StaffNotes() {
   const resource=useResource('/admin/staff-notes'),{run,busy,feedback}=useAction();
   async function save(e,id){e.preventDefault();const form=e.currentTarget;if(await run('staff-notes'+(id?'/'+id:''),id?'PATCH':'POST',Object.fromEntries(new FormData(form)),resource.retry)&&!id)form.reset();}
-  const editor=row=><><label>제목<input name="title" defaultValue={row?.title} maxLength={160} required/></label><label>내용<textarea name="body" defaultValue={row?.body} maxLength={8000}/></label></>;
+  const editor=row=><><label>제목<input name="title" defaultValue={row?.title} maxLength={160} required/></label><FormEditor label="내용" name="body" defaultValue={row?.body} maxLength={8000}/></>;
   return <><h1>업무 메모</h1>{feedback}<form className="form-panel" onSubmit={e=>save(e)}>{editor()}<button className="btn" disabled={busy}>새 메모 저장</button></form><Status resource={resource}/>
     {resource.data?.map(row=><details key={row.id}><summary>{row.deleted_at?'[휴지통] ':''}{row.title} · {row.author}</summary>
       {row.deleted_at?<><button className="btn" disabled={busy} onClick={()=>run('staff-notes/'+row.id,'PATCH',{archived:false},resource.retry)}>복원</button><button className="btn danger" disabled={busy} onClick={()=>{if(window.confirm('메모를 영구 삭제할까요?'))void run('staff-notes/'+row.id,'DELETE',undefined,resource.retry);}}>영구 삭제</button></>:

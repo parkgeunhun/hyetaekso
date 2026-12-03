@@ -1,3 +1,4 @@
+import {isDocument} from '../../shared/rich-document.js';
 import {phoneHighlights,popularPhones,recordProductEvent,productAnalytics,operationInbox} from './storefront-operations.js';
 import {staffFeedback} from './staff-feedback.js';
 import {listServiceModels,editServiceModels} from './service-models.js';
@@ -124,6 +125,7 @@ export async function handleApi(request,env,db,dependencies={}) {
     if(area==='content'&&method==='POST'&&['qna','review'].includes(action)) {
       await rateLimit(db,request,'board',6,3600000);
       const input=await body(request);
+      if(typeof input.body==='string'&&isDocument(input.body.trim()))throw invalid('일반 텍스트로 작성해 주세요.');
       await saveRecord(db,'content',{kind:action,title:input.title,body:input.body,status:'draft'});
       return json({message:'검토 후 공개됩니다.'},201);
     }
