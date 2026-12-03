@@ -21,7 +21,8 @@ export function won(value) {
  * @typedef {{carrier?: string, join_type?: string, storage?: string, plan_id?: string}} PhoneSelection
  * @typedef {QuotePrices & Required<PhoneSelection> & {id: string, version: string, plan: string}} PhoneOffer
  * @typedef {{id: string, name: string, sample: number, closed: number, image?: string,
- *   manufacturer_id: string, manufacturer: string, price: number | null}} CatalogItem
+ *   manufacturer_id: string, manufacturer: string, price: number | null,
+ *   capacities?: {name: string, price: number}[], colors?: string[]}} CatalogItem
  * @typedef {{items: CatalogItem[], categories: {id: string, name: string}[],
  *   links: {category_id: string, product_id: string}[]}} PhoneCatalog
  * @typedef {{id: string, name: string, sample: number, closed: number, image?: string, description?: string,

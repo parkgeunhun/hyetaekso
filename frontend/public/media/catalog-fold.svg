@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 540" width="440" height="540">
+  <defs>
+    <linearGradient id="screen" x1=".05" y1=".9" x2=".8" y2="0">
+      <stop stop-color="#382c39"/><stop offset=".55" stop-color="#8e6466"/><stop offset="1" stop-color="#f2c2a6"/>
+    </linearGradient>
+    <linearGradient id="petal" x1="0" y1="1" x2=".88" y2=".08">
+      <stop stop-color="#efc7b3"/><stop offset=".45" stop-color="#cb9790"/><stop offset="1" stop-color="#754b58"/>
+    </linearGradient>
+    <linearGradient id="hinge">
+      <stop stop-color="#140d18" stop-opacity="0"/><stop offset=".45" stop-color="#17141e" stop-opacity=".22"/>
+      <stop offset=".6" stop-color="#fff1dd" stop-opacity=".24"/><stop offset="1" stop-color="#ffd9bd" stop-opacity="0"/>
+    </linearGradient>
+    <clipPath id="inner"><path d="M34 72L220 91 406 72Q418 71 418 84V453Q418 465 406 466L220 486 34 466Q22 465 22 453V84Q22 71 34 72Z"/></clipPath>
+    <g id="wing">
+      <path d="M220 332C184 179 34 244 1 92V416Q143 363 220 332Z" fill="url(#petal)"/>
+      <path d="M220 332C147 240 89 316 4 225V497H220Z" fill="#553946"/>
+      <path d="M220 332C121 272 105 397 3 327V506H220Z" fill="url(#petal)"/>
+      <path d="M220 332C128 330 137 448 5 431V502H220Z" fill="#f3c6ad"/>
+    </g>
+  </defs>
+  <ellipse cx="220" cy="492" rx="181" ry="15" fill="#1b1d29" opacity=".09"/>
+  <path d="M33 61L220 80 407 61Q428 60 428 82V454Q428 474 409 476L220 497 31 476Q12 474 12 454V82Q12 60 33 61Z" fill="#24232a" stroke="#847d7b" stroke-width="3"/>
+  <g clip-path="url(#inner)">
+    <rect x="22" y="70" width="396" height="417" fill="url(#screen)"/>
+    <use href="#wing"/><use href="#wing" transform="translate(440 0) scale(-1 1)"/>
+    <rect x="22" y="70" width="198" height="417" fill="#261f36" opacity=".13"/>
+    <rect x="206" y="70" width="28" height="420" fill="url(#hinge)"/>
+    <circle cx="324" cy="95" r="5" fill="#251e27"/>
+  </g>
+</svg>

@@ -1,0 +1,586 @@
+/// <reference types="vite/client" />
+// @ts-check
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import {
+  ChevronDown,
+  ChevronRight,
+  Heart,
+  RotateCcw,
+  Search,
+  SlidersHorizontal,
+  X
+} from 'lucide-react';
+import { Breadcrumb, Modal, Status } from '../components/common.jsx';
+import { useResource } from '../hooks/data.js';
+import { hasPrice, won } from '../services/money.js';
+import './phone-catalog.css';
+
+const sortLabels = {
+  display: '기본 순서',
+  price: '출고가 낮은 순',
+  highest: '출고가 높은 순',
+  name: '모델명 순'
+};
+const priceBands = [
+  ['under50', '50만원 미만', 0, 500000],
+  ['50', '50만~100만원', 500000, 1000000],
+  ['100', '100만~150만원', 1000000, 1500000],
+  ['150', '150만~200만원', 1500000, 2000000],
+  ['200', '200만원 이상', 2000000, Infinity]
+];
+const states = { regular: '일반 상품', sample: '전시 예시', closed: '상담 마감' };
+const stateOf = (item) => (item.sample ? 'sample' : item.closed ? 'closed' : 'regular');
+const favoritesKey = 'hyetaekso-favorite-phones';
+const colorChips = {
+  블랙: '#242733',
+  그라파이트: '#585a60',
+  실버: '#d4d8df',
+  화이트: '#fff',
+  블루: '#7597ca',
+  라벤더: '#c8aedf',
+  핑크: '#f4bbca',
+  그린: '#91b3a4',
+  네이비: '#2e4363',
+  골드: '#dfc6a2',
+  퍼플: '#9f85c5',
+  민트: '#a5dbcc',
+  그레이: '#a5a7a9'
+};
+const detailUrl = (item) => '/phones/' + encodeURIComponent(item.id);
+
+function readFavorites() {
+  try {
+    const ids = JSON.parse(localStorage.getItem(favoritesKey) || '[]');
+    if (Array.isArray(ids)) return new Set(ids.filter((id) => typeof id === 'string'));
+  } catch {
+    /* Private browsing may disable storage. */
+  }
+  return new Set();
+}
+
+function toggle(set, id) {
+  const next = new Set(set);
+  if (!next.delete(id)) next.add(id);
+  return next;
+}
+
+function EmptyCatalog({ items, filtered, onReset }) {
+  /** @type {import('../hooks/data.js').Resource<{id: string, name: string}[]>} */
+  const popular = useResource(filtered && items.length ? '/popular-phones' : null);
+  const ranked = popular.data ?? [];
+  const alternatives = ranked.length
+    ? ranked
+    : popular.loading
+      ? []
+      : items.filter((item) => !item.closed && !item.sample).slice(0, 3);
+  return (
+    <div className="catalog-empty">
+      <h3>{filtered ? '조건에 맞는 모델이 없습니다.' : '공개된 휴대폰을 준비하고 있습니다.'}</h3>
+      {filtered && (
+        <>
+          <button type="button" className="btn" onClick={onReset}>
+            모든 모델 보기
+          </button>
+          {alternatives.length > 0 && (
+            <div>
+              <p>{ranked.length ? '최근 30일간 많이 본 모델' : '다른 모델 살펴보기'}</p>
+              <ul>
+                {alternatives.map((item) => (
+                  <li key={item.id}>
+                    <Link to={'/phones/' + encodeURIComponent(item.id)}>{item.name}</Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
+function PhoneImage({ item }) {
+  const [failed, setFailed] = useState(false);
+  return item.image && !failed ? (
+    <img src={item.image} alt="" loading="lazy" onError={() => setFailed(true)} />
+  ) : (
+    <span className="catalog-missing">
+      <img
+        src={/폴드|fold/i.test(item.name) ? '/media/catalog-fold.svg' : '/media/catalog-phone.svg'}
+        alt=""
+      />
+      <small>예시 이미지</small>
+    </span>
+  );
+}
+
+function CatalogCard({ item, favorite, onFavorite, compared, limit, onCompare }) {
+  const state = stateOf(item),
+    colors = item.colors ?? [],
+    capacities = item.capacities ?? [];
+  const displayName = item.sample ? item.name.replace(/^\[테스트\]\s*/, '') : item.name;
+  const suffix = capacities.length === 1 ? ' ' + capacities[0].name : '';
+  const title =
+    suffix && displayName.length > suffix.length && displayName.endsWith(suffix)
+      ? displayName.slice(0, -suffix.length)
+      : displayName;
+  return (
+    <article className="model-tile">
+      <Link className="catalog-card" to={detailUrl(item)}>
+        <div className="model-visual">
+          <span className={'model-tag ' + state}>
+            {state === 'regular' ? item.manufacturer : states[state]}
+          </span>
+          <PhoneImage item={item} />
+        </div>
+        <div className="model-copy">
+          <h3>{title}</h3>
+          <div className="model-specs">
+            {colors.length > 0 && (
+              <span
+                className="model-colors"
+                title={colors.join(' · ')}
+                aria-label={'색상 ' + colors.join(', ')}
+                role="img"
+              >
+                {colors
+                  .slice(0, 5)
+                  .map((color) =>
+                    colorChips[color] ? (
+                      <i
+                        aria-hidden="true"
+                        key={color}
+                        style={{ backgroundColor: colorChips[color] }}
+                      />
+                    ) : (
+                      <span key={color}>{color}</span>
+                    )
+                  )}
+                {colors.length > 5 && <span>+{colors.length - 5}</span>}
+              </span>
+            )}
+            <span>
+              {capacities.length ? capacities.map((c) => c.name).join(' · ') : item.manufacturer}
+            </span>
+          </div>
+          <div className="model-price">
+            <span>출고가</span>
+            <strong>
+              {hasPrice(item.price) ? (
+                <>
+                  {won(item.price)}
+                  {capacities.length !== 1 && <small>부터</small>}
+                </>
+              ) : (
+                '상담 문의'
+              )}
+            </strong>
+          </div>
+          <span className="model-action">
+            조건 선택하기
+            <ChevronRight size={16} aria-hidden="true" />
+          </span>
+        </div>
+      </Link>
+      <button
+        type="button"
+        className="model-favorite"
+        aria-label={displayName + ' 찜하기'}
+        aria-pressed={favorite}
+        onClick={onFavorite}
+      >
+        <Heart
+          size={20}
+          strokeWidth={1.8}
+          fill={favorite ? 'currentColor' : 'none'}
+          aria-hidden="true"
+        />
+      </button>
+      <label className="model-compare">
+        <input
+          type="checkbox"
+          aria-label={displayName + ' 비교하기'}
+          checked={compared}
+          disabled={!compared && limit}
+          onChange={onCompare}
+        />
+        <span>
+          비교<span>하기</span>
+        </span>
+      </label>
+    </article>
+  );
+}
+
+function FilterPanel({ groups, chosen, change, savedCount }) {
+  return (
+    <div className="model-filter-body">
+      <label className="model-saved">
+        <Heart size={17} aria-hidden="true" />
+        찜한 모델만 보기 <span>{savedCount}</span>
+        <input
+          type="checkbox"
+          checked={chosen('saved', '1')}
+          onChange={() => change('saved', '1')}
+          aria-label="찜한 모델만 보기"
+        />
+      </label>
+      {groups.map(
+        ({ key, label, options }) =>
+          options.length > 0 && (
+            <details key={key} open>
+              <summary>
+                {label}
+                <ChevronDown size={18} aria-hidden="true" />
+              </summary>
+              <div className="model-choices">
+                {options.map(([value, name]) => (
+                  <label key={value}>
+                    <input
+                      type="checkbox"
+                      checked={chosen(key, value)}
+                      onChange={() => change(key, value)}
+                    />
+                    {name}
+                  </label>
+                ))}
+              </div>
+            </details>
+          )
+      )}
+    </div>
+  );
+}
+
+function Comparison({ items, clear }) {
+  const [open, setOpen] = useState(false);
+  /** @type {[string,(item:import('../../../shared/quote.js').CatalogItem)=>import('react').ReactNode][]} */
+  const fields = [
+    ['제조사', (item) => item.manufacturer],
+    [
+      '용량별 출고가',
+      (item) =>
+        item.capacities?.length
+          ? item.capacities.map((c) => (
+              <div key={c.name}>
+                {c.name} · {won(c.price)}
+              </div>
+            ))
+          : won(item.price)
+    ],
+    ['색상', (item) => item.colors?.join(' · ') || '미등록'],
+    ['상품 상태', (item) => states[stateOf(item)]]
+  ];
+  return (
+    <>
+      <div className="model-compare-tray">
+        <span role="status">
+          비교 <b>{items.length}</b> / 3
+        </span>
+        <button type="button" onClick={clear}>
+          선택 해제
+        </button>
+        <button
+          type="button"
+          className="btn primary"
+          onClick={() => setOpen(true)}
+          disabled={items.length < 2}
+        >
+          비교하기
+        </button>
+      </div>
+      {open && (
+        <Modal title="휴대폰 비교" className="model-compare-dialog" onClose={() => setOpen(false)}>
+          <div className="model-compare-scroll" tabIndex={0}>
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">모델</th>
+                  {items.map((item) => (
+                    <th scope="col" key={item.id}>
+                      <Link to={detailUrl(item)}>
+                        <PhoneImage item={item} />
+                        {item.name}
+                      </Link>
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {fields.map(([label, read]) => (
+                  <tr key={label}>
+                    <th scope="row">{label}</th>
+                    {items.map((item) => (
+                      <td key={item.id}>{read(item)}</td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Modal>
+      )}
+    </>
+  );
+}
+
+export default function Catalog() {
+  /** @type {import('../hooks/data.js').Resource<import('../../../shared/quote.js').PhoneCatalog>} */
+  const resource = useResource('/products');
+  const [params, setParams] = useSearchParams();
+  const [collapsed, setCollapsed] = useState(false),
+    [drawer, setDrawer] = useState(false);
+  const [favorites, setFavorites] = useState(readFavorites),
+    [compare, setCompare] = useState(() => new Set());
+  const mobileButton = useRef(/** @type {HTMLButtonElement|null} */ (null));
+  const items = resource.data?.items ?? [],
+    categories = resource.data?.categories ?? [];
+  const name = params.get('name') || '',
+    sort = params.get('sort') || 'display';
+  const manufacturers = [
+    ...new Map(
+      items
+        .filter((item) => item.manufacturer_id)
+        .map((item) => [item.manufacturer_id, item.manufacturer])
+    )
+  ];
+  const groups = [
+    { key: 'manufacturer', label: '제조사', options: manufacturers },
+    {
+      key: 'price',
+      label: '출고가',
+      options: priceBands.map(([key, label]) => [String(key), String(label)])
+    },
+    { key: 'category', label: '카테고리', options: categories.map((c) => [c.id, c.name]) },
+    { key: 'state', label: '상품 상태', options: Object.entries(states) }
+  ];
+  const selected = (key) => [...new Set(params.getAll(key).filter(Boolean))];
+  const chosen = (key, value) => params.getAll(key).includes(value);
+  function change(key, value, multiple = true) {
+    // A second input can arrive before the previous router transition renders.
+    const next = new URLSearchParams(window.location.search);
+    const current = next.getAll(key).filter(Boolean);
+    next.delete(key);
+    if (multiple) {
+      for (const entry of toggle(current, value)) next.append(key, entry);
+    } else if (value && (key !== 'sort' || value !== 'display')) next.set(key, value);
+    setParams(next, { replace: true, preventScrollReset: true });
+  }
+  function reset() {
+    const next = new URLSearchParams(window.location.search);
+    for (const key of ['name', 'sort', 'saved', ...groups.map((group) => group.key)])
+      next.delete(key);
+    setParams(next, { replace: true, preventScrollReset: true });
+  }
+  function save(id) {
+    const next = toggle(favorites, id);
+    setFavorites(next);
+    try {
+      localStorage.setItem(favoritesKey, JSON.stringify([...next]));
+    } catch {
+      /* Keep the current selection in memory. */
+    }
+  }
+  function closeDrawer() {
+    setDrawer(false);
+    requestAnimationFrame(() => mobileButton.current?.focus({ preventScroll: true }));
+  }
+  useEffect(() => {
+    const wide = window.matchMedia('(min-width: 861px)');
+    const onResize = () => {
+      if (wide.matches) setDrawer(false);
+    };
+    wide.addEventListener('change', onResize);
+    return () => wide.removeEventListener('change', onResize);
+  }, []);
+
+  const rows = useMemo(() => {
+    const search = name.trim().toLowerCase(),
+      data = resource.data;
+    const makers = params.getAll('manufacturer').filter(Boolean),
+      states = params.getAll('state').filter(Boolean);
+    const categories = params.getAll('category').filter(Boolean),
+      prices = params.getAll('price').filter(Boolean);
+    const members = new Set(
+      data?.links.filter((row) => categories.includes(row.category_id)).map((row) => row.product_id)
+    );
+    const bands = priceBands.filter(([key]) => prices.includes(String(key)));
+    const matching = (data?.items ?? []).filter(
+      (item) =>
+        (!params.has('saved', '1') || favorites.has(item.id)) &&
+        (!makers.length || makers.includes(item.manufacturer_id)) &&
+        (!categories.length || members.has(item.id)) &&
+        (!states.length || states.includes(stateOf(item))) &&
+        (!prices.length ||
+          (hasPrice(item.price) &&
+            bands.some(
+              ([, , from, to]) =>
+                Number(item.price) >= Number(from) && Number(item.price) < Number(to)
+            ))) &&
+        item.name.toLowerCase().includes(search)
+    );
+    if (sort === 'price' || sort === 'highest') {
+      const direction = sort === 'price' ? 1 : -1;
+      const price = (item) => (hasPrice(item.price) ? Number(item.price) * direction : Infinity);
+      matching.sort((a, b) => price(a) - price(b));
+    }
+    if (sort === 'name') matching.sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+    return matching;
+  }, [resource.data, params, name, sort, favorites]);
+
+  const chips = groups.flatMap((group) =>
+    selected(group.key).map((value) => ({
+      key: group.key,
+      value,
+      label: group.label + ' ' + (group.options.find((option) => option[0] === value)?.[1] || value)
+    }))
+  );
+  if (chosen('saved', '1')) chips.push({ key: 'saved', value: '1', label: '찜한 모델' });
+  const filterCount = chips.length;
+  if (name) chips.unshift({ key: 'name', label: '검색어 ' + name, value: name });
+  if (sort !== 'display')
+    chips.push({ key: 'sort', label: '정렬 ' + (sortLabels[sort] || sort), value: sort });
+  const filtered = chips.length > 0;
+  const panel = (
+    <FilterPanel
+      groups={groups}
+      chosen={chosen}
+      change={change}
+      savedCount={items.filter((item) => favorites.has(item.id)).length}
+    />
+  );
+  const resetButton = (
+    <button
+      type="button"
+      className="model-reset"
+      aria-label="검색 조건 초기화"
+      disabled={!filtered}
+      onClick={reset}
+    >
+      <RotateCcw size={16} aria-hidden="true" />
+      초기화
+    </button>
+  );
+
+  return (
+    <>
+      <Breadcrumb title="휴대폰" />
+      <section className="wrap phone-catalog" aria-labelledby="model-list-title">
+        <header className="model-toolbar">
+          <div className="model-heading">
+            <h2 id="model-list-title">휴대폰 전체 모델</h2>
+            {resource.data && (
+              <span role="status" aria-live="polite">
+                {rows.length}개
+              </span>
+            )}
+          </div>
+          <label className="model-search">
+            <Search size={18} aria-hidden="true" />
+            <input
+              type="search"
+              aria-label="모델 검색"
+              placeholder="모델명 검색"
+              value={name}
+              onChange={(e) => change('name', e.target.value, false)}
+            />
+          </label>
+          <div className="model-tools">
+            <button
+              type="button"
+              className="model-toggle"
+              aria-expanded={!collapsed}
+              aria-controls="model-filters"
+              onClick={() => setCollapsed(!collapsed)}
+            >
+              <SlidersHorizontal size={17} aria-hidden="true" />
+              필터 {collapsed ? '펼치기' : '접기'}
+            </button>
+            <button
+              type="button"
+              className="model-mobile-toggle"
+              aria-haspopup="dialog"
+              ref={mobileButton}
+              onClick={() => setDrawer(true)}
+            >
+              <SlidersHorizontal size={17} aria-hidden="true" />
+              필터{filterCount > 0 && ' ' + filterCount}
+            </button>
+            {resetButton}
+            <select
+              aria-label="정렬"
+              value={sort}
+              onChange={(e) => change('sort', e.target.value, false)}
+            >
+              {Object.entries(sortLabels).map(([key, label]) => (
+                <option key={key} value={key}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </div>
+        </header>
+        {filtered && (
+          <ul className="filter-chips" aria-label="적용한 검색 조건">
+            {chips.map(({ key, value, label }) => (
+              <li key={key + ':' + value}>
+                <button
+                  type="button"
+                  aria-label={label + ' 해제'}
+                  onClick={() =>
+                    key === 'name' || key === 'sort' ? change(key, '', false) : change(key, value)
+                  }
+                >
+                  {label}
+                  <X size={14} aria-hidden="true" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        <div className={'model-layout' + (collapsed ? ' is-wide' : '')}>
+          <aside id="model-filters" aria-label="휴대폰 필터" hidden={collapsed}>
+            {panel}
+          </aside>
+          <div className="model-results">
+            <Status resource={resource} skeleton />
+            <div className="model-grid">
+              {rows.map((item) => (
+                <CatalogCard
+                  key={item.id}
+                  item={item}
+                  favorite={favorites.has(item.id)}
+                  onFavorite={() => save(item.id)}
+                  compared={compare.has(item.id)}
+                  limit={compare.size >= 3}
+                  onCompare={() => setCompare(toggle(compare, item.id))}
+                />
+              ))}
+            </div>
+            {resource.data && !rows.length && (
+              <EmptyCatalog items={items} filtered={filtered} onReset={reset} />
+            )}
+          </div>
+        </div>
+        {drawer && (
+          <Modal title="휴대폰 필터" className="model-drawer" onClose={closeDrawer}>
+            {panel}
+            <footer>
+              {resetButton}
+              <button type="button" className="btn primary" onClick={closeDrawer}>
+                {rows.length}개 모델 보기
+              </button>
+            </footer>
+          </Modal>
+        )}
+        {compare.size > 0 && (
+          <Comparison
+            items={items.filter((item) => compare.has(item.id))}
+            clear={() => setCompare(new Set())}
+          />
+        )}
+      </section>
+    </>
+  );
+}

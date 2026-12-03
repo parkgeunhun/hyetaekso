@@ -56,7 +56,21 @@ export async function quote(db,input) {
 }
 /** @returns {Promise<import('../../shared/quote.js').CatalogItem[]>} */
 export async function listProducts(db) {
-  return db.all(`SELECT p.id,p.name,p.image,p.sample,p.closed,p.manufacturer_id,m.name AS manufacturer,
-    (SELECT MIN(price) FROM capacities WHERE product_id=p.id) AS price
+  const products=await db.all(`SELECT p.id,p.name,p.image,p.sample,p.closed,p.manufacturer_id,m.name AS manufacturer
     FROM products p JOIN manufacturers m ON m.id=p.manufacturer_id WHERE p.status='published' ORDER BY p.sort_order,p.name LIMIT 1000`);
+  if(!products.length)return [];
+  // Fetch the public options in batches instead of loading every phone detail.
+  const byId=new Map(products.map(item=>[item.id,{...item,price:null,capacities:[],colors:[]}]));
+  const options=await db.all(`SELECT c.product_id,c.name,c.price FROM capacities c
+    JOIN products p ON p.id=c.product_id WHERE p.status='published' ORDER BY c.price,c.name`);
+  for(const {product_id,name,price} of options) {
+    const item=byId.get(product_id);
+    if(!item)continue;
+    item.price??=price;
+    item.capacities.push({name,price});
+  }
+  const colors=await db.all(`SELECT c.product_id,c.name FROM colors c
+    JOIN products p ON p.id=c.product_id WHERE p.status='published' ORDER BY c.name`);
+  for(const {product_id,name} of colors)byId.get(product_id)?.colors.push(name);
+  return [...byId.values()];
 }

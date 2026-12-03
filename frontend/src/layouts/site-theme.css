@@ -65,7 +65,7 @@ html:has(dialog[open]) .consultation-launcher {visibility:hidden}
 [data-site-theme=dark] .site-shell :is(.service-card:not(.value-card),.rail-item,.phone-media,.step-icon){background:var(--panel)}
 [data-site-theme=dark] .site-shell :is(.card-icon,.faq-list summary b){background:#3b2b16;color:#ffe2aa;border-color:#785424}
 [data-site-theme=dark] .site-shell :is(.card-body p,.site-footer){color:var(--muted)}
-[data-site-theme=dark] .site-shell :is(.check-line svg,.contact-card>svg,.rail-item small,.catalog-card small,.catalog-card>span){color:var(--accent-text)}
+[data-site-theme=dark] .site-shell :is(.check-line svg,.contact-card>svg,.rail-item small){color:var(--accent-text)}
 [data-site-theme=dark] .site-shell :is(.brands a,.footer-grid>div){border-color:var(--line)}
 [data-site-theme=dark] .site-shell .site-footer{background:var(--site-surface)}
 

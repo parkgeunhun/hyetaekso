@@ -824,29 +824,6 @@ legend {
   width: 17px;
   height: 17px;
 }
-.catalog-card {
-  text-align: center;
-  align-items: center;
-  padding: 14px;
-  gap: 6px;
-}
-.catalog-card small {
-  color: #8a4d00;
-}
-.catalog-card h3,
-.catalog-card p {
-  margin: 0;
-}
-.catalog-card img {
-  height: 170px;
-  object-fit: contain;
-}
-.catalog-card > span {
-  color: #8a4d00;
-  font-weight: 700;
-  margin-top: auto;
-  padding-top: 8px;
-}
 .results-toolbar {
   display: flex;
   justify-content: space-between;
