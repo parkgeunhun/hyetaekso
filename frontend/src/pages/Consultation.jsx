@@ -37,7 +37,7 @@ function RequestComplete({result,onRestart}) {
   </div>;
 }
 
-export function ConsultationForm({initialService,detail='',quoteInput,summary,quoteUnavailable=false,onQuoteChanged,onBusyChange}) {
+export function ConsultationForm({initialService,detail='',quoteInput,summary,quoteUnavailable=false,onQuoteChanged,onClearQuote,onBusyChange}) {
   const {settings}=useSite();
   const [selectedService,setService]=useState(serviceTypes.includes(initialService)?initialService:'');
   const [editedDetails,setDetails]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState(null),[result,setResult]=useState(null);
@@ -70,6 +70,9 @@ export function ConsultationForm({initialService,detail='',quoteInput,summary,qu
       {[summary.storage,summary.carrier,summary.plan].some(Boolean)&&<p>{[summary.storage,summary.carrier,summary.plan].filter(Boolean).join(' · ')}</p>}
       <p>월 예상 납부액 <b>{summary.configured?won(summary.monthly):'조건 선택 전'}</b></p>
       {summary.pending&&<small>공통지원금 확인 전 금액입니다.</small>}
+      {onClearQuote&&<button type="button" className="btn" disabled={busy} onClick={()=>{
+        key.current=null;setError(null);setConflict(null);setService('휴대폰');onClearQuote();
+      }}>견적 조건 초기화</button>}
     </section>}
     <p className="consultation-intro">이름과 연락처를 남겨 주시면 혜택소에서 안내해 드립니다.</p>
     <label>이름<input name="name" autoComplete="name" placeholder="홍길동" required minLength={quoteInput?2:undefined} maxLength={quoteInput?40:80}/></label>

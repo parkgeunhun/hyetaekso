@@ -10,7 +10,7 @@
 .plan-fee-range>div{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:end;gap:8px}.plan-fee-range>div>span{padding-bottom:12px;color:var(--muted)}.plan-fee-range label{font-size:13px;color:var(--muted)}
 .plan-filter-summary{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;color:var(--muted);font-size:14px}.plan-filter-summary .btn{min-height:36px;padding:6px 10px}
 .plan-state{display:inline-block;white-space:nowrap;padding:3px 8px;border-radius:6px;font-size:12px;font-weight:700}.plan-state.enabled{background:#fff3d5;color:#805000}.plan-state.disabled{background:#edf0f4;color:#556070}
-.table-scroll .plans-table{min-width:620px}.plans-table th,.plans-table td:not(:nth-child(2)){white-space:nowrap}.plans-table td:nth-child(2){min-width:140px;word-break:keep-all;overflow-wrap:anywhere}.plan-table-hint{display:none;color:var(--muted);font-weight:400}
+.table-scroll .plans-table{min-width:760px}.plans-table th,.plans-table td:not(:nth-child(2)):not(:nth-child(5)){white-space:nowrap}.plans-table td:nth-child(2),.plans-table td:nth-child(5){min-width:130px;word-break:keep-all;overflow-wrap:anywhere}.plan-table-hint{display:none;color:var(--muted);font-weight:400}
 @media(max-width:1050px){.plan-filter-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.plan-table-hint{display:block}}
 @media(max-width:480px){.plan-filter-grid{gap:10px}.plan-filter-grid>label:last-child{grid-column:1/-1}}
 .editor-fieldset legend{font-weight:750;padding-inline:6px}

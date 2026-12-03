@@ -42,16 +42,30 @@ export function Catalog() {
     },{replace:true,preventScrollReset:true});
   }
   const manufacturers=[...new Map(resource.data?.items.map(row=>[row.manufacturer_id,row.manufacturer])||[])];
-  let rows=resource.data?.items.filter(row=>(!filter.manufacturer||row.manufacturer_id===filter.manufacturer)&&row.name.toLowerCase().includes(filter.name.trim().toLowerCase())&&
-    (!filter.category||resource.data.links.some(link=>link.product_id===row.id&&link.category_id===filter.category)))||[];
-  if(filter.sort==='price')rows.sort((a,b)=>(hasPrice(a.price)?Number(a.price):Infinity)-(hasPrice(b.price)?Number(b.price):Infinity));
-  if(filter.sort==='name')rows.sort((a,b)=>a.name.localeCompare(b.name,'ko'));
+  const byCategory=useMemo(()=>{
+    const index=new Map();
+    for(const {category_id,product_id} of resource.data?.links??[]){
+      if(!index.has(category_id))index.set(category_id,new Set());
+      index.get(category_id).add(product_id);
+    }
+    return index;
+  },[resource.data?.links]);
+  const {name,manufacturer,category,sort}=filter;
+  const rows=useMemo(()=>{
+    const search=name.trim().toLowerCase(),members=byCategory.get(category);
+    const matching=(resource.data?.items??[]).filter(row=>
+      (!manufacturer||row.manufacturer_id===manufacturer)&&(!category||members?.has(row.id))&&
+      row.name.toLowerCase().includes(search));
+    if(sort==='price')matching.sort((a,b)=>(hasPrice(a.price)?Number(a.price):Infinity)-(hasPrice(b.price)?Number(b.price):Infinity));
+    if(sort==='name')matching.sort((a,b)=>a.name.localeCompare(b.name,'ko'));
+    return matching;
+  },[resource.data?.items,byCategory,name,manufacturer,category,sort]);
   const chips=[
     ['name','검색어',filter.name],['manufacturer','제조사',new Map(manufacturers).get(filter.manufacturer)||filter.manufacturer],
     ['category','카테고리',resource.data?.categories.find(row=>row.id===filter.category)?.name||filter.category],
     ['sort','정렬',filter.sort!=='display'&&(sortLabels[filter.sort]||filter.sort)]
   ].filter(([, ,value])=>value);
-  return <><Breadcrumb title="휴대폰"/><Section title="휴대폰 전체 모델" description="기종부터 통신사별 요금과 지원금까지 확인하세요.">
+  return <><Breadcrumb title="휴대폰"/><Section title="휴대폰 전체 모델" reveal={false} description="기종부터 통신사별 요금과 지원금까지 확인하세요.">
     <div className="filters"><label>모델 검색<input type="search" value={filter.name} onChange={e=>update('name',e.target.value)} placeholder="모델명 입력"/></label>
       <label>제조사<select value={filter.manufacturer} onChange={e=>update('manufacturer',e.target.value)}><option value="">전체</option>{manufacturers.map(([id,name])=><option key={id} value={id}>{name}</option>)}</select></label>
       <label>카테고리<select value={filter.category} onChange={e=>update('category',e.target.value)}><option value="">전체</option>{resource.data?.categories.map(row=><option value={row.id} key={row.id}>{row.name}</option>)}</select></label>
@@ -164,6 +178,7 @@ function Calculator({item,retry}) {
     summary:{model:item.name,storage:selection.storage,carrier:selection.carrier,plan:row?.plan,monthly:result?.monthly,
       pending:result?.pending,configured:Boolean(row)},
     quoteInput:{productId:item.id,color,selection,offerId:row?.id,version:row?.version,mode,months},
+    resetConditions(){setSelection({});setColor(item.colors[0]?.name||'');setMode('support');setMonths(24);},
     onQuoteChanged:retry
   }),[item,color,selection,hasOffers,row,mode,months,result,retry]);
   useEffect(()=>{

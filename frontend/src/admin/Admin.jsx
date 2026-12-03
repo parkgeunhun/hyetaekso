@@ -165,7 +165,7 @@ function Sync({refs,onChanged}) {
     <div className="admin-head"><h1>지원금 갱신</h1><button className="btn primary" disabled={busy||summary?.ready===0} onClick={run}>{busy?'갱신 중…':'지금 갱신'}</button></div>
     <section className="admin-panel">
       <h2>공개 조회 연결 상태</h2>
-      <p>매일 오전 9시(한국시간)에 연결된 가격 조건을 갱신합니다. 유효한 수동 지원금을 우선 적용합니다.</p>
+      <p>매일 오전 10시 15분에 요금제와 연결된 지원금을 확인합니다. 오후 1시에는 당일 갱신을 마치지 못한 통신사만 다시 확인합니다. 시간은 한국 기준이며 유효한 수동 지원금을 우선 적용합니다.</p>
       <Status resource={status}/>
       {summary&&<>
         <p className="message">실제 가격 조건 {summary.total}개 중 자동 갱신 가능 {summary.ready}개</p>

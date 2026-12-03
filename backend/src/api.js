@@ -75,7 +75,7 @@ async function media(request,store,params) {
   return json({url:'/api/media/'+key},201);
 }
 export async function handleApi(request,env,db,dependencies={}) {
-  const {origin,pathname,searchParams}=new URL(request.url),method=request.method;
+  const {origin,pathname,searchParams,protocol}=new URL(request.url),method=request.method;
   const [,prefix,area,action,id,extra]=pathname.split('/');
   try {
     if(prefix!=='api'||extra)throw notFound();
@@ -135,7 +135,8 @@ export async function handleApi(request,env,db,dependencies={}) {
       if(action)throw notFound();
       const guest=guestSession(request)??token();
       const result=await submitLead(db,request,input,digest(guest));
-      return json(result,201,{'Set-Cookie':'hyetaekso_guest='+guest+'; Path=/api; HttpOnly; SameSite=Strict; Max-Age='+guestLifetime+(env.LOCAL_DEV?'':'; Secure')});
+      const secure=protocol==='https:'||!env.LOCAL_DEV;
+      return json(result,201,{'Set-Cookie':'hyetaekso_guest='+guest+'; Path=/api; HttpOnly; SameSite=Strict; Max-Age='+guestLifetime+(secure?'; Secure':'')});
     }
     if(area!=='admin') throw notFound();
     if(action==='login'&&method==='POST') {
@@ -273,7 +274,7 @@ export async function handleApi(request,env,db,dependencies={}) {
       if(action==='capacities'||action==='colors') {
         return json(await db.all('SELECT c.*, p.name AS product_name FROM '+action+' c LEFT JOIN products p ON p.id=c.product_id ORDER BY p.name, c.name, c.id LIMIT 2000'));
       }
-      if(action==='plans') return json(await db.all('SELECT p.*, c.name AS carrier FROM plans p JOIN carriers c ON c.id=p.carrier_id ORDER BY c.name,p.name,p.fee,p.id LIMIT 2000'));
+      if(action==='plans') return json(await db.all('SELECT p.*,c.name AS carrier,d.networks,d.allowance FROM plans p JOIN carriers c ON c.id=p.carrier_id LEFT JOIN carrier_plan_details d ON d.id=p.id ORDER BY c.name,p.name,p.fee,p.id LIMIT 2000'));
       if(action==='supports') return json(await listAdminSupports(db));
       return json(await db.all('SELECT * FROM '+action+' ORDER BY id LIMIT 2000'));
     }

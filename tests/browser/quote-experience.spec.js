@@ -62,6 +62,26 @@ test('a sticky quote refreshes in the consultation without losing the draft, and
   await expect(dialog.getByRole('textbox',{name:'문의 내용',exact:true})).toHaveValue('');
 });
 
+test('clearing a linked quote keeps the contact draft and removes the purchase conditions',async({page})=>{
+  await page.route('**/api/products/ux-phone',r=>r.fulfill({json:{...phone,offers:[offer]}}));
+  await page.route('**/api/product-events/ux-phone',r=>r.fulfill({status:204}));
+  await page.goto('/phones/ux-phone');
+  for(const name of ['SKT','기기변경','256GB'])await page.getByRole('button',{name,exact:true}).click();
+  await page.getByRole('combobox',{name:'요금제',exact:true}).selectOption('standard');
+  const dock=page.getByRole('complementary',{name:'견적 요약'});
+  await dock.getByRole('link').click();
+  const dialog=page.getByRole('dialog');
+  await dialog.getByLabel('이름',{exact:true}).fill('테스트 고객');
+  await dialog.getByLabel('문의 내용').fill('저녁에 연락 부탁드립니다.');
+  await dialog.getByRole('button',{name:'견적 조건 초기화'}).click();
+  await expect(dialog.getByRole('region',{name:'선택한 휴대폰 견적'})).toHaveCount(0);
+  await expect(dialog.getByLabel('이름',{exact:true})).toHaveValue('테스트 고객');
+  await expect(dialog.getByLabel('문의 내용')).toHaveValue('저녁에 연락 부탁드립니다.');
+  await expect(dialog.getByLabel('상담 유형')).toHaveValue('휴대폰');
+  await dialog.getByRole('button',{name:'닫기'}).click();
+  await expect(dock).toContainText('조건 선택 전');
+});
+
 test('catalog chips clear individually and empty search offers ranked models',async({page})=>{
   await page.route('**/api/products',route=>route.fulfill({json:{items:[
     {id:'p1',name:'모델 하나',manufacturer_id:'a',manufacturer:'테스트',price:'N/A'},

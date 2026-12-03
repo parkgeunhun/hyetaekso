@@ -3,7 +3,9 @@ import {Readable} from 'node:stream';
 import {pipeline} from 'node:stream/promises';
 import {connectMysql} from '../backend/src/db.js';
 import {handleApi,json} from '../backend/src/api.js';
-import {privateSupportSyncPath,syncSupports} from '../backend/src/sync.js';
+import {privateSupportSyncPath} from '../backend/src/sync.js';
+import {collectionPath} from '../backend/src/carrier-sync-auth.js';
+import {collectionResponse} from '../backend/src/carrier-collection.js';
 import {sendPreviewMail} from './preview-mail.mjs';
 import {localMedia} from './local-media.mjs';
 
@@ -28,12 +30,14 @@ const server=createServer(async(incoming,outgoing)=>{
     }
     const options={method:incoming.method,headers:incoming.headers};
     if(!['GET','HEAD'].includes(options.method))Object.assign(options,{body:Readable.toWeb(incoming),duplex:'half'});
-    db=await connectMysql(DATABASE_URL);
     let response;
-    if(scheduled) {
-      const report=await syncSupports(db,env);
-      response=json(report,report.status==='failed'?502:200);
+    if(url.pathname===collectionPath) {
+      response=await collectionResponse(new Request(url,options),env.APP_ORIGIN,()=>connectMysql(DATABASE_URL));
+    } else if(scheduled) {
+      // During a rolling deployment the previous Worker can still send its retired cron.
+      response=new Response(null,{status:204});
     } else {
+      db=await connectMysql(DATABASE_URL);
       response=await handleApi(new Request(url,options),env,db);
     }
     const headers=Object.fromEntries(response.headers);

@@ -1,0 +1,9 @@
+node_modules
+**/dist
+.local
+.worker-build
+.wrangler
+.pages-preview
+test-results
+playwright-report
+pnpm-lock.yaml
