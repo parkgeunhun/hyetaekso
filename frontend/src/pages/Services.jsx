@@ -58,11 +58,10 @@ function ServiceDirectory({services, illustrated = false}) {
             if (event.isPrimary && event.pointerType !== 'mouse') setPressedService(slug);
           } : undefined}>
           {illustrated && <span className="service-visual" aria-hidden="true">
-            <svg className="service-mark" width="80" height="64" viewBox="0 0 80 64" focusable="false">
-              <use href={'/media/service-marks.svg#' + slug}/>
-            </svg>
+            <img className="service-photo" src={'/media/service-showroom/'+slug+'.webp'} alt=""
+              width="512" height="256" loading="lazy" decoding="async"/>
           </span>}
-          <strong>{label}{illustrated && <Icon name="ArrowRight" size={15}/>}</strong>
+          <strong>{label}</strong>
           <small>{description}</small>
         </Link>
       </li>
