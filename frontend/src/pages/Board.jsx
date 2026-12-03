@@ -6,6 +6,7 @@ import { useResource } from '../hooks/data.js';
 import { api } from '../services/api.js';
 import { Breadcrumb,Section,Status } from '../components/common.jsx';
 import { boardTitles } from './content.js';
+import FaqTitle from '../components/FaqTitle.jsx';
 export default function Board() {
   const {kind,id}=useParams(), title=boardTitles[kind],data=useResource(title?'/content/'+kind+(id?'/'+encodeURIComponent(id):''):null);
   const item=id?data.data:null;
@@ -18,9 +19,10 @@ export default function Board() {
     return ()=>setArticle(null);
   },[kind,item,setArticle]);
   if(!title)return <Section title="게시판을 찾을 수 없습니다."/>;
-  return <><Breadcrumb title={title}/><Section title={item?.title||title}><Status resource={data} skeleton/>
+  const articleTitle=row=>kind==='faq'?<FaqTitle item={row}/>:row.title;
+  return <><Breadcrumb title={title}/><Section title={item?articleTitle(item):title}><Status resource={data} skeleton/>
     {item?<article className="form-panel">{item.image&&<img loading="lazy" src={item.image} alt=""/>}<p className="preserve">{item.body}</p><Link className="btn" to={'/board/'+kind}>목록 보기</Link></article>:
-      !id&&<div className="board-list">{data.data?.map(row=><Link to={'/board/'+kind+'/'+row.id} key={row.id}><strong>{row.title}</strong><span>›</span></Link>)}{data.data&&!data.data.length&&<p className="message">등록된 게시물이 없습니다.</p>}</div>}
+      !id&&<div className="board-list">{data.data?.map(row=><Link to={'/board/'+kind+'/'+row.id} key={row.id}><strong>{articleTitle(row)}</strong><span>›</span></Link>)}{data.data&&!data.data.length&&<p className="message">등록된 게시물이 없습니다.</p>}</div>}
     {!id&&['review','qna'].includes(kind)&&<BoardSubmission key={kind} kind={kind}/>}
   </Section></>;
 }
