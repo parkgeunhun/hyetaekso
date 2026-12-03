@@ -189,6 +189,16 @@
 .feedback-fields .btn {justify-self: start}
 .feedback-board-form .btn {justify-self: end}
 .feedback-kind-filter {width: fit-content; margin: 16px 0 10px; font-size: .875rem}
+.feedback-toolbar, .feedback-item-footer {display: flex; align-items: center; justify-content: space-between; gap: 8px}
+.feedback-toolbar {align-items: end; flex-wrap: wrap; margin-bottom: 10px}
+.feedback-toolbar .feedback-kind-filter {margin-bottom: 0}
+.feedback-count {margin-left: 8px; color: var(--muted); font-size: .875rem}
+.feedback-move {display: inline-flex; align-items: center; justify-content: center; gap: 4px; flex: none; padding: 5px 8px; min-height: 38px; background: transparent; border: 0; border-radius: 8px; color: #af2732; font-size: .85rem; font-weight: 650}
+.feedback-move.restore {color: var(--accent-text)}
+.feedback-move:hover {background: color-mix(in srgb, currentColor 9%, transparent)}
+.feedback-confirm {max-width: min(420px, calc(100vw - 24px))}
+.feedback-confirm .actions {justify-content: flex-end}
+.feedback-groups.feedback-trash {grid-template-columns: minmax(0, 1fr)}
 .feedback-groups {display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; gap: 12px}
 .feedback-group {min-width: 0; margin-bottom: 0}
 .feedback-group h2 {display: inline-block; margin: 0}
