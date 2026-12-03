@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "build": "vite build && node scripts/prerender.mjs",
-    "test": "node --test tests/*.test.js",
+    "test": "node --test --test-concurrency=1 tests/*.test.js",
     "worker:check": "wrangler deploy --dry-run --config backend/wrangler.jsonc --outdir .worker-build",
     "admin:create": "node --env-file-if-exists=.env scripts/create-admin.mjs",
     "db:apply": "node --env-file-if-exists=.env scripts/apply-schema.mjs",
