@@ -1,6 +1,6 @@
 // @ts-check
 
-import { estimate } from '../../shared/quote.js';
+import { estimate, hasPrice } from '../../shared/quote.js';
 import { digest, ApiError, invalid, choice, money, text } from './security.js';
 
 export const joins=['기기변경','신규가입','번호이동'];
@@ -26,11 +26,12 @@ export function calculate(row,mode='support',months=24) {
 const offerSql=`SELECT o.*, cap.product_id,cap.name AS storage,cap.price,pr.name AS product_name,pr.sample,pr.closed,p.name AS plan,p.fee,p.carrier_id,
  p.source_key AS plan_source,p.enabled,c.name AS carrier FROM offers o JOIN capacities cap ON cap.id=o.capacity_id
  JOIN products pr ON pr.id=cap.product_id JOIN plans p ON p.id=o.plan_id JOIN carriers c ON c.id=p.carrier_id`;
+const available='p.enabled=1 AND o.extra<=cap.price';
 export async function offer(db,id) {
   return (await db.all(offerSql+' WHERE o.id=?',[id]))[0];
 }
 export function activeOffers(db) {
-  return db.all(offerSql+' WHERE p.enabled=1 AND o.extra<=cap.price ORDER BY o.id');
+  return db.all(offerSql+' WHERE '+available+' ORDER BY o.id');
 }
 /** @returns {Promise<import('../../shared/quote.js').PhoneProduct>} */
 export async function product(db,id) {
@@ -38,7 +39,7 @@ export async function product(db,id) {
   const [item]=await db.all(`SELECT p.*,m.name AS manufacturer FROM products p
     JOIN manufacturers m ON m.id=p.manufacturer_id WHERE p.id=? AND p.status='published'`,[id]);
   if (!item) throw new ApiError(404,'not_found','휴대폰을 찾을 수 없습니다.');
-  const rows=await db.all(offerSql+' WHERE cap.product_id=? AND p.enabled=1 AND o.extra<=cap.price',[id]);
+  const rows=await db.all(offerSql+' WHERE cap.product_id=? AND '+available,[id]);
   const snapshots=await db.all('SELECT s.* FROM supports s JOIN offers o ON o.id=s.offer_id JOIN capacities c ON c.id=o.capacity_id WHERE c.product_id=?',[id]);
   return {...item,colors:await db.all('SELECT name,image FROM colors WHERE product_id=? ORDER BY name',[id]),offers:rows.map(row=>{
     const result={...row,...pickSupport(row,snapshots.filter(s=>s.offer_id===row.id))};
@@ -54,13 +55,37 @@ export async function quote(db,input) {
   if (input.version && input.version!==row.version) throw new ApiError(409,'quote_changed','가격 조건이 바뀌었습니다. 상품 화면을 다시 열어 확인해 주세요.');
   return {product:item.name,productId:item.id,row,...calculate(row,input.mode,input.months)};
 }
+// Compare the same 36-month quotes as the detail screen, without one request per model.
+async function monthlyMinimums(db) {
+  const rows=await db.all(offerSql+" WHERE pr.status='published' AND "+available);
+  const now=Date.now();
+  const snapshots=await db.all(`SELECT s.* FROM supports s JOIN offers o ON o.id=s.offer_id
+    JOIN capacities cap ON cap.id=o.capacity_id JOIN products pr ON pr.id=cap.product_id
+    WHERE pr.status='published' AND s.expires_at>?`,[now]);
+  const byOffer=new Map();
+  for(const snapshot of snapshots) {
+    if(!byOffer.has(snapshot.offer_id))byOffer.set(snapshot.offer_id,[]);
+    byOffer.get(snapshot.offer_id).push(snapshot);
+  }
+  const minimums=new Map();
+  for(const row of rows) {
+    if(![row.price,row.fee,row.extra].every(hasPrice))continue;
+    const prices={...row,...pickSupport(row,byOffer.get(row.id)??[],now)};
+    const contract=estimate(prices,'contract',36);
+    const support=estimate(prices,'support',36);
+    const monthly=Math.min(contract.monthly,support.pending?Infinity:support.monthly);
+    if(monthly<(minimums.get(row.product_id)??Infinity))minimums.set(row.product_id,monthly);
+  }
+  return minimums;
+}
 /** @returns {Promise<import('../../shared/quote.js').CatalogItem[]>} */
 export async function listProducts(db) {
   const products=await db.all(`SELECT p.id,p.name,p.image,p.sample,p.closed,p.manufacturer_id,m.name AS manufacturer
     FROM products p JOIN manufacturers m ON m.id=p.manufacturer_id WHERE p.status='published' ORDER BY p.sort_order,p.name LIMIT 1000`);
   if(!products.length)return [];
   // Fetch the public options in batches instead of loading every phone detail.
-  const byId=new Map(products.map(item=>[item.id,{...item,price:null,capacities:[],colors:[]}]));
+  const minimums=await monthlyMinimums(db);
+  const byId=new Map(products.map(item=>[item.id,{...item,price:null,monthly_from:minimums.get(item.id)??null,capacities:[],colors:[]}]));
   const options=await db.all(`SELECT c.product_id,c.name,c.price FROM capacities c
     JOIN products p ON p.id=c.product_id WHERE p.status='published' ORDER BY c.price,c.name`);
   for(const {product_id,name,price} of options) {

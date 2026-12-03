@@ -177,6 +177,25 @@ function CatalogCard({ item, favorite, onFavorite, compared, limit, onCompare })
               )}
             </strong>
           </div>
+          <div className="model-monthly">
+            <div className="model-price">
+              <span>월 최저</span>
+              <strong>
+                {hasPrice(item.monthly_from) ? (
+                  <>
+                    {won(item.monthly_from)}
+                    <small>부터</small>
+                  </>
+                ) : (
+                  '상담 문의'
+                )}
+              </strong>
+            </div>
+            <small className="model-monthly-note">
+              <span>36개월 할부 · 이자 제외</span>
+              <span>통신사별 상이</span>
+            </small>
+          </div>
           <span className="model-action">
             조건 선택하기
             <ChevronRight size={16} aria-hidden="true" />

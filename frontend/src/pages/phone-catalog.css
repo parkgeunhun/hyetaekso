@@ -343,8 +343,8 @@
   gap: 4px;
   flex-wrap: wrap;
   margin-top: auto;
-  padding-block: 13px;
-  border-block: 1px solid var(--model-border);
+  padding-block: 11px 4px;
+  border-top: 1px solid var(--model-border);
 }
 .model-price > span {
   font-size: 14px;
@@ -360,6 +360,40 @@
   font-size: 13px;
   font-weight: 550;
   margin-left: 3px;
+}
+.model-copy > .model-price strong {
+  font-size: 16px;
+  font-weight: 600;
+}
+.model-monthly {
+  padding-bottom: 11px;
+  border-bottom: 1px solid var(--model-border);
+}
+.model-monthly .model-price {
+  padding: 0;
+  border: 0;
+}
+.model-monthly .model-price > span {
+  color: var(--ink);
+  font-weight: 700;
+}
+.model-monthly strong {
+  color: var(--accent-text);
+}
+.model-monthly-note {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 0 6px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+  margin-top: 3px;
+  word-break: keep-all;
+}
+.model-monthly-note span + span::before {
+  content: '·';
+  margin-right: 6px;
 }
 .model-action {
   align-self: flex-end;
@@ -632,7 +666,17 @@
     flex-direction: column;
     align-items: start;
     gap: 1px;
-    padding-block: 9px;
+    padding-block: 8px 5px;
+  }
+  .model-copy > .model-price strong {
+    font-size: 14px;
+  }
+  .model-monthly-note {
+    flex-direction: column;
+    font-size: 11px;
+  }
+  .model-monthly-note span + span::before {
+    content: none;
   }
   .model-price strong {
     font-size: 17px;
