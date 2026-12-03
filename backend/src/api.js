@@ -75,7 +75,7 @@ async function media(request,store,params) {
   return json({url:'/api/media/'+key},201);
 }
 export async function handleApi(request,env,db,dependencies={}) {
-  const {origin,pathname,searchParams}=new URL(request.url),method=request.method;
+  const {origin,pathname,searchParams,protocol}=new URL(request.url),method=request.method;
   const [,prefix,area,action,id,extra]=pathname.split('/');
   try {
     if(prefix!=='api'||extra)throw notFound();
@@ -135,7 +135,8 @@ export async function handleApi(request,env,db,dependencies={}) {
       if(action)throw notFound();
       const guest=guestSession(request)??token();
       const result=await submitLead(db,request,input,digest(guest));
-      return json(result,201,{'Set-Cookie':'hyetaekso_guest='+guest+'; Path=/api; HttpOnly; SameSite=Strict; Max-Age='+guestLifetime+(env.LOCAL_DEV?'':'; Secure')});
+      const secure=protocol==='https:'||!env.LOCAL_DEV;
+      return json(result,201,{'Set-Cookie':'hyetaekso_guest='+guest+'; Path=/api; HttpOnly; SameSite=Strict; Max-Age='+guestLifetime+(secure?'; Secure':'')});
     }
     if(area!=='admin') throw notFound();
     if(action==='login'&&method==='POST') {

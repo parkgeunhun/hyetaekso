@@ -26,7 +26,12 @@ function localApi(env) {
             const response=await handleApi(request,{...env,APP_ORIGIN:env.APP_ORIGIN||origin,LOCAL_DEV:true,MEDIA,SEND_MAIL:(config,message)=>sendPreviewMail(config,message,env)},db);
             outgoing.writeHead(response.status,Object.fromEntries(response.headers));
             if(response.body)Readable.fromWeb(response.body).pipe(outgoing);else outgoing.end();
-          } catch {outgoing.writeHead(500);outgoing.end();}
+          } catch(error) {
+            const frame=error.stack?.split('\n').find(line=>line.trimStart().startsWith('at '));
+            console.error('Local API request failed',incoming.method,error.name,error.code??error.cause?.code??'',frame?.trim()??'');
+            if(outgoing.headersSent)outgoing.destroy();
+            else outgoing.writeHead(500).end();
+          }
         };
         queue=queue.then(work,work);
       });

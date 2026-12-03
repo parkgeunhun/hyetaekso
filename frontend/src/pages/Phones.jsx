@@ -51,7 +51,7 @@ export function Catalog() {
     ['category','카테고리',resource.data?.categories.find(row=>row.id===filter.category)?.name||filter.category],
     ['sort','정렬',filter.sort!=='display'&&(sortLabels[filter.sort]||filter.sort)]
   ].filter(([, ,value])=>value);
-  return <><Breadcrumb title="휴대폰"/><Section title="휴대폰 전체 모델" description="기종부터 통신사별 요금과 지원금까지 확인하세요.">
+  return <><Breadcrumb title="휴대폰"/><Section title="휴대폰 전체 모델" reveal={false} description="기종부터 통신사별 요금과 지원금까지 확인하세요.">
     <div className="filters"><label>모델 검색<input type="search" value={filter.name} onChange={e=>update('name',e.target.value)} placeholder="모델명 입력"/></label>
       <label>제조사<select value={filter.manufacturer} onChange={e=>update('manufacturer',e.target.value)}><option value="">전체</option>{manufacturers.map(([id,name])=><option key={id} value={id}>{name}</option>)}</select></label>
       <label>카테고리<select value={filter.category} onChange={e=>update('category',e.target.value)}><option value="">전체</option>{resource.data?.categories.map(row=><option value={row.id} key={row.id}>{row.name}</option>)}</select></label>

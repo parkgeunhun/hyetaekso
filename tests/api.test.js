@@ -341,12 +341,13 @@ test('legacy preview configuration does not hide published products from visitor
     assert.equal(info.intake,0);
     const guestPost=(path,body)=>handleApi(new Request(previewOrigin+path,{
       method:'POST',headers:{origin:previewOrigin,'content-type':'application/json'},body:JSON.stringify(body)
-    }),{APP_ORIGIN:previewOrigin,PRIVATE_PREVIEW:true},db);
+    }),{APP_ORIGIN:previewOrigin,PRIVATE_PREVIEW:true,LOCAL_DEV:true},db);
     const inquiry={service:'휴대폰',name:'일반 문의',phone:'01000000000',requestKey:crypto.randomUUID(),consent:true};
     assert.equal((await guestPost('/api/consultations',inquiry)).status,503);
     await saveSettings(db,{intake:1});
     const submitted=await guestPost('/api/consultations',inquiry);
     assert.equal(submitted.status,201);
+    assert.match(submitted.headers.get('set-cookie'),/; Secure(?:;|$)/);
     const {receipt}=await submitted.json();
     const lookup=await guestPost('/api/consultations/lookup',{receipt,phone:inquiry.phone});
     assert.equal(lookup.status,200);
