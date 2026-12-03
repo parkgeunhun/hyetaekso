@@ -109,8 +109,16 @@ export async function listProducts(db) {
     item.price??=price;
     item.capacities.push({name,price});
   }
-  const colors=await db.all(`SELECT c.product_id,c.name FROM colors c
+  const colors=await db.all(`SELECT c.product_id,c.name,c.image FROM colors c
     JOIN products p ON p.id=c.product_id WHERE p.status='published' AND p.sample=0 ORDER BY c.name`);
-  for(const {product_id,name} of colors)byId.get(product_id)?.colors.push(name);
+  for(const {product_id,name,image} of colors){
+    const item=byId.get(product_id);
+    if(!item)continue;
+    item.colors.push(name);
+    if(image&&image!==item.image){
+      item.color_images??=[];
+      if(!item.color_images.includes(image))item.color_images.push(image);
+    }
+  }
   return [...byId.values()];
 }

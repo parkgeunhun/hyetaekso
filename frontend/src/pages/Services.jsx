@@ -33,6 +33,7 @@ import { hasDocumentTitle, RichText, FormattedText } from '../components/RichTex
 import { ConsultationLink } from '../components/ConsultationLink.jsx';
 import { serviceByPage, serviceInquiry } from '../../../shared/consultation.js';
 import { bannerLineBreaks } from '../../../shared/banner-text.js';
+import PhoneShowcase, { PhoneImage, visibleHighlights } from '../components/PhoneShowcase.jsx';
 
 function HeroActions() {
   return (
@@ -225,26 +226,6 @@ function ServiceDirectory({ services, illustrated = false }) {
   );
 }
 
-function HomePhoneImage({ phone }) {
-  const [failed, setFailed] = useState('');
-  const image = phone.image?.trim();
-  const example = !image || failed === image;
-  const placeholder = /폴드|fold/i.test(phone.name)
-    ? '/media/catalog-fold.svg'
-    : '/media/catalog-phone.svg';
-  return (
-    <span className="home-phone-image">
-      <img
-        src={example ? placeholder : image}
-        alt=""
-        loading="lazy"
-        onError={example ? undefined : () => setFailed(image)}
-      />
-      {example && <span>예시 이미지</span>}
-    </span>
-  );
-}
-
 function PhoneRail({ phones, motion }) {
   const rail = useRef(null),
     id = useId();
@@ -281,7 +262,7 @@ function PhoneRail({ phones, motion }) {
         {phones.map((phone) => (
           <Link className="rail-item" to={'/phones/' + phone.id} key={phone.id}>
             <small>{phone.closed ? '상담 마감' : phone.manufacturer}</small>
-            <HomePhoneImage phone={phone} />
+            <PhoneImage phone={phone} />
             <strong>{phone.name}</strong>
           </Link>
         ))}
@@ -317,11 +298,9 @@ function PhoneRail({ phones, motion }) {
 export function Home() {
   const { appearance, navigation, settings } = useSite();
   const data = useResource('/products'),
-    featured = useResource('/highlights');
+    featured = usePublicContent('/highlights');
   const phones = (data.data?.items ?? []).filter(isPublicPhone);
-  const highlights = (featured.data ?? []).filter(
-    (item) => isPublicPhone(item) && phones.some((phone) => phone.id === item.id)
-  );
+  const highlights = visibleHighlights(featured.data ?? [], phones);
   const manufacturers = new Map(
     phones
       .filter(
@@ -360,15 +339,7 @@ export function Home() {
       </section>
       {highlights.length > 0 && (
         <Section title="추천 휴대폰">
-          <div className="card-grid columns-2">
-            {highlights.map((phone) => (
-              <Link className="service-card card-body" key={phone.slot} to={'/phones/' + phone.id}>
-                <small>{phone.slot === 'limited' ? '한정 혜택' : '추천 휴대폰'}</small>
-                <HomePhoneImage phone={phone} />
-                <h3>{phone.name}</h3>
-              </Link>
-            ))}
-          </div>
+          <PhoneShowcase phones={highlights} />
         </Section>
       )}
       <section className="wrap consultation-steps" aria-labelledby="consult-heading">
