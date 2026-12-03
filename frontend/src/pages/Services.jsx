@@ -224,6 +224,26 @@ function ServiceDirectory({ services, illustrated = false }) {
   );
 }
 
+function HomePhoneImage({ phone }) {
+  const [failed, setFailed] = useState('');
+  const image = phone.image?.trim();
+  const example = !image || failed === image;
+  const placeholder = /폴드|fold/i.test(phone.name)
+    ? '/media/catalog-fold.svg'
+    : '/media/catalog-phone.svg';
+  return (
+    <span className="home-phone-image">
+      <img
+        src={example ? placeholder : image}
+        alt=""
+        loading="lazy"
+        onError={example ? undefined : () => setFailed(image)}
+      />
+      {example && <span>예시 이미지</span>}
+    </span>
+  );
+}
+
 function PhoneRail({ phones, motion }) {
   const rail = useRef(null),
     id = useId();
@@ -260,7 +280,7 @@ function PhoneRail({ phones, motion }) {
         {phones.map((phone) => (
           <Link className="rail-item" to={'/phones/' + phone.id} key={phone.id}>
             <small>{phone.closed ? '상담 마감' : phone.manufacturer}</small>
-            {phone.image && <img src={phone.image} alt="" loading="lazy" />}
+            <HomePhoneImage phone={phone} />
             <strong>{phone.name}</strong>
           </Link>
         ))}
@@ -343,7 +363,7 @@ export function Home() {
             {highlights.map((phone) => (
               <Link className="service-card card-body" key={phone.slot} to={'/phones/' + phone.id}>
                 <small>{phone.slot === 'limited' ? '한정 혜택' : '추천 휴대폰'}</small>
-                {phone.image && <img src={phone.image} alt="" loading="lazy" />}
+                <HomePhoneImage phone={phone} />
                 <h3>{phone.name}</h3>
               </Link>
             ))}

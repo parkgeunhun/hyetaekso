@@ -55,13 +55,18 @@ test('home prioritizes phones and links to the manufacturer filter for available
   const items = [
     {id:'ready', name:'판매 모델', manufacturer_id:'maker-a', manufacturer:'판매 제조사'},
     {id:'demo', name:'전시 모델', manufacturer_id:'maker-b', manufacturer:'예시 제조사', sample:1},
-    {id:'closed', name:'마감 모델', manufacturer_id:'maker-c', manufacturer:'마감 제조사', closed:1}
+    {id:'closed', name:'마감 폴드 모델', image:'/media/unavailable-test-image.png', manufacturer_id:'maker-c', manufacturer:'마감 제조사', closed:1}
   ];
   await page.route('**/api/products', route => route.fulfill({json:{items, links:[], categories:[]}}));
   await page.goto('/');
   const main = page.getByRole('main');
   const catalog = main.getByRole('region', {name: '휴대폰', exact: true});
   await expect(catalog.getByRole('link', {name: '휴대폰 전체보기'})).toHaveAttribute('href', '/phones');
+  const rail = catalog.locator('.product-rail');
+  await expect(rail.locator('img')).toHaveCount(2);
+  await expect(rail.locator('img').first()).toHaveAttribute('src','/media/catalog-phone.svg');
+  await expect(rail.locator('img').last()).toHaveAttribute('src','/media/catalog-fold.svg');
+  await expect(rail.getByText('예시 이미지')).toHaveCount(2);
   const directory = main.getByRole('heading', {name: '서비스 안내', exact: true});
   expect(await catalog.evaluate(el => Boolean(el.compareDocumentPosition(document.querySelector('.service-directory')) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
   await expect(directory).toHaveCount(1);
