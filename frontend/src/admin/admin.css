@@ -195,6 +195,113 @@
 .offer-fields label{min-width:0;font-size:.87rem}
 .offer-fields :is(input,select){min-height:40px;padding:7px 8px}
 .offer-pages{justify-content:center;margin-top:14px}
+.offer-editor{min-width:0;container-type:inline-size}
+.consultation-layout:has(.offer-matrix) .consultation-switch{position:relative;right:auto;bottom:auto;margin:0 var(--consultation-gap) var(--consultation-bottom) auto}
+.offer-editor .offer-save-bar{top:0;z-index:5;border-top:0;padding:8px 0 14px;margin-bottom:16px}
+.offer-editor .offer-save-bar .actions{gap:8px;font-size:14px}
+.offer-save-bar .offer-pending{border-radius:7px;background:#fff2ce;padding:5px 8px}
+.offer-modes,.matrix-carriers{display:flex;gap:4px}
+.offer-modes{padding:4px;background:#f1f3f6;border-radius:10px}
+.offer-modes button,.matrix-carriers button,.matrix-label button,.matrix-add{border:0;background:none;color:var(--muted);font-weight:650;font-size:14px}
+.offer-modes button{padding:8px 14px;border-radius:7px}
+.offer-modes button[aria-pressed=true]{color:var(--ink);background:white;box-shadow:0 1px 4px #14243d22}
+.offer-count{font-size:14px;color:var(--muted)}
+.offer-matrix{padding:0;margin:0;border:0;min-inline-size:0;display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.offer-matrix label,.offer-matrix .btn,.offer-matrix select,.offer-matrix input{font-size:14px}
+.offer-matrix .btn{min-height:38px;padding:7px 12px}
+.matrix-device{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.45fr) minmax(155px,.7fr);align-items:end;gap:14px}
+.matrix-device label,.matrix-tool label{min-width:0}
+.matrix-search{display:flex;align-items:center;position:relative}
+.matrix-search svg{position:absolute;left:12px;color:var(--muted);pointer-events:none}
+.matrix-search input[type=search]{padding-left:36px}
+.matrix-price{display:grid;gap:5px;padding-left:14px;border-left:1px solid var(--line)}
+.matrix-price span,.matrix-mapping>span,.matrix-guide span,.matrix-bulk-head small,.matrix-tool p{color:var(--muted);font-size:13px;font-weight:500}
+.matrix-price strong{display:flex;align-items:center;min-height:42px;font-size:21px;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.matrix-carriers{border-bottom:1px solid var(--line);flex-wrap:wrap}
+.matrix-carriers button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:7px 18px;border-bottom:3px solid transparent}
+.matrix-carriers button[aria-pressed=true]{border-color:var(--accent);color:var(--ink);font-weight:800}
+.matrix-carriers span{border-radius:20px;background:#eef1f5;line-height:1.5;padding:1px 8px;font-size:12px}
+.matrix-carriers .has-edits{background:#fff0c4;color:#844800}
+.matrix-mapping,.matrix-tool,.matrix-operations,.matrix-bulk-head,.matrix-guide{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.matrix-mapping strong{font-size:14px;overflow-wrap:anywhere}
+.matrix-mapping .btn{margin-left:auto}
+.matrix-bulk,.matrix-tool{background:#f6f8fa;border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.matrix-bulk-head{justify-content:space-between;margin-bottom:10px;font-size:15px}
+.matrix-operations :is(input[type=text],select){flex:1 1 132px;min-height:38px;padding:7px 10px;background:#fff}
+.matrix-operations input[type=text]{text-align:right}
+.matrix-operations .btn:first-of-type{background:#192637;color:white;border-color:#192637}
+.matrix-operations .btn:last-child,.matrix-operations .btn:nth-last-child(2){color:#885000}
+.matrix-tool{align-items:end}
+.matrix-tool p{flex-basis:100%;margin:0}
+.matrix-tool label{flex:1 1 190px}
+.matrix-bulk .matrix-tool{padding:12px 0 0;margin-top:12px;border-width:1px 0 0;border-radius:0}
+.matrix-guide{gap:6px 14px;font-size:15px}
+.matrix-swipe{display:none}
+.matrix-guide label{margin-left:auto;display:flex;align-items:center;font-weight:650;cursor:pointer}
+.offer-matrix input[type=checkbox]{width:17px;height:17px;flex:none;margin:0;accent-color:#b86c00}
+.offer-table-wrap{overflow:auto;max-height:clamp(295px,60dvh,800px);border:1px solid #d8dfe7;border-radius:10px;scroll-padding:52px 8px 10px calc(max(200px,32%) + 8px)}
+.offer-table{width:100%;min-width:650px;border-spacing:0;table-layout:fixed;font-size:14px;color:var(--ink)}
+.offer-table :is(th,td){background:white;text-align:center;padding:7px 12px;border-bottom:1px solid var(--line)}
+.offer-table th:first-child{position:sticky;left:0;z-index:1;width:32%;text-align:left;border-right:1px solid var(--line)}
+.offer-table thead th{position:sticky;top:0;z-index:2;background:#f0f3f7;height:46px}
+.offer-table thead th:first-child{z-index:3}
+.offer-table tbody tr:last-child>*{border-bottom:0}
+.offer-table tbody tr:is(:hover,:focus-within)>*{background:#f8fafc}
+.offer-table tbody tr.matrix-selected>*{background:#fffaf0}
+.offer-table .matrix-label{display:flex;align-items:center;gap:10px;min-width:0;cursor:pointer}
+.matrix-label button{display:flex;align-items:center;padding:4px 0;color:var(--ink);font-weight:700;gap:4px}
+.matrix-label span{min-width:0;overflow-wrap:anywhere}
+.matrix-label small{display:block;color:var(--muted);font-weight:500;font-size:13px}
+.offer-table input[type=number]{appearance:textfield;min-height:38px;padding:7px 10px;text-align:right;font-variant-numeric:tabular-nums;font-weight:600;background:#fff;border-color:#c9d0d9}
+.offer-table input::-webkit-inner-spin-button,.offer-table input::-webkit-outer-spin-button{appearance:none;margin:0}
+.offer-table input.matrix-edited{background:#fff3c4;border-color:#e5a000;box-shadow:inset 0 0 0 1px #e5a000}
+.offer-table input:invalid{background:#fff1f1;border-color:#c33e39}
+.offer-table input:focus-visible{outline-offset:1px;outline-width:2px}
+.matrix-add{width:100%;border:1px dashed #d6dce4;background:#f7f8fa;border-radius:7px;min-height:38px;color:#546173}
+.matrix-add:hover{color:#784400;border-color:#d18a00;background:#fff7e0}
+@container (max-width:760px){
+  .matrix-device{grid-template-columns:minmax(0,1fr) minmax(0,1.35fr)}
+  .matrix-price{grid-column:1/-1;display:flex;align-items:center;gap:10px;padding:0;border:0}
+  .matrix-price strong{min-height:0;font-size:18px}
+  .matrix-operations{display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
+  .matrix-operations :is(input,select){grid-column:span 3}
+  .matrix-operations .btn{grid-column:span 2;padding:6px 3px}
+  .matrix-operations .btn:nth-last-child(-n+2){grid-column:span 3}
+  .matrix-guide span{order:1;flex-basis:100%}
+  .matrix-guide label{margin-left:0}
+  .offer-table{min-width:602px}
+  .offer-table th:first-child{width:182px}
+  .offer-table :is(th,td){padding:7px}
+  .offer-table-wrap{scroll-padding-left:190px}
+}
+@container (max-width:510px){
+  .matrix-guide .matrix-keys{display:none}
+  .matrix-guide .matrix-swipe{display:block;font-size:12px;word-break:keep-all}
+  .offer-editor .offer-save-bar{gap:8px;padding:6px 0 9px}
+  .offer-save-bar .actions,.offer-modes{width:100%;justify-content:space-between}
+  .offer-editor .offer-save-bar .actions{gap:5px;font-size:13px}
+  .offer-save-bar .btn,.offer-save-bar .offer-pending{padding:6px 7px;font-size:13px}
+  .offer-modes button,.matrix-carriers button{flex:1;padding-inline:2px}
+  .matrix-carriers button{flex-wrap:wrap;gap:3px;font-size:13px}
+  .matrix-carriers span{padding:1px 5px}
+  .matrix-device{grid-template-columns:minmax(0,1fr);gap:8px}
+  .matrix-bulk,.matrix-tool{padding:10px}
+  .matrix-mapping{gap:5px 10px}
+  .matrix-mapping strong{order:1;flex-basis:100%}
+  .matrix-operations{gap:6px}
+  .matrix-operations :is(.btn,select){font-size:13px}
+  .offer-table{min-width:518px}
+  .offer-table th:first-child{width:140px}
+  .offer-table-wrap{scroll-padding-left:146px}
+  .offer-table .matrix-label{gap:6px;font-size:13px}
+  .matrix-label button{font-size:12px;word-break:keep-all}
+  .offer-table input[type=number]{padding-inline:5px}
+}
+@container (max-width:280px){
+  .offer-table{min-width:454px}
+  .offer-table th:first-child{width:114px}
+  .offer-table-wrap{scroll-padding-left:118px}
+}
 .dashboard-today { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .dashboard-today h2 { display: flex; gap: 6px; align-items: center; }
 .dashboard-today h2 svg { flex-shrink: 0; color: #9a5c00; }

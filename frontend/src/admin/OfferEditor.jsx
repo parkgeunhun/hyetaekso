@@ -1,4 +1,4 @@
-import { useMemo,useState } from 'react';
+import { useEffect,useMemo,useState } from 'react';
 import { api } from '../services/api.js';
 import { useResource } from '../hooks/data.js';
 import { Modal,Status } from '../components/common.jsx';
@@ -6,11 +6,12 @@ import { offerEditLimit,offerTitle } from '../../../shared/offer-editor.js';
 import { blankFields,EditorFields } from './Editors.jsx';
 import { entities,recordTitle,won } from './fields.js';
 import CopyCode from './CopyCode.jsx';
+import OfferMatrix from './OfferMatrix.jsx';
+import {amount,saveBatches,updateDrafts} from './offer-matrix.js';
 
 const fields=entities.offers.fields;
 const joins=fields.find(([key])=>key==='join_type')[2];
 const pageSize=20;
-const editable=row=>Object.fromEntries(fields.map(([key])=>[key,row[key]]));
 const compareLabels=(left,right)=>left.label.localeCompare(right.label,'ko');
 
 function OfferRow({row,draft,disabled,update,onDelete,capacities,plans}) {
@@ -50,6 +51,8 @@ function OfferRow({row,draft,disabled,update,onDelete,capacities,plans}) {
 export default function OfferEditor({refs,onChanged}) {
   const resource=useResource('/admin/offers',{keepData:true});
   const [drafts,setDrafts]=useState(()=>new Map());
+  const [matrix,setMatrix]=useState(true);
+  const [scope,setScope]=useState({capacity:'',carrier:'',search:''});
   const [query,setQuery]=useState(''),[carrier,setCarrier]=useState(''),[page,setPage]=useState(0);
   const [create,setCreate]=useState(null),[remove,setRemove]=useState(null),[modalError,setModalError]=useState('');
   const [busy,setBusy]=useState(false),[result,setResult]=useState(null);
@@ -59,35 +62,54 @@ export default function OfferEditor({refs,onChanged}) {
   }),[refs]);
   const rows=resource.data??[];
   const terms=query.trim().toLowerCase().split(/\s+/);
-  const visible=rows.filter(row=>(!carrier||row.carrier_id===carrier)&&
+  const visible=matrix?[]:rows.filter(row=>(!carrier||row.carrier_id===carrier)&&
     terms.every(term=>(offerTitle(row)+' '+row.source_key+' '+row.id).toLowerCase().includes(term)));
   const pageCount=Math.max(1,Math.ceil(visible.length/pageSize));
   const currentPage=Math.min(page,pageCount-1);
   const pending=drafts.size;
 
-  function update(row,key,value) {
-    setResult(null);
-    setDrafts(prior=>{
-      const previous=prior.get(row.id);
-      const before=previous?.before??editable(row);
-      const after={...(previous?.after??before),[key]:value};
-      const next=new Map(prior);
-      if(fields.every(([field])=>String(before[field])===String(after[field])))next.delete(row.id);
-      else next.set(row.id,{id:row.id,before,after});
-      return next;
-    });
+  const locked=busy||resource.loading;
+  useEffect(()=>{
+    if(!pending)return;
+    const warn=event=>{event.preventDefault();event.returnValue='';};
+    window.addEventListener('beforeunload',warn);
+    return ()=>window.removeEventListener('beforeunload',warn);
+  },[pending]);
+
+  function stage(edits,message) {
+    setResult(message?{message}:null);
+    setDrafts(prior=>updateDrafts(prior,edits));
+  }
+  function openCreate(values={}) {
+    setModalError('');setCreate({...blankFields(fields),...values});
   }
 
-  async function save(event) {
-    event.preventDefault();
-    if(!pending||busy)return;
+  async function save() {
+    if(!pending||locked)return;
+    const changes=[...drafts.values()];
+    const prices=new Map(options.capacities.map(cap=>[cap.id,cap.price]));
+    const labels=new Map(rows.map(row=>[row.id,offerTitle(row)]));
+    for(const {id,after} of changes){
+      try{amount(after.extra,prices.get(after.capacity_id));}
+      catch(error){setResult({error:true,message:labels.get(id)+' · '+error.message});return;}
+    }
     setBusy(true);setResult(null);
+    let saved=0;
     try {
-      const {saved}=await api('/admin/offers',{method:'PATCH',body:{changes:[...drafts.values()]}});
-      setDrafts(new Map());setResult({message:saved+'개 가격 조건을 저장했습니다.'});
-      resource.retry();onChanged();
-    } catch(error) {setResult({error:true,message:error.message});}
-    finally {setBusy(false);}
+      await saveBatches(changes,batch=>api('/admin/offers',{method:'PATCH',body:{changes:batch}}),batch=>{
+        saved+=batch.length;
+        setResult({message:pending+'개 중 '+saved+'개 저장 완료'});
+      });
+      setResult({message:saved+'개 가격 조건을 저장했습니다.'});
+    } catch(error) {
+      setResult({error:true,message:(saved?saved+'개 저장 완료 · 나머지 '+(pending-saved)+'개 미저장. ':'')+error.message});
+    } finally {
+      if(saved){
+        setDrafts(new Map(changes.slice(saved).map(change=>[change.id,change])));
+        resource.retry();onChanged();
+      }
+      setBusy(false);
+    }
   }
 
   async function saveNew(event) {
@@ -112,30 +134,37 @@ export default function OfferEditor({refs,onChanged}) {
   }
 
   return <>
-    <div className="admin-head"><div><h1>가격 조건</h1><p>목록에서 조건을 수정한 뒤 변경한 항목을 한 번에 저장하세요.</p></div>
-      <button className="btn" type="button" disabled={busy} onClick={()=>{setModalError('');setCreate(blankFields(fields));}}>+ 새 가격 조건</button>
+    <div className="admin-head"><div><h1>가격 조건</h1><p>기기·용량과 통신사를 선택해 요금제별 추가 지원금을 편집하세요.</p></div>
+      <button className="btn" type="button" disabled={locked} onClick={()=>openCreate()}>+ 새 가격 조건</button>
     </div>
-    <form className="admin-panel offer-editor" noValidate onSubmit={save}>
+    <div className="admin-panel offer-editor">
+      <div className="offer-save-bar">
+        <div className="offer-modes" role="group" aria-label="가격 조건 보기 방식">
+          <button type="button" aria-pressed={matrix} onClick={()=>setMatrix(true)}>표 보기 (추천)</button>
+          <button type="button" aria-pressed={!matrix} onClick={()=>setMatrix(false)}>기존 목록 보기</button>
+        </div>
+        <div className="actions">
+          <span role="status" className={pending?'offer-pending':''}>미저장 {pending}개</span>
+          <button className="btn" type="button" disabled={!pending||busy} onClick={()=>{setDrafts(new Map());setResult(null);resource.retry();}}>변경 취소</button>
+          <button className="btn primary" type="button" onClick={save} disabled={!pending||locked}>{busy?'처리 중…':'변경사항 저장'}</button>
+        </div>
+      </div>
+      {pending>offerEditLimit&&<p className="message">전체 기기와 통신사의 변경 {pending}개를 최대 {offerEditLimit}개씩 나누어 저장합니다.</p>}
+      {result&&<p role={result.error?'alert':'status'} className={'message '+(result.error?'error':'')}>{result.message}</p>}
+      <Status resource={resource}/>
+      {matrix?resource.data&&refs.plans&&<OfferMatrix rows={rows} drafts={drafts} options={options} refs={refs}
+        scope={scope} setScope={setScope} stage={stage} disabled={locked} create={openCreate}/>:<>
       <div className="filters">
         <label>가격 조건 검색<input type="search" value={query} placeholder="모델명, 통신사, 요금제, 가입 유형" onChange={event=>{setQuery(event.target.value);setPage(0);}}/></label>
         <label>통신사 필터<select value={carrier} onChange={event=>{setCarrier(event.target.value);setPage(0);}}>
           <option value="">전체 통신사</option>{refs.carriers?.map(row=><option key={row.id} value={row.id}>{row.name}</option>)}
         </select></label>
       </div>
-      <div className="offer-save-bar">
-        <span role="status">검색 결과 {visible.length}개 · 미저장 {pending}개</span>
-        <div className="actions">
-          <button className="btn" type="button" disabled={!pending||busy} onClick={()=>{setDrafts(new Map());setResult(null);resource.retry();}}>변경 취소</button>
-          <button className="btn primary" type="submit" disabled={!pending||busy||resource.loading}>{busy?'처리 중…':'변경사항 저장'}</button>
-        </div>
-      </div>
-      {pending===offerEditLimit&&<p className="message">한 번에 최대 {offerEditLimit}개를 저장할 수 있습니다. 현재 변경사항을 먼저 저장하세요.</p>}
-      {result&&<p role={result.error?'alert':'status'} className={'message '+(result.error?'error':'')}>{result.message}</p>}
-      <Status resource={resource}/>
+      <p className="offer-count">검색 결과 {visible.length}개</p>
       {resource.data&&!visible.length&&<p className="message">조건에 맞는 항목이 없습니다.</p>}
       <div className="offer-list">
         {visible.slice(currentPage*pageSize,(currentPage+1)*pageSize).map(row=><OfferRow key={row.id} row={row} draft={drafts.get(row.id)?.after}
-          disabled={busy||(!drafts.has(row.id)&&pending===offerEditLimit)} update={(key,value)=>update(row,key,value)}
+          disabled={locked} update={(key,value)=>stage([{row,patch:{[key]:value}}])}
           onDelete={()=>{setModalError('');setRemove(row);}} {...options}/>)}
       </div>
       {pageCount>1&&<nav className="actions offer-pages" aria-label="가격 조건 페이지">
@@ -143,9 +172,11 @@ export default function OfferEditor({refs,onChanged}) {
         <span>{currentPage+1} / {pageCount}</span>
         <button className="btn" type="button" disabled={currentPage+1>=pageCount} onClick={()=>setPage(currentPage+1)}>다음</button>
       </nav>}
-    </form>
+      </>}
+    </div>
     {create&&<Modal title="새 가격 조건" onClose={()=>{if(!busy)setCreate(null);}}>
       <form className="form-stack" onSubmit={saveNew}>
+        <p>등록하면 이 조건만 즉시 저장됩니다. 표에서 수정 중인 값은 유지됩니다.</p>
         <EditorFields fields={fields} form={create} setForm={setCreate} refs={{...refs,plans:options.plans}}/>
         {modalError&&<p className="message error" role="alert">{modalError}</p>}
         <button className="btn primary" disabled={busy}>등록</button>
