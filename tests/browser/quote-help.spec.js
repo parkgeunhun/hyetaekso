@@ -5,7 +5,8 @@ async function openCalculator(page) {
   const offers=[
     {...offer,id:'known',plan_id:'known',plan:'기본 요금제',support:240000,support_known:true},
     {...offer,id:'pending',plan_id:'pending',plan:'확인 중 요금제',support:0,support_known:false},
-    {...offer,id:'zero',plan_id:'zero',plan:'지원금 없는 요금제',extra:0,support:0,support_known:true}
+    {...offer,id:'zero',plan_id:'zero',plan:'지원금 없는 요금제',extra:0,support:0,support_known:true},
+    {...offer,id:'light',plan_id:'light',plan:'라이트',price:2278100,fee:45000,extra:0,support:0,support_known:true}
   ];
   await page.route('**/api/products/help-example',route=>route.fulfill({json:{
     id:'help-example',name:'도움말 확인 모델',sample:1,closed:0,colors:[],offers
@@ -60,6 +61,14 @@ test('quote help explains the selected discount, unknown support and live monthl
   const total=panel.locator('.quote-total strong'),tip=page.getByRole('tooltip');
   const help=label=>panel.getByRole('button',{name:label+' 도움말',exact:true});
   const extraHelp=help('추가 지원금'),extraAmount=panel.locator('.quote-extra > b');
+  const rows=panel.locator('.quote-box .quote-line');
+  await expect(rows.locator('button')).toHaveCount(8);
+  await expect(rows.locator('b,strong')).toHaveText([
+    '1,200,000원','240,000원','0원','120,000원','840,000원','35,000원','69,000원','104,000원'
+  ]);
+  for(const [index,label] of ['출고가','공통지원금','선택약정 월 할인','추가 지원금','단말기 원금','월 기기 할부금','월 요금제 금액','월 예상 납부액'].entries()) {
+    await expect(rows.nth(index).getByRole('button')).toHaveAccessibleName(label+' 도움말');
+  }
   await expect(extraAmount).toHaveText('120,000원');
   await expect(panel.locator('.price-advantage')).toHaveText('월 7,250원 유리');
   await expect(extraAmount).toHaveCSS('animation-name','quote-extra-shine');
@@ -86,6 +95,14 @@ test('quote help explains the selected discount, unknown support and live monthl
   await help('월 예상 납부액').hover();
   await expect(tip).toContainText('월 통신요금 51,750원과 월 기기 할부금 30,000원');
   await expect(total).toHaveText('81,750원');
+  await select.selectOption('light');
+  await expect(rows.locator('b,strong')).toHaveText([
+    '2,278,100원','0원','11,250원','0원','2,278,100원','63,281원','33,750원','97,031원'
+  ]);
+  await help('월 기기 할부금').hover();
+  await expect(tip).toContainText('36개월');
+  await help('월 요금제 금액').hover();
+  await expect(tip).toContainText('월정액 45,000원에서 선택약정 할인 11,250원');
   await panel.getByRole('button',{name:'공통지원금',exact:true}).click();
   await select.selectOption('pending');
   await expect(panel.locator('.price-advantage')).toHaveCount(0);
@@ -144,6 +161,9 @@ test.describe('touch quote help',()=>{
     await expect(panel.locator('.quote-extra > b')).toHaveCSS('animation-name','none');
     const amount=panel.locator('.quote-total strong');
     await expect(amount).toHaveText('104,000원');
+    await expect(panel.locator('.quote-installment b')).toHaveText('35,000원');
+    await expect(panel.locator('.quote-installment + .quote-line b')).toHaveText('69,000원');
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
     const amountLines=await amount.evaluate(el=>{
       const range=document.createRange();
       range.selectNodeContents(el);
