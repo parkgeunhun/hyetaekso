@@ -3,6 +3,18 @@ import { api } from '../services/api.js';
 
 const pending={loading:true,data:null,error:null};
 
+// Recheck published posts when returning from an editor tab.
+export function usePublicContent(path) {
+  const resource=useResource(path,{keepData:true});
+  const {retry}=resource;
+  useEffect(()=>{
+    const refresh=()=>{if(document.visibilityState==='visible')retry();};
+    document.addEventListener('visibilitychange',refresh);
+    return ()=>document.removeEventListener('visibilitychange',refresh);
+  },[retry]);
+  return resource;
+}
+
 /**
  * @template T
  * @typedef {{loading: boolean, data: T | null, error: Error | null, retry: () => void}} Resource

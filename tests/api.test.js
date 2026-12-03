@@ -150,6 +150,13 @@ async function scenario(db) {
   assert.equal((await request('/content/page?category=service:rental')).data[0].id,article.data.id);
   assert.deepEqual((await request('/content/page?category=service:moving')).data,[]);
   assert.equal((await request('/content/page/'+article.data.id)).data.body,'설치 조건');
+  const guide=await request('/admin/content','POST',{kind:'page',category:'service:support',title:'고객센터 전용 안내',body:'접수 방법',status:'published'});
+  const draft=await request('/admin/content','POST',{kind:'page',category:'일반',title:'미게시 안내',body:'비공개 내용',status:'draft'});
+  assert.equal((await request('/content/page/'+draft.data.id)).status,404);
+  assert.deepEqual((await request('/content/page?scope=general')).data.map(row=>row.id),[general.data.id]);
+  assert.deepEqual((await request('/content/page?category=service:support')).data.map(row=>row.id),[guide.data.id]);
+  const previews=(await request('/content?scope=support')).data;
+  assert.deepEqual(previews.filter(row=>row.kind==='page'),[{kind:'page',id:general.data.id,title:'일반 안내'}]);
   assert.equal((await request('/admin/appearance/unknown','PUT',{image:'/media/showroom.png'})).status,404);
   assert.equal((await request('/admin/appearance/home-hero','PUT',{image:'/media/movie.mp4'})).status,400);
   const appearance=await request('/admin/appearance/home-hero','PUT',{image:'/media/showroom.png',mobile:'/media/services.png',headline:'관리자 편집 배너',primary:'이전 버튼',step0:'이전 단계',feature0:'이전 특징'});

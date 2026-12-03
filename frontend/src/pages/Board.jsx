@@ -3,14 +3,17 @@ import { useEffect,useState } from 'react';
 import { useConsultation } from '../components/ConsultationLink.jsx';
 import { serviceByPage,serviceInquiry } from '../../../shared/consultation.js';
 import { Link,useParams } from 'react-router-dom';
-import { useResource } from '../hooks/data.js';
+import { usePublicContent } from '../hooks/data.js';
 import { api } from '../services/api.js';
 import { Breadcrumb,Section,Status } from '../components/common.jsx';
-import { boardTitles } from './content.js';
+import { boardTitles,menu } from './content.js';
 import FaqTitle from '../components/FaqTitle.jsx';
 export default function Board() {
-  const {kind,id}=useParams(), title=boardTitles[kind],data=useResource(title?'/content/'+kind+(id?'/'+encodeURIComponent(id):''):null);
+  const {kind,id}=useParams(), title=boardTitles[kind];
+  const suffix=id?'/'+encodeURIComponent(id):kind==='page'?'?scope=general':'';
+  const data=usePublicContent(title?'/content/'+kind+suffix:null);
   const item=id?data.data:null;
+  const servicePage=kind==='page'&&item&&menu.find(([slug])=>item.category==='service:'+slug);
   const setArticle=useConsultation()?.setArticle;
   useEffect(()=>{
     if(!setArticle||!item||!['rental','page'].includes(kind))return;
@@ -21,10 +24,12 @@ export default function Board() {
   },[kind,item,setArticle]);
   if(!title)return <Section title="게시판을 찾을 수 없습니다."/>;
   const articleTitle=row=>kind==='faq'?<FaqTitle item={row}/>:row.title;
-  return <><Breadcrumb title={title}/><Section title={item?articleTitle(item):title}><Status resource={data} skeleton/>
-    {item?<article className="form-panel">{item.image&&<img loading="lazy" src={item.image} alt=""/>}<FormattedText text={item.body}/><Link className="btn" to={'/board/'+kind}>목록 보기</Link></article>:
+  return <><Breadcrumb title={servicePage?servicePage[1]+' 추가 안내':title}/><Section title={item?articleTitle(item):title}><Status resource={data} skeleton/>
+    {item?<article className="form-panel">{item.image&&<img loading="lazy" src={item.image} alt=""/>}<FormattedText text={item.body}/>
+      <Link className="btn" to={servicePage?'/'+servicePage[0]:'/board/'+kind}>{servicePage?servicePage[1]+' 바로가기':'목록 보기'}</Link></article>:
       !id&&<div className="board-list">{data.data?.map(row=><Link to={'/board/'+kind+'/'+row.id} key={row.id}><strong>{articleTitle(row)}</strong><span>›</span></Link>)}{data.data&&!data.data.length&&<p className="message">등록된 게시물이 없습니다.</p>}</div>}
     {!id&&['review','qna'].includes(kind)&&<BoardSubmission key={kind} kind={kind}/>}
+    {!id&&kind!=='rental'&&<Link className="btn" to="/support">고객센터로 돌아가기</Link>}
   </Section></>;
 }
 

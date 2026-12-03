@@ -38,7 +38,7 @@ test('FAQ search matches answers and combines with service categories',async({pa
   await page.getByRole('button',{name:'검색 조건 초기화',exact:true}).click();
   await expect(query).toHaveValue('');
   await expect(questions).toHaveCount(1);
-  await expect(page.getByRole('navigation',{name:'고객 지원 바로가기'})).toHaveCount(0);
+  await expect(page.getByRole('navigation',{name:'고객센터 게시판'})).toBeVisible();
 });
 
 test('a consultation dialog keeps the background still and restores scrolling on close',async({page})=>{

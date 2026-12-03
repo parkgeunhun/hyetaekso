@@ -32,6 +32,7 @@ import { publicCompanyInfo, publicSiteSettings } from '../../shared/company-docu
 export const json=(data,status=200,headers={})=>Response.json(data,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff',...headers}});
 const notFound=()=>new ApiError(404,'not_found','페이지나 데이터를 찾을 수 없습니다.');
 const kinds=['notice','faq','review','qna','rental','page'];
+const generalPage="LOWER(COALESCE(category,'')) NOT LIKE 'service:%'";
 const sessionSeconds=8*3600;
 const body=async(request,limit)=>{
   const input=await readJson(request,limit);
@@ -123,6 +124,13 @@ export async function handleApi(request,env,db,dependencies={}) {
       return json({items,categories,links});
     }
     if(area==='content'&&method==='GET') {
+      if(!action&&searchParams.get('scope')==='support') {
+        // Only the latest public title per board is needed on the support landing page.
+        return json(await db.all(`SELECT kind,id,title FROM (
+          SELECT kind,id,title,ROW_NUMBER() OVER (PARTITION BY kind ORDER BY created_at DESC,id) AS position_no
+          FROM content WHERE status='published' AND (kind IN ('notice','review','qna') OR (kind='page' AND ${generalPage}))
+        ) AS recent WHERE position_no=1`));
+      }
       const kind=choice(action,kinds,'게시판');
       if(id) {
         const [item]=await db.all("SELECT * FROM content WHERE id=? AND kind=? AND status='published'",[text(id,'게시물',64),kind]);
@@ -132,6 +140,9 @@ export async function handleApi(request,env,db,dependencies={}) {
       if(kind==='page'&&searchParams.has('category')) {
         const category=text(searchParams.get('category'),'분류',60);
         return json(await db.all("SELECT * FROM content WHERE kind='page' AND category=? AND status='published' ORDER BY created_at DESC,id LIMIT 200",[category]));
+      }
+      if(kind==='page'&&searchParams.get('scope')==='general') {
+        return json(await db.all(`SELECT * FROM content WHERE kind='page' AND status='published' AND ${generalPage} ORDER BY created_at DESC,id LIMIT 200`));
       }
       if(kind==='faq')return json(await listFaq(db,true));
       return json(await db.all("SELECT * FROM content WHERE kind=? AND status='published' ORDER BY created_at DESC LIMIT 200",[kind]));
@@ -296,7 +307,7 @@ export async function handleApi(request,env,db,dependencies={}) {
           return json(await db.all('SELECT * FROM content WHERE kind=? AND category=? ORDER BY created_at DESC,id LIMIT 2000',[kind,category]));
         }
         if(kind==='page'&&searchParams.get('scope')==='general') {
-          return json(await db.all("SELECT * FROM content WHERE kind='page' AND LOWER(category) NOT LIKE 'service:%' ORDER BY created_at DESC,id LIMIT 2000"));
+          return json(await db.all(`SELECT * FROM content WHERE kind='page' AND ${generalPage} ORDER BY created_at DESC,id LIMIT 2000`));
         }
         if(kind==='faq')return json(await listFaq(db,false));
         return json(await db.all('SELECT * FROM content WHERE kind=? ORDER BY created_at DESC,id LIMIT 2000',[kind]));
