@@ -9,7 +9,12 @@ const koreanCarrier = { SKT: 'SKT', KT: 'KT', LGU: 'LG U+' };
 const joinsKT = { '01': '신규가입', '02': '번호이동', '04': '기기변경' };
 const joinsSKT = { '11': '신규가입', '20': '번호이동', '31': '기기변경' };
 const capacity = value => String(value ?? '').trim().toUpperCase().replace(/^(\d+)([GT])$/, '$1$2B');
+const capacityFromName = name => capacity(String(name ?? '').match(/(\d+\s*[GT]B)\b/i)?.[1]?.replace(/\s/g, ''));
 const planKey = (name, fee) => JSON.stringify([name?.trim(), Number(fee)]);
+function displayText(value) {
+  return String(value ?? '').replace(/<[^>]*>/g, ' ').replace(/&#x2f;|&#47;/gi, '/')
+    .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&#40;/g, '(').replace(/&#41;/g, ')').trim();
+}
 function networksOf(label = '') {
   if (/통합|5G.*LTE|LTE.*5G/i.test(label)) return ['5G', 'LTE'];
   if (/5G/i.test(label)) return ['5G'];
@@ -18,6 +23,7 @@ function networksOf(label = '') {
 }
 
 function integer(value, label) {
+  if (typeof value === 'string' && /^\d{1,3}(,\d{3})+$/.test(value)) value = value.replaceAll(',', '');
   if (!['number', 'string'].includes(typeof value) || !/^\d+$/.test(String(value)) || !Number.isSafeInteger(Number(value))) throw new Error(label + ' 누락');
   return Number(value);
 }
@@ -49,6 +55,13 @@ export function readSkt(html, catalog) {
 
 export function readNativeJson(carrier, data, params, catalog) {
   const isKT = carrier === 'KT';
+  if (isKT && data.recommPplBean) {
+    const row = data.recommPplBean;
+    const name = displayText(row.rcmdPplNm), fee = integer(row.rcmdPplCharge, 'KT 월정액');
+    if (!name || !row.onfrmCd) throw new Error('KT 공식 요금제명 또는 코드 누락');
+    const key = planKey(name, fee);
+    if (!catalog.plans.has(key)) catalog.plans.set(key, { id: row.onfrmCd, name, fee, networks: networksOf(row.pplType) });
+  }
   const networkByCode = new Map();
   if (!isKT) for (const group of namedArrays(data, 'dvicMdlbSufuPpList')) {
     for (const plan of group.dvicMdlbSufuPpDetlList || []) {
@@ -59,16 +72,17 @@ export function readNativeJson(carrier, data, params, catalog) {
     const plan = isKT ? { id: row.onfrmCd || row.pplId, name: row.pplNm, fee: row.punoMonthUseChage, allowance: row.dataBasic } :
       { id: row.urcMblPpCd, name: row.urcMblPpNm, fee: row.urcPpBasfAmt, allowance: row.mblMcnPpDataScrnEposDscr };
     if (!plan.id || !plan.name?.trim()) throw new Error(koreanCarrier[carrier] + ' 공식 요금제명 또는 코드 누락');
-    plan.name = plan.name.trim();
+    plan.name = displayText(plan.name);
+    if (!plan.name) throw new Error('공식 요금제명 누락');
     plan.fee = integer(plan.fee, '공식 월정액');
     plan.networks = isKT ? networksOf(row.pplGb) : networkByCode.get(plan.id) || [];
-    if (plan.allowance != null) plan.allowance = String(plan.allowance).replace(/<[^>]*>/g, '').trim();
+    if (plan.allowance != null) plan.allowance = displayText(plan.allowance);
     catalog.plans.set(planKey(plan.name, plan.fee), plan);
   }
   for (const row of namedArrays(data, isKT ? 'LIST_DATA' : 'dvicMdlbSufuDtoList')) {
-    const item = isKT ? { model: row.hndsetModelNm, storage: capacity(row.prodCapa), planId: params.prdcCd,
+    const item = isKT ? { model: row.hndsetModelNm, storage: capacity(row.prodCapa) || capacityFromName(row.prodNm), planId: params.prdcCd,
       join: joinsKT[params.sbscTypeCd], price: row.ofwAmt, amount: row.simpleSupotAmnt } :
-      { model: row.urcTrmMdlCd, storage: capacity(String(row.urcTrmMdlNm || '').match(/(\d+\s*[GT]B)\b/i)?.[1]?.replace(/\s/g, '')),
+      { model: row.urcTrmMdlCd, storage: capacityFromName(row.urcTrmMdlNm),
         planId: params.urcMblPpCd, join: catalog.joinLabels.get(params.urcHphnEntrPsblKdCd), price: row.dlvrPrc, amount: row.basicPlanPuanSuptAmt };
     // KT's published simple-course amount excludes store and transfer incentives.
     if (isKT && !['NT', 'MT', 'HT'].includes(params.dscnOptnCd)) continue;
@@ -85,7 +99,9 @@ export function readNativeJson(carrier, data, params, catalog) {
 function publicResponse(carrier, response) {
   const url = new URL(response.url());
   if (url.protocol !== 'https:') return false;
-  if (carrier === 'KT') return url.hostname === 'shop.kt.com' && /\/(?:supportAmt[^/]*|defaultRecommPplList)\.json$/i.test(url.pathname);
+  if (carrier === 'KT') return url.hostname === 'shop.kt.com' && [
+    '/oneMinuteReform/defaultRecommPplList.json', '/oneMinuteReform/supportAmtChoiceList.json', '/mobile/retvSuFuList.json'
+  ].includes(url.pathname);
   return (url.hostname === 'www.lguplus.com' || url.hostname.endsWith('.lguplus.com')) &&
     /(?:sufu|support-fund|financing-model)/i.test(url.pathname) && ['xhr', 'fetch'].includes(response.request().resourceType());
 }
@@ -113,10 +129,15 @@ export async function officialCatalog(browser, carrier) {
       if (carrier === 'SKT') {
         const html = await response.text();
         readSkt(html, catalog);
+      } else if (carrier === 'KT') {
+        // The button is in the initial HTML. Its handlers run only after the default plan loads.
+        await page.locator('#prodPaymentName').filter({ hasText: /\S/ }).waitFor({ timeout: 18000 });
+        await page.locator('#btnPayChange').click({ timeout: 5000 });
+        await page.locator('#pplChargeList li').first().waitFor({ timeout: 12000 });
       } else {
-        const picker = carrier === 'KT' ? page.locator('#btnPayChange') : page.getByRole('button', { name: /요금제 (변경|선택)/ }).first();
-        await picker.click({ timeout: 7000 }).catch(() => {});
-        await page.waitForResponse(r => publicResponse(carrier, r), { timeout: 5000 }).catch(() => {});
+        // The LG U+ page requests both catalogs during hydration.
+        if (!catalog.offers.length) await page.waitForResponse(r => publicResponse(carrier, r) &&
+          new URL(r.url()).pathname.endsWith('/mdlb-sufu-list'), { timeout: 22000 });
       }
     }
   } catch (e) {
