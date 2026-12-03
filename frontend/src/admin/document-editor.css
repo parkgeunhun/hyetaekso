@@ -197,9 +197,38 @@
 .blog-editor > textarea:focus-visible {
   outline: 0;
 }
+.blog-editor:not(.is-expanded):is(.is-compact, .is-banner) :is(.blog-canvas, .blog-preview),
 .blog-editor.is-compact > textarea:not(.blog-source) {
   min-height: 88px;
   padding: 10px 14px;
+}
+.blog-editor.is-banner .blog-preview {
+  white-space: pre-wrap;
+  container-type: inline-size;
+}
+.blog-editor.is-banner .blog-canvas p {
+  margin: 0;
+}
+.blog-toolbar .blog-accents {
+  gap: 4px;
+}
+.blog-accents > span {
+  font-size: 12px;
+  font-weight: 600;
+  margin-inline: 4px;
+  color: #526276;
+}
+.blog-toolbar .blog-accents button {
+  min-height: 28px;
+  font-size: 12px;
+  padding: 4px 8px;
+}
+.blog-toolbar .blog-accents button:enabled:hover {
+  border-color: currentColor;
+}
+.banner-defaults {
+  font-size: 14px;
+  margin-top: 4px;
 }
 .blog-editor .blog-source {
   font:
@@ -273,8 +302,22 @@ body:has(.blog-editor.is-expanded) {
     min-width: 34px;
     min-height: 36px;
   }
-  .blog-hint {
+  .blog-hint,
+  .blog-accents > span {
     display: none;
+  }
+  .blog-toolbar .blog-marks {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+  }
+  .blog-toolbar .blog-marks :is(button, label.blog-color) {
+    min-width: 0;
+    padding-inline: 2px;
+  }
+  .blog-toolbar .blog-accents button {
+    padding-inline: 6px;
+    min-height: 34px;
   }
   .blog-modes {
     gap: 1px;

@@ -318,6 +318,7 @@ test('administrator can sign in, change the company, and sign out',async({page})
   await page.getByRole('button',{name:'로그인',exact:true}).click();
   await page.getByLabel('회사명',{exact:true}).fill('혜택소 테스트');
   const about=page.getByRole('region',{name:'기업 소개 본문 편집기',exact:true});
+  await about.getByRole('button',{name:'기존 문법',exact:true}).click();
   await about.getByRole('textbox',{name:'기업 소개 본문',exact:true}).fill('## 기업 소개 검증\n\n**상담 연결**');
   await about.getByRole('button',{name:'미리보기',exact:true}).click();
   await expect(about.getByRole('heading',{name:'기업 소개 검증',exact:true})).toBeVisible();
@@ -331,6 +332,7 @@ test('administrator can sign in, change the company, and sign out',async({page})
   await expect(page.getByRole('main').getByRole('link',{name:'hyetaekso@gmail.com',exact:true})).toHaveAttribute('href','mailto:hyetaekso@gmail.com');
   await page.goto('/admin/privacy');
   const privacy=page.getByRole('region',{name:'개인정보 수집 동의서 편집기',exact:true});
+  await privacy.getByRole('button',{name:'기존 문법',exact:true}).click();
   await privacy.getByRole('textbox',{name:'개인정보 수집 동의서',exact:true}).fill('# 개인정보 동의 검증\n\n- 첫 항목\n- 두 번째 항목');
   await page.getByLabel('동의 체크박스 문구',{exact:true}).fill('동의서 내용을 확인했습니다.');
   await page.getByRole('button',{name:'설정 저장',exact:true}).click();
@@ -344,6 +346,7 @@ test('administrator can sign in, change the company, and sign out',async({page})
   await expect(page.getByRole('heading',{name:'개인정보 동의 검증',level:3})).toBeVisible();
   await page.goto('/admin/terms');
   const terms=page.getByRole('region',{name:'이용약관 편집기',exact:true});
+  await terms.getByRole('button',{name:'기존 문법',exact:true}).click();
   await expect(terms.getByRole('textbox',{name:'이용약관',exact:true})).toHaveValue(/## 5\. 개인정보/);
   await terms.getByRole('textbox',{name:'이용약관',exact:true}).fill('# 이용약관 검증\n\n[약관 링크](/privacy)\n\n[지원 안 됨](ftp://example.com)');
   await page.getByRole('button',{name:'설정 저장',exact:true}).click();
@@ -397,7 +400,9 @@ test('administrator changes the public banner and registers a phone with pricing
   await textEditor.getByLabel('문구 내용',{exact:true}).fill('관리자에서 바꾼 홈 배너\\r\\n두 번째 줄');
   await textEditor.getByLabel('글자 색상',{exact:true}).fill('#2457a8');
   await textEditor.getByLabel('글자 크기 (px)',{exact:true}).fill('46');
-  await textEditor.getByRole('combobox',{name:'글꼴',exact:true}).selectOption('Jua');
+  await textEditor.getByRole('combobox',{name:'기본 글꼴',exact:true}).selectOption('Jua');
+  await textEditor.getByLabel('글자 그림자').selectOption('soft');
+  await textEditor.getByRole('combobox',{name:'문구 배경',exact:true}).selectOption('light');
   await textEditor.getByLabel('X 좌표 (%)',{exact:true}).fill('15');
   await textEditor.getByLabel('Y 좌표 (%)',{exact:true}).fill('25');
   const previewText=textEditor.getByRole('button',{name:/미리보기 문구 관리자에서 바꾼 홈 배너/});
@@ -455,6 +460,8 @@ test('administrator changes the public banner and registers a phone with pricing
   await expect(heading).toHaveCSS('color','rgb(36, 87, 168)');
   await expect(heading).toHaveCSS('font-family',/Jua/);
   await expect(heading).toHaveCSS('text-align','center');
+  await expect(heading).toHaveAttribute('data-shadow','soft');
+  await expect(heading).toHaveAttribute('data-backdrop','light');
   const publicIcon=page.locator('.hero-home .banner-icon-item');
   await expect(publicIcon).toHaveAttribute('data-icon-shape','rounded');
   await expect(publicIcon).toHaveCSS('background-color','rgb(255, 240, 205)');
@@ -480,7 +487,18 @@ test('administrator changes the public banner and registers a phone with pricing
   await page.getByRole('button',{name:'banner.png 선택',exact:true}).click();
   await expect(slide.getByRole('img',{name:'배너 이미지 미리보기'})).toHaveAttribute('src',url);
   await slide.getByLabel('배너 문구 표시',{exact:true}).check();
-  await slide.getByLabel('문구 내용',{exact:true}).fill('슬라이드 문구');
+  await expect(slide.getByRole('button',{name:'꾸미기',exact:true})).toHaveAttribute('aria-pressed','true');
+  const slideText=slide.getByLabel('문구 내용',{exact:true});
+  await slideText.fill('슬라이드 문구');
+  await slideText.press('End');
+  await slideText.press('Shift+ArrowLeft');
+  await slideText.press('Shift+ArrowLeft');
+  await slide.getByRole('button',{name:'민트 강조'}).click();
+  await slide.getByLabel('자간',{exact:true}).selectOption('2px');
+  const marked=slide.locator('.banner-text-item span[style]');
+  await expect(marked).toHaveText('문구');
+  await expect(marked).toHaveCSS('letter-spacing','2px');
+  await expect(marked).toHaveCSS('background-color','rgb(188, 243, 224)');
   await slide.getByRole('button',{name:'아이콘 넣기',exact:true}).click();
   await slide.getByRole('button',{name:'인증 아이콘 추가',exact:true}).click();
   const slideSaved=page.waitForResponse(response=>new URL(response.url()).pathname==='/api/admin/banners'&&response.request().method()==='POST');
@@ -488,6 +506,7 @@ test('administrator changes the public banner and registers a phone with pricing
   const savedSlide=await (await slideSaved).json();
   expect(savedSlide.image).toBe(url);
   expect(savedSlide.layers[0].text).toBe('슬라이드 문구');
+  expect(savedSlide.layers[0].rich).toContain('letter-spacing: 2px');
   expect(savedSlide.layers[1]).toMatchObject({type:'icon',icon:'badge',shape:'circle'});
 
   await page.goto('/admin/page-telecom');

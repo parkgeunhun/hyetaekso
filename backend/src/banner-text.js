@@ -1,5 +1,6 @@
 import {fontChoices} from '../../shared/editor-fonts.js';
-import { bannerIconLabels, bannerIconShapes, bannerLineBreaks, bannerTextAlignments, maxBannerLayers, maxBannerText } from '../../shared/banner-text.js';
+import { bannerDocument } from '../../shared/rich-document.js';
+import { bannerBackdrops, bannerShadows, maxBannerHtml, bannerIconLabels, bannerIconShapes, bannerLineBreaks, bannerTextAlignments, maxBannerLayers, maxBannerText } from '../../shared/banner-text.js';
 import { choice, invalid, money, text } from './security.js';
 
 function hexColor(value,label) {
@@ -26,10 +27,14 @@ export function validateBannerLayers(input) {
     }
     if(item.type!==undefined&&item.type!=='text') throw invalid('배너 요소 유형을 확인해 주세요.');
     if (typeof item.bold!=='boolean'||typeof item.heading!=='boolean') throw invalid('배너 글자 스타일을 확인해 주세요.');
-    const value = text(item.text,'배너 문구',maxBannerText,false);
+    const rich=item.rich===undefined?null:bannerDocument(text(item.rich,'배너 문구 서식',maxBannerHtml,false));
+    const value = text(rich?.text??item.text,'배너 문구',maxBannerText,false);
     return {
       id, text:bannerLineBreaks(value), color:hexColor(item.color,'글자 색상'), bold:item.bold, heading:item.heading,
       ...position,size:money(item.size,'글자 크기',10,120),
+      ...(rich?.html?{rich:text(rich.html,'배너 문구 서식',maxBannerHtml,false)}:{}),
+      ...(item.shadow!==undefined?{shadow:choice(item.shadow,Object.keys(bannerShadows),'글자 그림자')}:{}),
+      ...(item.backdrop!==undefined?{backdrop:choice(item.backdrop,Object.keys(bannerBackdrops),'문구 배경')}:{}),
       ...(item.font?{font:choice(item.font,Object.keys(fontChoices),'글꼴')}:{}),
       ...(item.align===undefined?{}:{align:choice(item.align,Object.keys(bannerTextAlignments),'문구 정렬')})
     };

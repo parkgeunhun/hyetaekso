@@ -1,4 +1,5 @@
 import { parseFragment } from 'parse5';
+import { bannerLineBreaks, bannerSize } from './banner-text.js';
 import { fontChoices } from './editor-fonts.js';
 
 // Only explicitly formatted fields use HTML. Older text and Markdown keep their original meaning.
@@ -10,6 +11,12 @@ export const escapeHtml = (value) =>
     .replaceAll('<', '&lt;')
     .replaceAll('>', '&gt;')
     .replaceAll('"', '&quot;');
+export const plainHtml = (text) =>
+  text
+    .split(/\r?\n/)
+    .map((line) => '<p>' + escapeHtml(line) + '</p>')
+    .join('');
+
 export function safeLink(value) {
   return (
     typeof value === 'string' &&
@@ -33,6 +40,7 @@ const styles = {
   color: colors,
   'background-color': colors,
   'font-size': /^(?:[89]|[1-8]\d|9[0-6])px$/,
+  'letter-spacing': /^(?:-[12]|[0-5])px$/,
   'font-weight': /^(?:bold|normal|[1-9]00)$/,
   'font-style': /^(?:italic|normal)$/,
   'text-decoration': /^(?:underline|line-through)$/,
@@ -53,7 +61,8 @@ function cleanStyle(input) {
   }
   return out.join('; ');
 }
-export function cleanHtml(source, minHeading = 1, allowImage = true) {
+const bannerTags = new Set('p br span strong b em i u s del sub sup'.split(' '));
+export function cleanHtml(source, minHeading = 1, allowImage = true, banner = false) {
   const root = parseFragment(String(source));
   const texts = [],
     images = [];
@@ -79,7 +88,8 @@ export function cleanHtml(source, minHeading = 1, allowImage = true) {
     let tag = node.tagName;
     if (tag === 'div') tag = 'p';
     const children = () => node.childNodes.map((n) => render(n, depth + 1)).join('');
-    if (!tags.has(tag)) {
+    if (banner && /^(?:h[1-6]|li|pre)$/.test(tag)) tag = 'p';
+    if (!(banner ? bannerTags : tags).has(tag)) {
       removed = true;
       return children();
     }
@@ -111,7 +121,7 @@ export function cleanHtml(source, minHeading = 1, allowImage = true) {
     if (tag === 'th' || tag === 'td')
       for (const key of ['colspan', 'rowspan'])
         if (/^[1-9]\d?$/.test(a[key])) extra += attr(key, a[key]);
-    if (a.style) extra += attr('style', cleanStyle(a.style));
+    if (a.style && (!banner || tag === 'span')) extra += attr('style', cleanStyle(a.style));
     const open = '<' + tag + extra + '>';
     if (tag === 'br' || tag === 'hr') {
       texts.push('\n');
@@ -126,6 +136,19 @@ export function cleanHtml(source, minHeading = 1, allowImage = true) {
   const html = root.childNodes.map((n) => render(n)).join('');
   const text = texts.join('').trim();
   return { html, text, images, removed };
+}
+// Banners sit inside headings, links or drag handles. Only inline text can go in the canvas.
+export function bannerDocument(source) {
+  const doc = cleanHtml(source, 1, false, true);
+  const inline = bannerLineBreaks(
+    doc.html
+      .replaceAll('<p>', '')
+      .replace(/<\/p>$/, '')
+      .replace(/<\/p>|<br>/g, '\n')
+  ).replace(/<span style="[^"]*">/g, (tag) =>
+    tag.replace(/font-size: (\d+)px/g, (_, size) => 'font-size: ' + bannerSize(size))
+  );
+  return { ...doc, text: bannerLineBreaks(doc.text), inline };
 }
 export function readDocument(value, minHeading = 1) {
   return cleanHtml(value.slice(documentPrefix.length), minHeading);

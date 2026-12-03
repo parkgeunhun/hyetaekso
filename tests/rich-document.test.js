@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  bannerDocument,
   cleanHtml,
   storedHtml,
   readDocument,
@@ -53,4 +54,27 @@ test('banner font choice is optional and survives validation', () => {
   assert.deepEqual(validateBannerLayers([layer]), [layer]);
   assert.equal(validateBannerLayers([{ ...layer, font: 'Jua' }])[0].font, 'Jua');
   assert.throws(() => validateBannerLayers([{ ...layer, font: 'unknown' }]));
+  const rich =
+    '<p>첫 줄</p><p><strong><span style="letter-spacing: 2px; font-size: 24px">두 번째</span></strong><br>줄</p>';
+  const [saved] = validateBannerLayers([{ ...layer, rich, shadow: 'soft', backdrop: 'dark' }]);
+  assert.equal(saved.text, '첫 줄\n두 번째\n줄');
+  assert.equal(saved.rich, rich);
+  assert.deepEqual(validateBannerLayers([saved]), [saved]);
+  assert.throws(() => validateBannerLayers([{ ...layer, rich: '가'.repeat(1001) }]));
+  assert.throws(() => validateBannerLayers([{ ...layer, shadow: 'bogus' }]));
+  assert.throws(() => validateBannerLayers([{ ...layer, backdrop: 'unknown' }]));
+});
+
+test('banner canvas keeps only inline text styles and scales nested text with its container', () => {
+  const doc = bannerDocument(
+    '<p>혜택\\r\\n<a href="/phones"><span style="font-size: 32px; letter-spacing: 1px">보기</span></a></p><p>다음 &amp; 문구<img src="/media/phone-0.svg"></p>'
+  );
+  assert.equal(doc.text, '혜택\n보기\n다음 & 문구');
+  assert.match(
+    doc.inline,
+    /혜택\n<span style="font-size: clamp\(10px, [0-9.]+ \* var\(--banner-unit, 1cqw\), 32px\); letter-spacing: 1px">보기<\/span>\n다음 &amp; 문구/
+  );
+  assert.doesNotMatch(doc.inline, /<p|<a|<img/);
+  assert.equal(doc.removed, true);
+  assert.equal(bannerDocument('<p>&lt;서식&gt;</p><p></p><p>끝</p>').inline, '&lt;서식&gt;\n\n끝');
 });
