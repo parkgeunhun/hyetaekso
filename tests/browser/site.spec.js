@@ -1,4 +1,4 @@
-import {test,expect} from '@playwright/test';
+import {test,expect} from './staff-session.js';
 
 test('service pages and mobile menu work without horizontal overflow',async({page})=>{
   const errors=[];
@@ -73,7 +73,7 @@ test('insurance shares the public header and the dark mode choice survives a rel
   await expect(header).toHaveCSS('background-color','rgb(255, 255, 255)');
 });
 
-test('consultations can be looked up, filtered, manually registered and selectively deleted',async({page})=>{
+test('consultations can be looked up, filtered, manually registered and selectively deleted',async({page,staffCookies})=>{
   await page.goto('/consult?service=렌탈');
   await page.getByLabel('이름',{exact:true}).fill('검증 고객');
   await page.getByLabel('연락처',{exact:true}).fill('01000000000');
@@ -93,10 +93,8 @@ test('consultations can be looked up, filtered, manually registered and selectiv
   });
   expect(internet.status()).toBe(201);
   const otherReceipt=(await internet.json()).receipt;
+  await page.context().addCookies(staffCookies);
   await page.goto('/admin');
-  await page.getByLabel('아이디').fill('browser-admin');
-  await page.getByLabel('비밀번호').fill(process.env.BROWSER_TEST_PASSWORD);
-  await page.getByRole('button',{name:'로그인',exact:true}).click();
   const nav=page.getByRole('navigation',{name:'관리 메뉴'});
   const consultations=nav.getByRole('link',{name:'상담',exact:true});
   await expect(consultations).toBeVisible();
@@ -198,15 +196,13 @@ test('direct links render catalog and gated administrator sign-in',async({page})
   await expect(page.getByRole('heading',{name:'관리자 로그인'})).toBeVisible();
 });
 
-test('administrator reads and saves multiple price conditions directly in the list',async({page})=>{
+test('administrator reads and saves multiple price conditions directly in the list',async({page,staffCookies})=>{
   await page.addInitScript(()=>{
     Object.defineProperty(navigator,'clipboard',{value:{writeText:async code=>{window.copiedCode=code;}}});
   });
   await page.setViewportSize({width:390,height:844});
+  await page.context().addCookies(staffCookies);
   await page.goto('/admin/offers');
-  await page.getByLabel('아이디').fill('browser-admin');
-  await page.getByLabel('비밀번호').fill(process.env.BROWSER_TEST_PASSWORD);
-  await page.getByRole('button',{name:'로그인',exact:true}).click();
   const search=page.getByRole('searchbox',{name:'가격 조건 검색'});
   await search.fill('갤럭시 S26 SKT 기기변경');
   const skt=page.getByRole('article',{name:'갤럭시 S26 · 256GB · SKT · 5G 예시 요금제 · 기기변경',exact:true});
@@ -229,14 +225,12 @@ test('administrator reads and saves multiple price conditions directly in the li
   await expect(kt.getByLabel('공개 조회 매핑',{exact:true})).toHaveValue('verified-test-model');
 });
 
-test('admin lists and selectors show meaningful names for phones, support and mobility',async({page})=>{
+test('admin lists and selectors show meaningful names for phones, support and mobility',async({page,staffCookies})=>{
   await page.addInitScript(()=>{
     Object.defineProperty(navigator,'clipboard',{value:{writeText:async code=>{window.copiedCode=code;}}});
   });
+  await page.context().addCookies(staffCookies);
   await page.goto('/admin/products');
-  await page.getByLabel('아이디').fill('browser-admin');
-  await page.getByLabel('비밀번호').fill(process.env.BROWSER_TEST_PASSWORD);
-  await page.getByRole('button',{name:'로그인',exact:true}).click();
   const table=page.getByRole('table');
   await expect(table.getByRole('columnheader')).toHaveText(['모델명','제조사','공개 상태','판매 상태','관리','']);
   await expect(table.getByRole('columnheader').last()).toHaveAccessibleName('관리 코드 복사');
@@ -277,11 +271,9 @@ test('admin lists and selectors show meaningful names for phones, support and mo
   await expect(page.getByRole('combobox',{name:'편집할 위치'}).getByRole('option',{name:'쏘렌토 장기렌트',exact:true})).toBeAttached();
 });
 
-test('dashboard shows public page views and todays new consultations',async({page})=>{
+test('dashboard shows public page views and todays new consultations',async({page,staffCookies})=>{
+  await page.context().addCookies(staffCookies);
   await page.goto('/admin');
-  await page.getByLabel('아이디').fill('browser-admin');
-  await page.getByLabel('비밀번호').fill(process.env.BROWSER_TEST_PASSWORD);
-  await page.getByRole('button',{name:'로그인',exact:true}).click();
   await expect(page.getByRole('heading',{name:'최근 30일 조회수',exact:true})).toBeVisible();
   const before=await (await page.request.get('/api/admin/dashboard')).json();
   const track=()=>page.waitForResponse(response=>new URL(response.url()).pathname==='/api/page-views'&&response.request().method()==='POST');
@@ -374,11 +366,9 @@ test('administrator can sign in, change the company, and sign out',async({page})
   await expect(page.getByRole('heading',{name:'관리자 로그인'})).toBeVisible();
 });
 
-test('administrator changes the public banner and registers a phone with pricing',async({page})=>{
+test('administrator changes the public banner and registers a phone with pricing',async({page,staffCookies})=>{
+  await page.context().addCookies(staffCookies);
   await page.goto('/admin/appearance');
-  await page.getByLabel('아이디').fill('browser-admin');
-  await page.getByLabel('비밀번호').fill(process.env.BROWSER_TEST_PASSWORD);
-  await page.getByRole('button',{name:'로그인',exact:true}).click();
   await expect(page.getByRole('combobox',{name:'편집할 위치'}).locator('option')).toHaveText(['헤더·푸터 로고','브라우저 탭 아이콘']);
   await expect(page.getByRole('button',{name:'이미지 보관함에서 선택',exact:true})).toBeVisible();
   await expect(page.locator('input[type="file"]')).toHaveCount(0);
@@ -602,12 +592,10 @@ test('administrator changes the public banner and registers a phone with pricing
   await expect(page.getByRole('dialog').getByText('등록 확인 휴대폰 · 블랙 항목을 삭제합니다.',{exact:true})).toBeVisible();
 });
 
-test('media library uses compact tiles and deletes uploads individually and in bulk',async({page})=>{
+test('media library uses compact tiles and deletes uploads individually and in bulk',async({page,staffCookies})=>{
   await page.setViewportSize({width:390,height:844});
+  await page.context().addCookies(staffCookies);
   await page.goto('/admin/images-other');
-  await page.getByLabel('아이디').fill('browser-admin');
-  await page.getByLabel('비밀번호').fill(process.env.BROWSER_TEST_PASSWORD);
-  await page.getByRole('button',{name:'로그인',exact:true}).click();
   const upload=page.getByLabel('파일 업로드',{exact:true});
   for(const name of ['single-delete.png','bulk-delete-a.png','bulk-delete-b.png']) {
     await upload.setInputFiles({name,mimeType:'image/png',buffer:Buffer.from(

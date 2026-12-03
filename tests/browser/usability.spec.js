@@ -1,4 +1,4 @@
-import {test,expect} from '@playwright/test';
+import {test,expect} from './staff-session.js';
 
 test('phone filters survive a detail visit and can be cleared',async({page})=>{
   await page.goto('/phones');
@@ -60,11 +60,9 @@ test('a consultation dialog keeps the background still and restores scrolling on
   await expect.poll(()=>page.evaluate(()=>window.scrollY)).toBeGreaterThan(before);
 });
 
-test('banner edits support grouped undo, keyboard placement and drafts across navigation',async({page})=>{
+test('banner edits support grouped undo, keyboard placement and drafts across navigation',async({page,staffCookies})=>{
+  await page.context().addCookies(staffCookies);
   await page.goto('/admin/page-rental');
-  await page.getByLabel('아이디').fill('browser-admin');
-  await page.getByLabel('비밀번호').fill(process.env.BROWSER_TEST_PASSWORD);
-  await page.getByRole('button',{name:'로그인',exact:true}).click();
   const editor=page.getByRole('region',{name:'배너 편집기',exact:true});
   await expect(editor).toBeVisible();
   const saved=await (await page.request.get('/api/admin/appearance')).json();
