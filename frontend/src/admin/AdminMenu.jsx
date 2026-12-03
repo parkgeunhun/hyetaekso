@@ -3,7 +3,7 @@ import {Link, useNavigate} from 'react-router-dom';
 
 const aliases={
   supports:'공시지원금 수동 지원금', sync:'공시지원금 공식 조회 스마트초이스',
-  'dealer-policies':'거래처 판매 이익 마진 정책', offers:'가격 조건 추가 지원금',
+  offers:'가격 조건 추가 지원금',
   leads:'상담 접수 신청', feedback:'버그 요청사항 제보'
 };
 const pathFor=section=>section==='dashboard'?'/admin':'/admin/'+section;

@@ -5,7 +5,7 @@ async function openCalculator(page) {
   const offers=[
     {...offer,id:'known',plan_id:'known',plan:'기본 요금제',support:240000,support_known:true},
     {...offer,id:'pending',plan_id:'pending',plan:'확인 중 요금제',support:0,support_known:false},
-    {...offer,id:'zero',plan_id:'zero',plan:'지원금 없는 요금제',support:0,support_known:true}
+    {...offer,id:'zero',plan_id:'zero',plan:'지원금 없는 요금제',extra:0,support:0,support_known:true}
   ];
   await page.route('**/api/products/help-example',route=>route.fulfill({json:{
     id:'help-example',name:'도움말 확인 모델',sample:1,closed:0,colors:[],offers
@@ -52,12 +52,20 @@ test('quote help opens on hover and keyboard focus without selecting a purchase 
 });
 
 test('quote help explains the selected discount, unknown support and live monthly breakdown',async({page})=>{
+  await page.emulateMedia({reducedMotion:'no-preference'});
   const panel=await openCalculator(page);
   for(const name of ['SKT','기기변경','256GB'])await panel.getByRole('button',{name,exact:true}).click();
   const select=panel.getByRole('combobox',{name:'요금제',exact:true});
   await select.selectOption('known');
   const total=panel.locator('.quote-total strong'),tip=page.getByRole('tooltip');
   const help=label=>panel.getByRole('button',{name:label+' 도움말',exact:true});
+  const extraHelp=help('추가 지원금'),extraAmount=panel.locator('.quote-extra > b');
+  await expect(extraAmount).toHaveText('120,000원');
+  await expect(extraAmount).toHaveCSS('animation-name','quote-extra-shine');
+  await extraHelp.hover();
+  await expect(tip).toHaveText('혜택소 단독 추가 지원금');
+  await expect(extraHelp).toHaveAccessibleDescription('혜택소 단독 추가 지원금');
+  await expect(extraHelp.locator('span')).toHaveCSS('animation-name','quote-help-halo');
   await expect(total).toHaveText('104,000원');
   await help('월 예상 납부액').hover();
   await expect(tip).toContainText('월 통신요금 69,000원과 월 기기 할부금 35,000원');
@@ -84,6 +92,7 @@ test('quote help explains the selected discount, unknown support and live monthl
   await help('월 예상 납부액').hover();
   await expect(tip).toContainText('공통지원금 확인 전 금액');
   await select.selectOption('zero');
+  await expect(extraAmount).toHaveText('0원');
   await expect(supportRow.locator('b')).toHaveText('0원');
   await help('공통지원금').hover();
   await expect(tip).toContainText('기기 할인액');
@@ -95,6 +104,7 @@ test('quote help explains the selected discount, unknown support and live monthl
 test.describe('touch quote help',()=>{
   test.use({hasTouch:true,isMobile:true,viewport:{width:320,height:740}});
   test('quote help toggles on tap, stays inside the mobile viewport and works in dark mode',async({page})=>{
+    await page.emulateMedia({reducedMotion:'reduce'});
     const panel=await openCalculator(page),tip=page.getByRole('tooltip');
     const plan=panel.getByRole('button',{name:'요금제 도움말',exact:true});
     const months=panel.getByRole('button',{name:'할부 개월 도움말',exact:true});
@@ -122,6 +132,12 @@ test.describe('touch quote help',()=>{
     await page.setViewportSize({width:320,height:740});
     for(const name of ['SKT','기기변경','256GB'])await panel.getByRole('button',{name,exact:true}).tap();
     await panel.getByRole('combobox',{name:'요금제',exact:true}).selectOption('known');
+    const extraHelp=panel.getByRole('button',{name:'추가 지원금 도움말',exact:true});
+    await extraHelp.tap();
+    await expect(tip).toHaveText('혜택소 단독 추가 지원금');
+    await expect(tip).toBeInViewport({ratio:1});
+    await expect(extraHelp.locator('span')).toHaveCSS('animation-name','none');
+    await expect(panel.locator('.quote-extra > b')).toHaveCSS('animation-name','none');
     const amount=panel.locator('.quote-total strong');
     await expect(amount).toHaveText('104,000원');
     const amountLines=await amount.evaluate(el=>{

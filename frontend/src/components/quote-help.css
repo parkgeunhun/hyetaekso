@@ -23,6 +23,37 @@
 .quote-box > .quote-total {flex-wrap:wrap; gap:4px 8px}
 .quote-total .quote-field-title, .quote-line > b, .quote-line > strong {white-space:nowrap}
 .quote-total strong {margin-inline-start:auto}
+
+.quote-extra {
+  flex-wrap:wrap; padding:3px 8px; border-inline-start:3px solid var(--accent); border-radius:6px;
+  background:color-mix(in srgb,var(--accent) 12%,transparent); color:var(--accent-text);
+}
+.quote-extra .quote-field-title {font-weight:700}
+.quote-extra .quote-help-button {color:inherit}
+.quote-extra .quote-help-button > span {background:var(--accent-text); color:var(--site-surface,#fff); border-color:transparent}
+.quote-extra > b {
+  margin-inline-start:auto; padding:2px 6px; border-radius:4px;
+  font-variant-numeric:tabular-nums; transform-origin:right center;
+}
+@media (prefers-reduced-motion:no-preference) {
+  .page:not(.no-motion) .quote-extra > b {
+    background:linear-gradient(110deg,transparent 35%,color-mix(in srgb,var(--accent) 50%,transparent) 50%,transparent 65%)
+      0% 50% / 300% 100% no-repeat;
+    animation:quote-extra-shine 1.25s ease-out;
+  }
+  .page:not(.no-motion) .quote-extra .quote-help-button[aria-expanded=true] > span {
+    animation:quote-help-halo .8s ease-out;
+  }
+}
+@keyframes quote-extra-shine {
+  from {background-position:100% 50%}
+  45% {transform:scale(1.06)}
+  to {background-position:0% 50%}
+}
+@keyframes quote-help-halo {
+  from {box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 65%,transparent)}
+  to {box-shadow:0 0 0 7px transparent}
+}
 @media (max-width:380px) {
   .quote-line.quote-total strong {font-size:22px}
 }
