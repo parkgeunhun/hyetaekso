@@ -31,6 +31,7 @@ jobs:
       - run: pnpm run lint
       - run: pnpm test
         env:
+          LEGACY_PHP: php
           MYSQL_TEST_URL: mysql://root:local-ci-only@127.0.0.1:3306/hyetaekso_test
       - run: pnpm run build
       - run: pnpm exec playwright install --with-deps chromium

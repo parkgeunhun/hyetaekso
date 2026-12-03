@@ -94,6 +94,22 @@ test('carrier observations normalize the published network and exclude store inc
   assert.throws(() => readNativeJson('LGU', { dvicMdlbSufuDtoList: [{...row,basicPlanPuanSuptAmt:null}] }, {}, catalog), /누락/);
 });
 
+test('KT normalizes displayed monthly prices and matches only the selected common handset amount', () => {
+  const catalog = { plans: new Map(), offers: [], joinLabels: new Map() };
+  readNativeJson('KT', { recommPplBean: { onfrmCd: 'KT1', rcmdPplNm: '통합 A/B', rcmdPplCharge: 90000 } }, {}, catalog);
+  const plan = { onfrmCd: 'KT1', pplNm: '통합 A&#x2F;B', punoMonthUseChage: '90,000', pplGb: '통합', dataBasic: '무제한' };
+  readNativeJson('KT', { punoPplList: [plan] }, {}, catalog);
+  const master = new Map();
+  enrichPlans(master, catalog, 'KT');
+  const selected = master.get('KT.KT1');
+  assert.deepEqual([selected.name, selected.fee, selected.networks], ['통합 A/B', 90000, ['5G', 'LTE']]);
+  const item = { hndsetModelNm: 'DEVICE', prodNm: '기기 256GB', ofwAmt: 1000000, simpleSupotAmnt: '120,000', storSuprtAmt: 35000 };
+  readNativeJson('KT', { LIST_DATA: [item] }, { prdcCd: 'KT1', sbscTypeCd: '04', dscnOptnCd: 'HT' }, catalog);
+  const target = { source_key: 'smartchoice:DEVICE:5G:삼성전자', join_type: '기기변경', price: 1000000, storage: '256GB' };
+  assert.equal(matchNative('KT', catalog, target, selected).amount, 120000);
+  assert.throws(() => readNativeJson('KT', { punoPplList: [{ ...plan, punoMonthUseChage: '9,00' }] }, {}, catalog), /누락/);
+});
+
 test('only a signed OIDC for the default-branch collection workflow and this audience is accepted', async () => {
   const { publicKey, privateKey } = await generateKeyPair('RS256');
   const origin = 'https://hyetaekso.pages.dev', repo = 'parkgeunhun/hyetaekso';
