@@ -226,6 +226,7 @@ test('administrator reads and saves multiple price conditions directly in the li
   await page.setViewportSize({width:390,height:844});
   await page.context().addCookies(staffCookies);
   await page.goto('/admin/offers');
+  await page.getByRole('button',{name:'기존 목록 보기'}).click();
   const search=page.getByRole('searchbox',{name:'가격 조건 검색'});
   await search.fill('갤럭시 S26 SKT 기기변경');
   const skt=page.getByRole('article',{name:'갤럭시 S26 · 256GB · SKT · 5G 예시 요금제 · 기기변경',exact:true});
@@ -242,6 +243,7 @@ test('administrator reads and saves multiple price conditions directly in the li
   await page.getByRole('button',{name:'변경사항 저장',exact:true}).click();
   await expect(page.getByText('2개 가격 조건을 저장했습니다.',{exact:true})).toBeVisible();
   await page.reload();
+  await page.getByRole('button',{name:'기존 목록 보기'}).click();
   await search.fill('갤럭시 S26 SKT 기기변경');
   await expect(skt.getByLabel('추가 지원금(원)',{exact:true})).toHaveValue('175000');
   await search.fill('갤럭시 S26 KT 기기변경');
