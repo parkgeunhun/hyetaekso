@@ -1,7 +1,7 @@
 // @ts-check
 
 import { useEffect,useId,useMemo,useRef,useState } from 'react';
-import { Link,useParams,useSearchParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import {api} from '../services/api.js';
 import { useResource } from '../hooks/data.js';
 import { useSite } from '../layouts/SiteLayout.jsx';
@@ -14,74 +14,7 @@ import { discountOptions,phoneInquiry } from '../../../shared/consultation.js';
 
 import { hasPrice, won } from '../services/money.js';
 
-const sortLabels={display:'기본 순서',price:'출고가 낮은 순',name:'모델명 순'};
-
-function EmptyCatalog({items,filtered,onReset}) {
-  /** @type {import('../hooks/data.js').Resource<{id: string, name: string}[]>} */
-  const popular=useResource(filtered&&items.length?'/popular-phones':null);
-  const ranked=popular.data??[];
-  const alternatives=ranked.length?ranked:popular.loading?[]:items.filter(item=>!item.closed&&!item.sample).slice(0,3);
-  return <div className="catalog-empty">
-    <h3>{filtered?'조건에 맞는 모델이 없습니다.':'공개된 휴대폰을 준비하고 있습니다.'}</h3>
-    {filtered&&<><button type="button" className="btn" onClick={onReset}>검색 조건 초기화</button>
-      {alternatives.length>0&&<div><p>{ranked.length?'최근 30일간 많이 본 모델':'다른 모델 살펴보기'}</p>
-        <ul>{alternatives.map(item=><li key={item.id}><Link to={'/phones/'+encodeURIComponent(item.id)}>{item.name}</Link></li>)}</ul>
-      </div>}</>}
-  </div>;
-}
-export function Catalog() {
-  /** @type {import('../hooks/data.js').Resource<import('../../../shared/quote.js').PhoneCatalog>} */
-  const resource=useResource('/products');
-  const [params,setParams]=useSearchParams();
-  const filter={name:params.get('name')||'',manufacturer:params.get('manufacturer')||'',category:params.get('category')||'',sort:params.get('sort')||'display'};
-  const update=(key,value)=>setParams(previous=>{
-    const next=new URLSearchParams(previous);
-    if(value&&(key!=='sort'||value!=='display'))next.set(key,value);else next.delete(key);
-    return next;
-  },{replace:true,preventScrollReset:true});
-  const filtered=Boolean(filter.name||filter.manufacturer||filter.category||filter.sort!=='display');
-  function resetFilters() {
-    setParams(previous=>{
-      const next=new URLSearchParams(previous);
-      for(const key of Object.keys(filter))next.delete(key);
-      return next;
-    },{replace:true,preventScrollReset:true});
-  }
-  const manufacturers=[...new Map(resource.data?.items.map(row=>[row.manufacturer_id,row.manufacturer])||[])];
-  const byCategory=useMemo(()=>{
-    const index=new Map();
-    for(const {category_id,product_id} of resource.data?.links??[]){
-      if(!index.has(category_id))index.set(category_id,new Set());
-      index.get(category_id).add(product_id);
-    }
-    return index;
-  },[resource.data?.links]);
-  const {name,manufacturer,category,sort}=filter;
-  const rows=useMemo(()=>{
-    const search=name.trim().toLowerCase(),members=byCategory.get(category);
-    const matching=(resource.data?.items??[]).filter(row=>
-      (!manufacturer||row.manufacturer_id===manufacturer)&&(!category||members?.has(row.id))&&
-      row.name.toLowerCase().includes(search));
-    if(sort==='price')matching.sort((a,b)=>(hasPrice(a.price)?Number(a.price):Infinity)-(hasPrice(b.price)?Number(b.price):Infinity));
-    if(sort==='name')matching.sort((a,b)=>a.name.localeCompare(b.name,'ko'));
-    return matching;
-  },[resource.data?.items,byCategory,name,manufacturer,category,sort]);
-  const chips=[
-    ['name','검색어',filter.name],['manufacturer','제조사',new Map(manufacturers).get(filter.manufacturer)||filter.manufacturer],
-    ['category','카테고리',resource.data?.categories.find(row=>row.id===filter.category)?.name||filter.category],
-    ['sort','정렬',filter.sort!=='display'&&(sortLabels[filter.sort]||filter.sort)]
-  ].filter(([, ,value])=>value);
-  return <><Breadcrumb title="휴대폰"/><Section title="휴대폰 전체 모델" reveal={false} description="기종부터 통신사별 요금과 지원금까지 확인하세요.">
-    <div className="filters"><label>모델 검색<input type="search" value={filter.name} onChange={e=>update('name',e.target.value)} placeholder="모델명 입력"/></label>
-      <label>제조사<select value={filter.manufacturer} onChange={e=>update('manufacturer',e.target.value)}><option value="">전체</option>{manufacturers.map(([id,name])=><option key={id} value={id}>{name}</option>)}</select></label>
-      <label>카테고리<select value={filter.category} onChange={e=>update('category',e.target.value)}><option value="">전체</option>{resource.data?.categories.map(row=><option value={row.id} key={row.id}>{row.name}</option>)}</select></label>
-      <label>정렬<select value={filter.sort} onChange={e=>update('sort',e.target.value)}>{Object.entries(sortLabels).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label></div>
-    {chips.length>0&&<ul className="filter-chips" aria-label="적용한 검색 조건">{chips.map(([key,label,value])=>
-      <li key={key}><button type="button" onClick={()=>update(key,'')} aria-label={label+' '+value+' 해제'}>{label} · {value} <span aria-hidden="true">×</span></button></li>)}</ul>}
-    <Status resource={resource} skeleton/>{resource.data&&<div className="results-toolbar"><p role="status">전체 {resource.data.items.length}개 중 <strong>{rows.length}개</strong> 모델</p>{(rows.length>0||!filtered)&&<button type="button" className="btn" disabled={!filtered} onClick={resetFilters}>검색 조건 초기화</button>}</div>}
-    <div className="card-grid columns-4">{rows.map(item=><Link key={item.id} className="service-card catalog-card" to={'/phones/'+item.id}><small>{item.sample?'전시 예시':item.closed?'상담 마감':item.manufacturer}</small>{item.image&&<img src={item.image} alt="" loading="lazy"/>}<h3>{item.name}</h3><p>{hasPrice(item.price)?won(item.price)+'부터':'상담 문의'}</p><span>조건 선택하기 ›</span></Link>)}</div>
-    {resource.data&&!rows.length&&<EmptyCatalog items={resource.data.items} filtered={filtered} onReset={resetFilters}/>}</Section></>;
-}
+export { default as Catalog } from './PhoneCatalog.jsx';
 const selectors=[['carrier','구매할 통신사'],['join_type','가입 유형'],['storage','용량'],['plan_id','요금제']];
 const preferredOptions={carrier:['SKT','KT','LG U+','LGU+'],join_type:['기기변경','신규가입','번호이동']};
 /** @type {import('../../../shared/quote.js').InstallmentMonths[]} */

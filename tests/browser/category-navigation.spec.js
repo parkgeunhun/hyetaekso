@@ -66,7 +66,7 @@ test('home prioritizes phones and links to the manufacturer filter for available
   const brands = catalog.getByRole('navigation', {name: '제조사별 휴대폰'});
   await expect(brands.getByRole('link')).toHaveText(['판매 제조사']);
   await brands.getByRole('link').click();
-  await expect(page.getByRole('combobox', {name:'제조사', exact:true})).toHaveValue('maker-a');
+  await expect(page.getByRole('checkbox', {name:'판매 제조사', exact:true})).toBeChecked();
   await expect(page.locator('a.catalog-card')).toHaveCount(1);
   await expect(page.locator('a.catalog-card')).toContainText('판매 모델');
   await page.unroute('**/api/products');

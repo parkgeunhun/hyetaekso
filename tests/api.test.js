@@ -319,9 +319,16 @@ test('legacy preview configuration does not hide published products from visitor
     const cover='/api/media/'+publicKey,privateCover='/api/media/'+privateKey;
     const product=await saveRecord(db,'products',{manufacturer_id:manufacturer.id,name:'공개 모델',status:'published',image:previewOrigin+cover+'?v=1'});
     await saveRecord(db,'products',{manufacturer_id:manufacturer.id,name:'비공개 모델',status:'draft',image:privateCover});
+    await saveRecord(db,'capacities',{product_id:product.id,name:'512GB',price:1450000});
+    await saveRecord(db,'capacities',{product_id:product.id,name:'256GB',price:1200000});
+    await saveRecord(db,'colors',{product_id:product.id,name:'블랙',image:cover});
     const response=await request('/api/products');
     assert.equal(response.status,200);
-    assert.deepEqual((await response.json()).items.map(item=>item.id),[product.id]);
+    const {items}=await response.json();
+    assert.deepEqual(items.map(item=>item.id),[product.id]);
+    assert.equal(items[0].price,1200000);
+    assert.deepEqual(items[0].colors,['블랙']);
+    assert.deepEqual(items[0].capacities,[{name:'256GB',price:1200000},{name:'512GB',price:1450000}]);
     const image=await request(cover+'?v=1');
     assert.equal(image.status,200);
     assert.equal(image.headers.get('cache-control'),'private, no-store');
