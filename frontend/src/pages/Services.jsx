@@ -6,7 +6,7 @@ import ServiceModelList from './ServiceModelList.jsx';
 import { useSite } from '../layouts/SiteLayout.jsx';
 import { useResource } from '../hooks/data.js';
 import { homeHero, homePromises, heroAppearance, heroSlot, cardSlot, serviceCardTile } from '../../../shared/site-appearance.js';
-import { menuLabel, navigationGroups } from '../../../shared/navigation.js';
+import { menuLabel, visibleServices } from '../../../shared/navigation.js';
 import { BannerMedia, BannerTextPlane } from '../components/BannerCanvas.jsx';
 import { hasDocumentTitle, RichText } from '../components/RichText.jsx';
 import { ConsultationLink } from '../components/ConsultationLink.jsx';
@@ -35,12 +35,10 @@ export function Banner() {
     {banners.length>1&&<div className="banner-controls"><button aria-label="이전 배너" onClick={()=>setIndex((index+banners.length-1)%banners.length)}>‹</button><span>{index+1} / {banners.length}</span><button aria-label="다음 배너" onClick={()=>setIndex((index+1)%banners.length)}>›</button>{settings.banner_autoplay&&!reduced&&<button aria-label={paused?'자동 넘김 재생':'자동 넘김 정지'} onClick={()=>pause(!paused)}>{paused?'▶':'Ⅱ'}</button>}</div>}
   </section>;
 }
-function ServiceDirectory({groups}) {
-  return <div className="service-directory">{groups.map(({id, label, items}) =>
-    <div key={id}><h3>{label}</h3><ul>{items.map(({slug, label: name, description}) =>
-      <li key={slug}><Link to={'/' + slug}><strong>{name}</strong><small>{description}</small></Link></li>
-    )}</ul></div>
-  )}</div>;
+function ServiceDirectory({services}) {
+  return <ul className="service-directory">{services.map(({slug, label, description}) =>
+    <li key={slug}><Link to={'/' + slug}><strong>{label}</strong><small>{description}</small></Link></li>
+  )}</ul>;
 }
 
 export function Home() {
@@ -49,7 +47,7 @@ export function Home() {
   const phones=data.data?.items??[];
   const manufacturers=new Map(phones.filter(phone=>!phone.sample&&!phone.closed&&phone.manufacturer_id&&phone.manufacturer)
     .map(phone=>[phone.manufacturer_id,phone.manufacturer]));
-  const groups=navigationGroups(navigation);
+  const services=visibleServices(navigation);
   return <><Banner/>
     <section className="section wrap phone-showcase" aria-labelledby="home-phones">
       <div className="catalog-intro"><div><h2 id="home-phones">휴대폰</h2><p>모델을 선택하면 통신사별 요금제와 지원금을 비교할 수 있어요.</p></div>
@@ -70,7 +68,7 @@ export function Home() {
     </section>
     {featured.data?.length>0&&<Section title="추천 휴대폰"><div className="card-grid columns-2">{featured.data.map(phone=><Link className="service-card card-body" key={phone.slot} to={'/phones/'+phone.id}>
       <small>{phone.slot==='limited'?'한정 혜택':'추천 휴대폰'}</small>{phone.image&&<img src={phone.image} alt="" loading="lazy"/>}<h3>{phone.name}</h3></Link>)}</div></Section>}
-    {groups.length>0&&<Section title="서비스 안내"><ServiceDirectory groups={groups}/></Section>}
+    {services.length>0&&<Section title="서비스 안내"><ServiceDirectory services={services}/></Section>}
     <Section title={<>혜택소가 <em>약속</em>드립니다</>} className="center"><div className="card-grid columns-3">{homePromises.map(([label,icon,tile],index)=>{
       const card=appearance?.[cardSlot('home',index)];
       return <article className="service-card" key={label}><Art tile={tile} src={card?.image}/><div className="card-body"><h3><Icon name={icon} size={22}/>{card?.title??label}</h3><p>{card?.description??'서비스에 맞는 조건과 이용 방법을 안내합니다.'}</p></div></article>;
@@ -168,7 +166,7 @@ export function Sitemap() {
   const {navigation}=useSite();
   return <Section title="사이트맵">
     <Link to="/phones" className="btn primary sitemap-phones"><Icon name="Smartphone" size={18}/>휴대폰 전체보기</Link>
-    <ServiceDirectory groups={navigationGroups(navigation)}/>
+    <ServiceDirectory services={visibleServices(navigation)}/>
     <h3>게시판</h3><ul>{Object.entries(boardTitles).map(([key,title])=><li key={key}><Link to={'/board/'+key}>{title}</Link></li>)}</ul>
   </Section>;
 }

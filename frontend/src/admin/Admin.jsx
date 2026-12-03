@@ -54,26 +54,35 @@ const titles={
   'support-sources':'지원금 조회 주소','intake-settings':'상담 접수 설정','board-page':'일반 안내 게시판'
 };
 const link=(section,label=entities[section]?.title||titles[section])=>({section,label});
+const links=(...sections)=>sections.map(section=>link(section));
 const serviceTools={
-  mobility:[link('mobility-models')],
-  rental:[link('board-rental'),link('rental-models')],
-  support:['board-notice','board-faq','board-review','board-qna','board-page','contact','privacy','terms'].map(section=>link(section))
+  mobility:links('mobility-models'),
+  rental:links('rental-models','board-rental'),
+  support:links('board-notice','board-faq','board-review','board-qna','board-page')
 };
-const groups=[
-  {label:'휴대폰 관리',items:['phone-registration','products','manufacturers','categories','capacities','colors','highlights','phone-guide','catalog-history','product-analytics'].map(section=>link(section))},
-  {label:'요금제·지원금',items:['carriers','plans','offers','supports','sync','dealer-policies','support-sources'].map(section=>link(section))},
-  {label:'홈',items:[link('page-home','홈 기본 화면'),link('banners')]},
-  ...menu.map(([slug,label])=>({label,items:[
-    link('page-'+slug,'화면·배너'),
-    link('service-'+slug,'추가 안내'),
-    ...(serviceTools[slug]??[])
-  ]})),
-  {label:'고객 및 직원 업무',items:['inbox','feedback','members','intake-settings','lead-trash','staff-notes','mail-settings','staff-account'].map(section=>link(section))},
-  {label:'이미지',items:Object.keys(imageSections).map(section=>link(section))},
-  {label:'공통 설정',items:[link('navigation'),link('appearance'),link('settings'),link('excel')]}
+const adminMenu=[
+  link('dashboard','대시보드'),
+  link('leads','상담'),
+  {label:'휴대폰 관리',items:[
+    ...links('products','phone-registration','plans','offers','supports','sync','dealer-policies'),
+    {label:'상품 기본 설정',items:links('manufacturers','categories','capacities','colors','carriers','support-sources')},
+    {label:'진열·통계·이력',items:links('highlights','phone-guide','product-analytics','catalog-history')}
+  ]},
+  {label:'페이지 관리',items:[
+    {label:'홈',items:[link('page-home','홈 기본 화면'),link('banners')]},
+    ...menu.map(([slug,label])=>({label,items:[
+      link('page-'+slug,'화면·배너'),link('service-'+slug,'추가 안내'),...(serviceTools[slug]??[])
+    ]}))
+  ]},
+  {label:'고객 관리',items:links('members','intake-settings','lead-trash')},
+  {label:'직원 업무',items:links('inbox','staff-notes','feedback')},
+  {label:'사이트 설정',items:[
+    ...links('navigation','appearance','settings'),
+    {label:'이미지 보관함',items:links(...Object.keys(imageSections))},
+    {label:'회사 정보·약관',items:links('contact','privacy','terms')},
+    ...links('mail-settings','staff-account','excel')
+  ]}
 ];
-
-const adminMenu=[link('dashboard','대시보드'),link('leads','상담'),...groups];
 
 const time=(value,timeZone)=>value?new Date(Number(value)).toLocaleString('ko-KR',{timeZone}):'기록 없음';
 const syncLabels={waiting:'실제 상품 대기',unconfigured:'연결 설정 필요',success:'갱신 완료',partial:'일부 갱신',empty:'일치 조건 없음',failed:'갱신 실패'};
