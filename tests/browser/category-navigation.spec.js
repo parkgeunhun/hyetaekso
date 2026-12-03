@@ -75,7 +75,7 @@ test('home prioritizes phones and links to the manufacturer filter for available
   await expect(catalog.getByRole('link', {name:'휴대폰 전체보기'})).toBeVisible();
 });
 
-test('home service marks load for every category and respond to pointer, keyboard and reduced motion', async ({page}) => {
+test('home service photos load for every category and respond to pointer, keyboard and reduced motion', async ({page}) => {
   await page.emulateMedia({reducedMotion:'no-preference'});
   await page.setViewportSize({width:1280,height:900});
   await page.route('**/api/site', route => route.fulfill({json:{
@@ -84,26 +84,28 @@ test('home service marks load for every category and respond to pointer, keyboar
   await page.goto('/');
   const gallery=page.locator('.service-gallery');
   const links=gallery.getByRole('link');
-  const marks=links.locator('.service-mark use');
-  await expect(marks).toHaveCount(defaultNavigation.length);
-  expect(await marks.evaluateAll(nodes=>nodes.map(node=>node.getAttribute('href'))))
-    .toEqual(defaultNavigation.map(({slug})=>'/media/service-marks.svg#'+slug));
-  await expect.poll(()=>marks.evaluateAll(nodes=>nodes.every(node=>node.getBBox().width>0))).toBe(true);
+  const photos=links.locator('img.service-photo');
+  await gallery.scrollIntoViewIfNeeded();
+  await expect(photos).toHaveCount(defaultNavigation.length);
+  expect(await photos.evaluateAll(images=>images.map(image=>image.getAttribute('src'))))
+    .toEqual(defaultNavigation.map(({slug})=>'/media/service-showroom/'+slug+'.webp'));
+  await expect.poll(()=>photos.evaluateAll(images=>images.every(image=>image.complete&&image.naturalWidth>0))).toBe(true);
+  await expect(links.locator('strong svg')).toHaveCount(0);
 
   const first=links.first(), second=links.nth(1);
   const touch={pointerType:'touch',isPrimary:true};
   await first.dispatchEvent('pointerdown',touch);
-  await expect(first.locator('.service-mark')).not.toHaveCSS('transform','none');
+  await expect(first.locator('.service-photo')).not.toHaveCSS('transform','none');
   await first.dispatchEvent('pointercancel',touch);
-  await expect(first.locator('.service-mark')).toHaveCSS('transform','none');
+  await expect(first.locator('.service-photo')).toHaveCSS('transform','none');
   await first.hover();
-  await expect(first.locator('.service-mark')).not.toHaveCSS('transform','none');
+  await expect(first.locator('.service-photo')).not.toHaveCSS('transform','none');
   await first.focus();
   await page.keyboard.press('Tab');
   await expect(second).toBeFocused();
-  await expect(second.locator('.service-mark')).not.toHaveCSS('transform','none');
+  await expect(second.locator('.service-photo')).not.toHaveCSS('transform','none');
   await page.emulateMedia({reducedMotion:'reduce'});
-  await expect(second.locator('.service-mark')).toHaveCSS('transform','none');
+  await expect(second.locator('.service-photo')).toHaveCSS('transform','none');
   await page.setViewportSize({width:320,height:740});
   expect(await gallery.evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length)).toBe(2);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
@@ -150,11 +152,11 @@ test('the menu editor keeps saved names, order and visibility in the header, hom
   await expect(nav.getByRole('link')).toHaveText(['휴대폰',...items.filter(item=>item.visible).map(item=>item.label)]);
   const rental=page.locator('.service-gallery a').first();
   await expect(rental).toContainText('가전 렌탈');
-  await expect(rental.locator('use')).toHaveAttribute('href','/media/service-marks.svg#rental');
+  await expect(rental.locator('img')).toHaveAttribute('src','/media/service-showroom/rental.webp');
   await expect(page.locator('.service-gallery a[href="/insurance"]')).toHaveCount(0);
   await page.emulateMedia({reducedMotion:'no-preference'});
   await rental.hover();
-  await expect(rental.locator('.service-mark')).toHaveCSS('transform','none');
+  await expect(rental.locator('.service-photo')).toHaveCSS('transform','none');
   await page.goto('/sitemap');
   const main = page.getByRole('main');
   await expect(main.getByRole('link').first()).toHaveAttribute('href','/phones');
