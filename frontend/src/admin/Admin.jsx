@@ -253,7 +253,7 @@ function Workspace({user,logout,site}) {
     <main className="admin-main"><header className="admin-toolbar"><button ref={menuToggle} className="btn admin-menu-toggle" aria-controls="admin-sidebar" aria-expanded={nav} onClick={()=>setNav(!nav)}>관리 메뉴 ☰</button><span>혜택소 관리자 › {entities[section]?.title||titles[section]||'대시보드'}</span><span>{user.username}</span></header>
       <div className="admin-work">{error&&<p role="alert" className="message error">{error} <button className="btn" onClick={refresh}>다시 시도</button></p>}
       {section==='dashboard'&&<Dashboard/>}
-      {section==='highlights'&&<Highlights products={refs.products}/>} {section==='product-analytics'&&<ProductAnalytics/>} {section==='inbox'&&<Inbox/>}
+      {section==='highlights'&&<Highlights products={refs.products} capacities={refs.capacities}/>} {section==='product-analytics'&&<ProductAnalytics/>} {section==='inbox'&&<Inbox/>}
       {section==='feedback'&&<StaffFeedback/>}
       {section==='appearance'&&<AppearanceEditor page="공통" onChanged={site.retry}/>}
       {Object.hasOwn(pageSections,section)&&<AppearanceEditor key={section} page={pageSections[section]} onChanged={site.retry}/>}

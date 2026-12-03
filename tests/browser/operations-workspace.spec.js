@@ -30,12 +30,18 @@ test('a member can sign up and staff can record a private dealer policy',async({
       const limited=panel.getByRole('combobox',{name:'한정 혜택',exact:true});
       await expect(limited).toBeVisible();
       await limited.selectOption(product.id);
+      const tagline=panel.getByRole('textbox',{name:'한정 혜택 강조 문구'});
+      await tagline.fill('혜택을 확인해 보세요');
+      await expect(panel.locator('.highlight-preview .phone-pick')).toContainText('혜택을 확인해 보세요');
+      await expect(panel.locator('.highlight-preview .phone-pick')).toContainText('맞춤 견적 확인');
       await panel.getByRole('button',{name:'홈 추천 저장'}).click();
       await expect(panel.getByText('홈 추천을 저장했습니다.')).toBeVisible();
       await panel.reload();
       await expect(limited).toHaveValue(product.id);
+      await expect(tagline).toHaveValue('혜택을 확인해 보세요');
       await page.goto('/');
       await expect(page.getByRole('heading',{name:'시험 추천 모델',exact:true})).toBeVisible();
+      await expect(page.locator('.pick-grid.single .phone-pick')).toContainText('혜택을 확인해 보세요');
       await panel.goto('/admin/product-analytics');
       await expect(panel.getByRole('columnheader',{name:'조건 선택',exact:true})).toBeVisible();
       await expect(panel.getByRole('rowheader',{name:'시험 추천 모델',exact:true})).toBeVisible();

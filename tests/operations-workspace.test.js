@@ -101,6 +101,24 @@ test('staff policy, catalog revisions, service publications and mail confirmatio
     await db.run('UPDATE products SET sample=0 WHERE id=?',['demo-0']);
     assert.equal((await call('admin/highlights','PUT',{limited:'demo-0',recommended:''},admin)).status,200);
     assert.deepEqual((await (await call('highlights')).json()).map(p=>p.id),['demo-0']);
+    const highlights={limited:'demo-0',recommended:''};
+    const saveHighlights=fields=>call('admin/highlights','PUT',fields,admin);
+    const tagline='한눈에 비교하는 요금제';
+    assert.equal((await saveHighlights({...highlights,limited_text:'  '+tagline+'  '})).status,200);
+    assert.equal((await saveHighlights(highlights)).status,200);
+    for(const invalidText of ['가'.repeat(41),'두\n줄',123]){
+      assert.equal((await saveHighlights({...highlights,limited_text:invalidText})).status,400);
+    }
+    assert.equal((await (await call('admin/highlights','GET',undefined,admin)).json()).limited_text,tagline);
+    const [highlight]=await (await call('highlights')).json();
+    assert.equal(highlight.tagline,tagline);
+    assert.ok(highlight.manufacturer);
+    await saveHighlights({...highlights,recommended:'demo-0'});
+    assert.deepEqual((await (await call('highlights')).json()).map(p=>p.slot),['limited']);
+    await saveHighlights({limited:'',recommended:''});
+    assert.deepEqual(await (await call('highlights')).json(),[]);
+    assert.equal((await saveHighlights(highlights)).status,200);
+    assert.equal((await (await call('highlights')).json())[0].tagline,'');
     for(const kind of ['view','configure'])assert.equal((await call('product-events/demo-0','POST',{kind})).status,200);
     assert.deepEqual(await (await call('popular-phones')).json(),[{id:'demo-0',name:preview.name}]);
     await db.run('UPDATE leads SET quote=? WHERE receipt=?',[JSON.stringify({productId:'demo-0'}),receipt]);

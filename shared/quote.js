@@ -22,7 +22,7 @@ export function won(value) {
  * @typedef {QuotePrices & Required<PhoneSelection> & {id: string, version: string, plan: string}} PhoneOffer
  * @typedef {{id: string, name: string, sample: number, closed: number, image?: string,
  *   manufacturer_id: string, manufacturer: string, price: number | null, monthly_from?: number | null, monthly_by_term?: Partial<Record<24 | 36, number | null>>,
- *   capacities?: {name: string, price: number}[], colors?: string[]}} CatalogItem
+ *   capacities?: {name: string, price: number}[], colors?: string[], color_images?: string[]}} CatalogItem
  * @typedef {{items: CatalogItem[], categories: {id: string, name: string}[],
  *   links: {category_id: string, product_id: string}[]}} PhoneCatalog
  * @typedef {{id: string, name: string, sample: number, closed: number, image?: string, description?: string,

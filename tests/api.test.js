@@ -397,6 +397,7 @@ test('legacy preview configuration does not hide published products from visitor
     assert.deepEqual(items.map(item=>item.id),[product.id]);
     assert.equal(items[0].price,1200000);
     assert.deepEqual(items[0].colors,['블랙']);
+    assert.deepEqual(items[0].color_images,[cover]);
     assert.deepEqual(items[0].capacities,[{name:'256GB',price:1200000},{name:'512GB',price:1450000}]);
     const image=await request(cover+'?v=1');
     assert.equal(image.status,200);
