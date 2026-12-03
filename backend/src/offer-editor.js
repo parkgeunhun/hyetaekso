@@ -10,12 +10,12 @@ const namedOffers=`SELECT o.*, cap.product_id, cap.price, p.fee, p.enabled, p.ca
 
 export function listAdminOffers(db) {
   return db.all(`${namedOffers}
-    ORDER BY pr.sort_order,pr.name,cap.price,cap.name,c.name,p.fee,p.name,o.join_type,o.id LIMIT 2000`);
+    ORDER BY pr.sort_order,pr.name,cap.price,cap.name,c.name,p.fee,p.name,o.join_type,o.id`);
 }
 
 export function listAdminSupports(db) {
   return db.all(`SELECT s.*, o.join_type, ${offerNames} ${offerTables}
-    JOIN supports s ON s.offer_id=o.id ORDER BY pr.name,cap.price,cap.name,c.name,p.name,o.join_type,s.mode,s.id LIMIT 2000`);
+    JOIN supports s ON s.offer_id=o.id ORDER BY pr.name,cap.price,cap.name,c.name,p.name,o.join_type,s.mode,s.id`);
 }
 
 const fields=Object.entries(definitions.offers);

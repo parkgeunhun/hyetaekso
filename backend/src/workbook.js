@@ -11,7 +11,8 @@ export async function exportWorkbook(db,table,format) {
   const workbook=new ExcelJS.Workbook(),sheet=workbook.addWorksheet(table);
   const fields=keys(table);
   sheet.addRow(fields);
-  const rows=await db.all('SELECT * FROM '+table+(table==='supports'?" WHERE mode='manual'":'')+' ORDER BY id LIMIT 2000');
+  const limit=table==='offers'||table==='supports'?'':' LIMIT 2000';
+  const rows=await db.all('SELECT * FROM '+table+(table==='supports'?" WHERE mode='manual'":'')+' ORDER BY id'+limit);
   for (const row of rows) {
     if (table==='products') row.categories=(await db.all('SELECT category_id FROM product_categories WHERE product_id=?',[row.id])).map(item=>item.category_id).join(',');
     sheet.addRow(fields.map(key=>row[key]??''));

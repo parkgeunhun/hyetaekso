@@ -34,15 +34,25 @@ export function activeOffers(db) {
   return db.all(offerSql+' WHERE '+available+' ORDER BY o.id');
 }
 /** @returns {Promise<import('../../shared/quote.js').PhoneProduct>} */
-export async function product(db,id) {
+export async function product(db,id,followCapacityLink=false) {
   id=text(id,'휴대폰',64);
   const [item]=await db.all(`SELECT p.*,m.name AS manufacturer FROM products p
     JOIN manufacturers m ON m.id=p.manufacturer_id WHERE p.id=? AND p.status='published'`,[id]);
+  if (!item && followCapacityLink) {
+    // A bookmarked capacity may now belong to a consolidated model.
+    const [target]=await db.all("SELECT c.product_id,c.name FROM settings s JOIN capacities c ON c.id=s.value WHERE s.id=?",['phone-link:'+id]);
+    if(target) return {...await product(db,target.product_id),linkedFrom:id,preferredStorage:target.name};
+  }
   if (!item) throw new ApiError(404,'not_found','휴대폰을 찾을 수 없습니다.');
   const rows=await db.all(offerSql+' WHERE cap.product_id=? AND '+available,[id]);
   const snapshots=await db.all('SELECT s.* FROM supports s JOIN offers o ON o.id=s.offer_id JOIN capacities c ON c.id=o.capacity_id WHERE c.product_id=?',[id]);
+  const byOffer=new Map();
+  for(const snapshot of snapshots){
+    if(!byOffer.has(snapshot.offer_id))byOffer.set(snapshot.offer_id,[]);
+    byOffer.get(snapshot.offer_id).push(snapshot);
+  }
   return {...item,colors:await db.all('SELECT name,image FROM colors WHERE product_id=? ORDER BY name',[id]),offers:rows.map(row=>{
-    const result={...row,...pickSupport(row,snapshots.filter(s=>s.offer_id===row.id))};
+    const result={...row,...pickSupport(row,byOffer.get(row.id)??[])};
     return {...result,version:digest(JSON.stringify([supportSignature(row),row.plan,row.extra,result.support,result.support_known]))};
   })};
 }

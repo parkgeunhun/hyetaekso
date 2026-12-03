@@ -5,6 +5,31 @@ const phone={id:'ux-phone',name:'견적 확인 모델',colors:[],sample:0,closed
 const offer={id:'ux-offer',carrier:'SKT',join_type:'기기변경',storage:'256GB',plan_id:'standard',plan:'기본 요금제',
   price:1200000,fee:69000,extra:120000,support:240000,support_known:true,version:'initial'};
 
+test('a capacity link preselects storage and keeps a valid quote across colours, plans and carriers',async({page})=>{
+  const colors=[{name:'라벤더',image:'/media/phone-0.svg'},{name:'크림',image:'/media/phone-1.svg'}];
+  const offers=['SKT','KT'].flatMap(carrier=>['256GB','512GB','1TB'].flatMap((storage,i)=>
+    [109000,45000].map(fee=>({...offer,id:carrier+storage+fee,carrier,storage,price:offer.price+i*240000,
+      plan_id:carrier+fee,plan:fee===45000?'라이트':'프리미엄',fee}))));
+  await page.route('**/api/products/old-capacity',route=>route.fulfill({json:{...phone,linkedFrom:'old-capacity',preferredStorage:'512GB',colors,offers}}));
+  await page.route('**/api/product-events/**',route=>route.fulfill({status:204}));
+  await page.goto('/phones/old-capacity?months=24');
+  const panel=page.getByRole('region',{name:'구매 조건 선택'});
+  const button=name=>panel.getByRole('button',{name,exact:true});
+  await expect(button('512GB')).toHaveAttribute('aria-pressed','true');
+  await button('크림').click();
+  await expect(page.locator('.phone-media img')).toHaveAttribute('src',colors[1].image);
+  const plan=panel.getByRole('combobox',{name:'요금제',exact:true});
+  await plan.selectOption('SKT109000');
+  await button('KT').click();
+  await expect(plan).toHaveValue('KT109000');
+  await button('1TB').click();
+  await expect(plan).toHaveValue('KT109000');
+  await expect(page.locator('.quote-dock')).toContainText('1TB');
+  await page.locator('.quote-dock a').click();
+  const details=page.getByRole('textbox',{name:'문의 내용',exact:true});
+  for(const text of ['크림','KT','1TB','프리미엄'])expect(await details.inputValue()).toContain(text);
+});
+
 test('phone photos share desktop space with options and zoom without resetting the quote',async({page})=>{
   const colors=[{name:'블랙',image:'/media/phone-0.svg'},{name:'실버',image:'/media/phone-1.svg'}];
   await page.route('**/api/products/ux-phone',route=>route.fulfill({json:{...phone,colors,offers:[offer]}}));

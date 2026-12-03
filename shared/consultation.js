@@ -9,7 +9,7 @@ import { won } from './quote.js';
  * @typedef {import('./quote.js').QuoteInput & {color: string, selection: PhoneSelection}} PhoneQuoteInput
  * @typedef {{model: string, storage?: string, carrier?: string, plan?: string, monthly?: number,
  *   pending?: boolean, configured: boolean}} QuoteSummary
- * @typedef {{detail: string, quoteInput: PhoneQuoteInput, summary: QuoteSummary,
+ * @typedef {{detail: string, quoteInput: PhoneQuoteInput, summary: QuoteSummary, linkedFrom?: string,
  *   resetConditions: () => void, onQuoteChanged: () => void}} PhoneConsultation
  */
 

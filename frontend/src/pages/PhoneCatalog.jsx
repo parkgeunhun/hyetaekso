@@ -15,6 +15,7 @@ import { Breadcrumb, Modal, Status } from '../components/common.jsx';
 import { useResource } from '../hooks/data.js';
 import { hasPrice, won } from '../services/money.js';
 import { isPublicPhone } from '../../../shared/quote.js';
+import { phoneSwatch } from './phone-colors.js';
 import './phone-catalog.css';
 
 const sortLabels = {
@@ -33,21 +34,6 @@ const priceBands = [
 const states = { regular: '일반 상품', closed: '상담 마감' };
 const stateOf = (item) => (item.closed ? 'closed' : 'regular');
 const favoritesKey = 'hyetaekso-favorite-phones';
-const colorChips = {
-  블랙: '#242733',
-  그라파이트: '#585a60',
-  실버: '#d4d8df',
-  화이트: '#fff',
-  블루: '#7597ca',
-  라벤더: '#c8aedf',
-  핑크: '#f4bbca',
-  그린: '#91b3a4',
-  네이비: '#2e4363',
-  골드: '#dfc6a2',
-  퍼플: '#9f85c5',
-  민트: '#a5dbcc',
-  그레이: '#a5a7a9'
-};
 const detailUrl = (item, months) => '/phones/' + encodeURIComponent(item.id) + '?months=' + months;
 
 function readFavorites() {
@@ -151,11 +137,11 @@ function CatalogCard({ months, item, favorite, onFavorite, compared, limit, onCo
                 {colors
                   .slice(0, 5)
                   .map((color) =>
-                    colorChips[color] ? (
+                    phoneSwatch(color) ? (
                       <i
                         aria-hidden="true"
                         key={color}
-                        style={{ backgroundColor: colorChips[color] }}
+                        style={{ backgroundColor: phoneSwatch(color) }}
                       />
                     ) : (
                       <span key={color}>{color}</span>

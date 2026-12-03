@@ -14,6 +14,7 @@ import { ConsultationLink,useConsultation } from '../components/ConsultationLink
 import { discountOptions,phoneInquiry } from '../../../shared/consultation.js';
 
 import { hasPrice, won } from '../services/money.js';
+import { phoneSwatch } from './phone-colors.js';
 
 export { default as Catalog } from './PhoneCatalog.jsx';
 const selectors=[['carrier','구매할 통신사'],['join_type','가입 유형'],['storage','용량'],['plan_id','요금제']];
@@ -96,7 +97,8 @@ function PurchaseOptions({label,options,selected,onSelect,hints,help,comparison,
     <div className="purchase-buttons" style={gridStyle}>
       {options.map(([value,name])=><button key={value} type="button" title={hints?.[name]} aria-pressed={selected===value}
         aria-label={comparison?name:undefined} aria-describedby={comparison?comparisonId+value:undefined}
-        onClick={()=>onSelect(value)}>{name}
+        onClick={()=>onSelect(value)}>
+        {label==='색상'&&phoneSwatch(name)&&<i className="phone-swatch" aria-hidden="true" style={{backgroundColor:phoneSwatch(name)}}/>}{name}
         {label==='할인 방식'&&<small className="discount-subtitle">{value==='support'?'기기값 바로 할인':'매달 통신비 25% 할인'}</small>}
         {comparison&&(value==='support'||value==='contract')&&
           <OptionCost comparison={comparison} mode={value==='support'?'support':'contract'} id={comparisonId+value}/>}</button>)}
@@ -166,7 +168,10 @@ function Calculator({item,retry}) {
   const [params]=useSearchParams();
   const term=params.get('months');
   const initialMonths=term==='36'?36:24;
-  const [preset]=useState(()=>initialQuote(item.offers,initialMonths,term==='24'||term==='36'));
+  const [preset]=useState(()=>{
+    const linked=item.preferredStorage?item.offers.filter(row=>row.storage===item.preferredStorage):[];
+    return initialQuote(linked.length?linked:item.offers,initialMonths,term==='24'||term==='36');
+  });
   const [selection,setSelection]=useState(/** @type {import('../../../shared/quote.js').PhoneSelection} */ (preset.selection));
   const [color,setColor]=useState(item.colors[0]?.name||'');
   const [mode,setMode]=useState(/** @type {import('../../../shared/quote.js').DiscountMode} */ (preset.mode));
@@ -189,8 +194,13 @@ function Calculator({item,retry}) {
       const next={...prior,[selectors[level][0]]:value};
       for(let i=level+1;i<selectors.length;i++) {
         const key=selectors[i][0];
-        const available=[...new Set(options(i,next).map(row=>row[key]))];
+        const candidates=options(i,next);
+        const available=[...new Set(candidates.map(row=>row[key]))];
         if(available.length===1)next[key]=available[0];
+        else if(key==='plan_id'&&next.storage&&next.join_type&&next.carrier&&!available.includes(next.plan_id)){
+          const fee=item.offers.find(row=>row.plan_id===prior.plan_id)?.fee??0;
+          next.plan_id=candidates.sort((a,b)=>Math.abs(a.fee-fee)-Math.abs(b.fee-fee)||a.fee-b.fee)[0]?.plan_id;
+        }
         else if(!available.includes(next[key]))delete next[key];
       }
       return next;
@@ -208,6 +218,7 @@ function Calculator({item,retry}) {
   const setPhone=useConsultation()?.setPhone;
   /** @type {import('../../../shared/consultation.js').PhoneConsultation} */
   const phoneRequest=useMemo(()=>({
+    linkedFrom:item.linkedFrom,
     detail:phoneInquiry({model:item.name,color,selection,row,result,mode:hasOffers?mode:null,months:hasOffers?months:null}),
     summary:{model:item.name,storage:selection.storage,carrier:selection.carrier,plan:row?.plan,monthly:result?.monthly,
       pending:result?.pending,configured:Boolean(row)},
@@ -228,10 +239,13 @@ function Calculator({item,retry}) {
     <PhonePhoto key={JSON.stringify(pictures)} sources={pictures} label={[item.name,color].filter(Boolean).join(' ')} description={item.description}/>
     <div>
       <section className="form-panel purchase-panel" aria-labelledby="purchase-heading"><h2 id="purchase-heading">구매 조건 선택</h2>
-      {item.colors.length>0&&<PurchaseOptions label="색상" options={item.colors.map(({name})=>[name,name])} selected={color} onSelect={setColor}/>}
+      {item.colors.length>0&&<PurchaseOptions label="색상" options={item.colors.map(({name})=>[name,name])} selected={color} onSelect={setColor}>
+        {color&&!item.colors.find(entry=>entry.name===color)?.image&&<small>대표 이미지로 표시됩니다. 실제 색상은 선택하신 옵션에 따라 달라집니다.</small>}
+      </PurchaseOptions>}
       {hasOffers&&selectors.map(([key,label],level)=>{
         const choices=options(level,selection);
         if(key==='plan_id')choices.sort((a,b)=>a.fee-b.fee||a.plan.localeCompare(b.plan,'ko'));
+        if(key==='storage')choices.sort((a,b)=>a.price-b.price||a.storage.localeCompare(b.storage,'ko',{numeric:true}));
         const available=[...new Map(choices.map(option=>[option[key],key==='plan_id'?option.plan+' · '+won(option.fee):option[key]]))];
         if(preferredOptions[key])available.sort(([left],[right])=>optionOrder(key,left)-optionOrder(key,right));
         if(key==='plan_id')return <div className="purchase-plan" key={key}>
@@ -267,5 +281,5 @@ export function PhoneDetail() {
   const {id}=useParams();
   /** @type {import('../hooks/data.js').Resource<import('../../../shared/quote.js').PhoneProduct>} */
   const resource=useResource(id?'/products/'+encodeURIComponent(id):null,{keepData:true});
-  return <><Breadcrumb title="휴대폰 상세"/><Section title={resource.data?.name||'휴대폰 상세'} className="phone-quote-page" reveal={false}><Status resource={resource} skeleton/>{resource.data&&<QuoteHelpScope key={resource.data.id}><Calculator item={resource.data} retry={resource.retry}/></QuoteHelpScope>}</Section></>;
+  return <><Breadcrumb title="휴대폰 상세"/><Section title={resource.data?.name||'휴대폰 상세'} className="phone-quote-page" reveal={false}><Status resource={resource} skeleton/>{resource.data&&<QuoteHelpScope key={resource.data.id+':'+(resource.data.preferredStorage??'')}><Calculator item={resource.data} retry={resource.retry}/></QuoteHelpScope>}</Section></>;
 }

@@ -80,7 +80,8 @@ export default function ConsultationDialog({children,service,fromPhone}) {
   const productId=useMatch('/phones/:id')?.params.id;
   /** @type {import('./ConsultationLink.jsx').ConsultationActions['setPhone']} */
   const setPhone=useCallback(quote=>setRegistration(quote?{pathname,quote}:null),[pathname]);
-  const currentPhone=registration?.pathname===pathname&&registration.quote.quoteInput.productId===productId?registration.quote:null;
+  const quote=registration?.quote;
+  const currentPhone=quote&&registration.pathname===pathname&&(quote.linkedFrom??quote.quoteInput.productId)===productId?quote:null;
   useEffect(()=>{
     setRegistration(previous=>previous?.pathname===pathname?previous:null);
     setRequest(null);setBusy(false);opener.current=null;
