@@ -1,5 +1,6 @@
 import {useRef, useState} from 'react';
 import {Link, useNavigate, useSearchParams} from 'react-router-dom';
+import {RotateCcw, Trash2} from 'lucide-react';
 import {feedbackKinds, feedbackLimits, feedbackStatuses} from '../../../shared/staff-feedback.js';
 import {Modal, Status} from '../components/common.jsx';
 import {useResource} from '../hooks/data.js';
@@ -35,25 +36,78 @@ function ReportMeta({report}) {
   </div>;
 }
 
-function FeedbackGroup({status, params}) {
-  const label = feedbackStatuses[status], pageKey = status + 'Page';
+function FeedbackMove({item, onClose, onMoved, onConflict}) {
+  const restore = item.status === 'trash';
+  const action = restore ? '복구' : '삭제';
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  async function confirm() {
+    if (busy) return;
+    setBusy(true);
+    setError('');
+    try {
+      const result = await api(boardPath + '/' + encodeURIComponent(item.id), {
+        method: restore ? 'PATCH' : 'DELETE',
+        body: {revision: item.revision, ...(restore ? {action: 'restore'} : {})}
+      });
+      onMoved(result.status);
+    } catch (cause) {
+      if (cause.code === 'feedback_changed' || cause.code === 'not_found') onConflict(cause.message);
+      else setError(cause.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return <Modal title={'제보 ' + action} className="feedback-confirm" onClose={() => {if (!busy) onClose();}}>
+    <strong className="feedback-text">{item.title}</strong>
+    <p>{restore ? '삭제 전 처리 상태와 코멘트를 함께 복구합니다.' : '이 제보를 휴지통으로 이동할까요? 처리 이력과 코멘트는 복구할 수 있습니다.'}</p>
+    {error && <p className="message error" role="alert">{error}</p>}
+    <div className="actions">
+      <button type="button" className="btn" disabled={busy} onClick={onClose}>취소</button>
+      <button type="button" className={'btn ' + (restore ? 'primary' : 'danger')} disabled={busy} onClick={confirm}>
+        {busy ? action + ' 중…' : action}
+      </button>
+    </div>
+  </Modal>;
+}
+
+function FeedbackGroup({status, params, onNotice}) {
+  const trash = status === 'trash';
+  const label = trash ? '휴지통' : feedbackStatuses[status], pageKey = status + 'Page';
+  const navigate = useNavigate();
+  const [selected, setSelected] = useState(null);
   const query = new URLSearchParams({status, page: params.get(pageKey) || '1'});
   if (params.get('kind')) query.set('kind', params.get('kind'));
   const list = useResource(boardPath + '?' + query);
   const data = list.data;
+  function refresh(message, moved = false) {
+    setSelected(null);
+    onNotice(message);
+    if (moved && data.page > 1 && data.items.length === 1 && !data.hasMore) {
+      navigate(boardUrl(params, {[pageKey]: data.page === 2 ? null : data.page - 1}), {replace: true, preventScrollReset: true});
+    } else list.retry();
+  }
   return <section className="admin-panel feedback-group" aria-label={label}>
     <h2 className="feedback-status" data-state={status}>{label}</h2>
+    {data?.total != null && <span className="feedback-count">{data.total}건</span>}
     <Status resource={list}/>
     {data && <>
-      {data.items.length === 0 && <p className="feedback-empty">표시할 제보가 없습니다.</p>}
+      {data.items.length === 0 && <p className="feedback-empty">{trash ? '삭제된 제보가 없습니다.' : '표시할 제보가 없습니다.'}</p>}
       <ul className="feedback-list">{data.items.map(item => <li key={item.id}>
-        <Link className="feedback-item-link" to={boardUrl(params, {report: item.id})}>
+        {trash ? <strong className="feedback-text">{item.title}</strong> : <Link className="feedback-item-link" to={boardUrl(params, {report: item.id})}>
           <strong>{item.title}</strong><span aria-hidden="true">{status === 'done' ? '상세 보기' : '처리하기'} ›</span>
-        </Link>
+        </Link>}
         <p className="feedback-text feedback-preview">{item.details}</p>
         {item.completion_note && <div className="feedback-completion"><strong>완료 코멘트</strong>
           <p className="feedback-text feedback-preview">{item.completion_note}</p></div>}
-        <ReportMeta report={item}/>
+        <div className="feedback-item-footer">
+          <ReportMeta report={item}/>
+          <button type="button" className={'feedback-move' + (trash ? ' restore' : '')}
+            aria-label={item.title + (trash ? ' 복구' : ' 삭제')} onClick={() => setSelected(item)}>
+            {trash ? <RotateCcw size={15} aria-hidden="true"/> : <Trash2 size={15} aria-hidden="true"/>}
+            {trash ? '복구' : '삭제'}
+          </button>
+        </div>
       </li>)}</ul>
       {(data.page > 1 || data.hasMore) && <nav className="feedback-pages" aria-label={label + ' 목록 페이지'}>
         {data.page > 1 && <Link to={boardUrl(params, {[pageKey]: data.page === 2 ? null : data.page - 1})}>이전 페이지</Link>}
@@ -61,10 +115,12 @@ function FeedbackGroup({status, params}) {
         {data.hasMore && <Link to={boardUrl(params, {[pageKey]: data.page + 1})}>다음 페이지</Link>}
       </nav>}
     </>}
+    {selected && <FeedbackMove item={selected} onClose={() => setSelected(null)} onConflict={refresh}
+      onMoved={target => refresh(trash ? feedbackStatuses[target] + ' 상태로 복구했습니다.' : '제보를 휴지통으로 이동했습니다.', true)}/>}
   </section>;
 }
 
-function FeedbackForm({report, focusTitle, onSaved, onConflict, onBusy}) {
+function FeedbackForm({report, draft, onDraft, focusTitle, onSaved, onConflict, onBusy}) {
   const pending = useRef(null);
   const [busy, setBusy] = useState(false);
   const [target, setTarget] = useState('');
@@ -97,7 +153,7 @@ function FeedbackForm({report, focusTitle, onSaved, onConflict, onBusy}) {
       const path = report ? boardPath + '/' + encodeURIComponent(report.id) : boardPath;
       await api(path, {method: 'POST', body: {...fields, requestId: pending.current.id}});
       pending.current = null;
-      form.reset();
+      if (report) form.reset();
       onSaved(report?.status, target);
     } catch (cause) {
       setError(cause.message);
@@ -126,8 +182,10 @@ function FeedbackForm({report, focusTitle, onSaved, onConflict, onBusy}) {
           <textarea name="note" rows={3} maxLength={feedbackLimits.note} required={completing}/>
         </label>
       </> : <>
-        <label>제목<input name="title" maxLength={feedbackLimits.title} required autoFocus={focusTitle}/></label>
-        <label>내용<textarea name="details" rows={3} maxLength={feedbackLimits.details} required/></label>
+        <label>제목<input name="title" maxLength={feedbackLimits.title} required autoFocus={focusTitle}
+          value={draft.title} onChange={event => onDraft({...draft, title: event.target.value})}/></label>
+        <label>내용<textarea name="details" rows={3} maxLength={feedbackLimits.details} required
+          value={draft.details} onChange={event => onDraft({...draft, details: event.target.value})}/></label>
       </>}
       {error && <p className="message error" role="alert">{error}</p>}
       <button className="btn primary" type="submit">
@@ -151,7 +209,7 @@ function FeedbackDetail({id, onClose, onSaved, onConflict}) {
       <section aria-label="처리 이력"><h3>처리 이력</h3>
         {report.updates.length ? <ol className="feedback-history">{report.updates.map(update => <li key={update.id}>
           <ReportMeta report={update}/>
-          {update.status && <strong>상태 변경 · {feedbackStatuses[update.status]}</strong>}
+          {update.status && <strong>{update.status === 'trash' ? '휴지통으로 이동' : '상태 변경 · ' + feedbackStatuses[update.status]}</strong>}
           {update.note && <p className="feedback-text">{update.note}</p>}
         </li>)}</ol> : <p className="feedback-empty">아직 등록된 처리 이력이 없습니다.</p>}
       </section>
@@ -164,13 +222,17 @@ export default function StaffFeedback() {
   const navigate = useNavigate();
   const [version, setVersion] = useState(0);
   const [notice, setNotice] = useState('');
+  const [draft, setDraft] = useState({title: '', details: ''});
   const listParams = listParamsFor(params);
+  const trash = params.get('trash') === '1';
   const id = params.get('report');
 
   function saved(previous, target) {
     const changes = {};
     if (!previous) {
+      setDraft({title: '', details: ''});
       changes.kind = null;
+      changes.trash = null;
       changes.openPage = null;
       setNotice('제보를 추가했습니다.');
     } else if (target) {
@@ -186,19 +248,24 @@ export default function StaffFeedback() {
 
   return <>
     <div className="admin-head"><h1>버그·요청사항 제보</h1></div>
-    <FeedbackForm focusTitle={!id && params.get('write') === '1'} onSaved={saved}/>
+    <FeedbackForm draft={draft} onDraft={setDraft} focusTitle={!id && params.get('write') === '1'} onSaved={saved}/>
     {notice && <p className="message" role="status">{notice}</p>}
-    <label className="feedback-kind-filter">유형 필터
-      <select value={listParams.get('kind') || ''} onChange={event => {
-        setNotice('');
-        navigate(boardUrl(new URLSearchParams(), {kind: event.target.value}));
-      }}>
-        <option value="">전체 유형</option>
-        {Object.entries(feedbackKinds).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
-      </select>
-    </label>
-    <div className="feedback-groups" key={version}>{Object.keys(feedbackStatuses).map(status =>
-      <FeedbackGroup key={status} status={status} params={listParams}/>
+    <div className="feedback-toolbar">
+      <label className="feedback-kind-filter">유형 필터
+        <select value={listParams.get('kind') || ''} onChange={event => {
+          setNotice('');
+          navigate(boardUrl(new URLSearchParams(), {kind: event.target.value, trash: trash ? '1' : null}));
+        }}>
+          <option value="">전체 유형</option>
+          {Object.entries(feedbackKinds).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+        </select>
+      </label>
+      <Link className="btn" to={boardUrl(listParams, {trash: trash ? null : '1'})} onClick={() => setNotice('')} preventScrollReset>
+        {trash ? '제보 목록으로' : <><Trash2 size={16} aria-hidden="true"/>휴지통</>}
+      </Link>
+    </div>
+    <div className={'feedback-groups' + (trash ? ' feedback-trash' : '')} key={version}>{(trash ? ['trash'] : Object.keys(feedbackStatuses)).map(status =>
+      <FeedbackGroup key={status} status={status} params={listParams} onNotice={setNotice}/>
     )}</div>
     {id && <FeedbackDetail key={id} id={id} onClose={() => navigate(boardUrl(listParams), {replace: true})}
       onSaved={saved} onConflict={() => setVersion(value => value + 1)}/>}

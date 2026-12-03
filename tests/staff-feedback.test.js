@@ -87,6 +87,28 @@ async function scenario(db, t, checkPagination) {
   const entry = await listed(input.requestId, 'kind=bug&status=done');
   assert.deepEqual([entry.details, entry.completion_note], [input.details, completed.note]);
   assert.equal(await listed(input.requestId, 'kind=bug&status=open'), undefined);
+  const remove = (revision, auth) => call(report, {method: 'DELETE', data: {revision}, auth});
+  const restore = (revision, auth) => call(report, {method: 'PATCH', data: {action: 'restore', revision}, auth});
+  assert.equal((await remove(entry.revision, '')).status, 401);
+  assert.equal((await restore(entry.revision, '')).status, 401);
+  assert.equal((await remove(saved.revision)).status, 409);
+  assert.equal((await remove(null)).status, 400);
+  assert.equal((await remove(entry.revision)).status, 200);
+  assert.equal((await remove(entry.revision)).status, 409);
+  assert.equal((await call(report)).status, 404);
+  assert.equal(await listed(input.requestId, ''), undefined);
+  assert.equal(await listed(input.requestId, 'status=done'), undefined);
+  assert.equal((await post(report, {requestId: crypto.randomUUID(), note: '삭제 후 메모'})).status, 404);
+  const trashed = await listed(input.requestId, 'status=trash&kind=bug');
+  assert.equal(trashed.title, first.title);
+  assert.equal((await restore(entry.revision)).status, 409);
+  assert.equal((await restore(trashed.revision)).status, 200);
+  assert.equal(await listed(input.requestId, 'status=trash'), undefined);
+  assert.equal((await listed(input.requestId, 'status=done')).completion_note, completed.note);
+  const restored = await (await call(report)).json();
+  assert.equal(restored.updates.at(-2).status, 'trash');
+  assert.equal(restored.updates.at(-2).author, author);
+  assert.match(restored.updates.at(-1).note, /처리완료/);
 
   assert.equal((await post(report, {requestId: crypto.randomUUID(), previousStatus: 'done', status: 'open'})).status, 201);
   assert.equal((await listed(input.requestId, 'status=open')).completion_note, null);
@@ -100,6 +122,14 @@ async function scenario(db, t, checkPagination) {
   assert.equal((await post(list, plain)).status, 201);
   const unclassified = await listed(plain.requestId, 'kind=general&status=open');
   assert.deepEqual([unclassified.kind, unclassified.details], ['general', plain.details]);
+  const simple = list + '/' + plain.requestId;
+  for (const state of ['open', 'in_progress']) {
+    if (state === 'in_progress') assert.equal((await post(simple, {...change, requestId: crypto.randomUUID()})).status, 201);
+    const row = await listed(plain.requestId, 'status=' + state);
+    assert.equal((await call(simple, {method: 'DELETE', data: {revision: row.revision}})).status, 200);
+    const result = await call(simple, {method: 'PATCH', data: {action: 'restore', revision: row.revision + 1}});
+    assert.equal((await result.json()).status, state);
+  }
   if (!checkPagination) return;
   for (let i = 0; i < 21; i++) {
     const requestId = crypto.randomUUID();

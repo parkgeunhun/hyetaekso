@@ -20,6 +20,7 @@ test('staff add a report inline and complete it with a comment visible on the bo
   await form.getByLabel('내용').fill(content);
   await form.getByRole('button', {name: '추가', exact: true}).click();
   await expect(item('제보')).toBeVisible();
+  await expect(group('제보').getByRole('button', {name: title + ' 삭제'})).toBeVisible();
   await expect(group('제보').getByText(content, {exact: true})).toBeVisible();
   await expect(form.getByLabel('제목')).toHaveValue('');
   await expect(page).toHaveURL(/\/admin\/feedback$/);
@@ -31,6 +32,7 @@ test('staff add a report inline and complete it with a comment visible on the bo
   await dialog.getByRole('button', {name: '상태 변경', exact: true}).click();
   await expect(item('제보')).toHaveCount(0);
   await expect(item('처리중')).toBeVisible();
+  await expect(group('처리중').getByRole('button', {name: title + ' 삭제'})).toBeVisible();
   await item('처리중').click();
   await dialog.getByLabel('처리 상태 변경').selectOption('done');
   const note = dialog.getByLabel('완료 코멘트');
@@ -56,6 +58,38 @@ test('staff add a report inline and complete it with a comment visible on the bo
   await expect(dialog.getByRole('region', {name: '처리 이력'}).getByText('상태 변경 · 처리완료')).toBeVisible();
   await expect(dialog.getByText(comment, {exact: true})).toBeVisible();
   await dialog.getByRole('button', {name: '닫기'}).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page).toHaveURL(/\/admin\/feedback$/);
+  const draft = form.getByLabel('제목');
+  await draft.fill('다른 제보 작성 중');
+  const draftBody = form.getByLabel('내용');
+  await draftBody.fill('추가로 확인할 내용입니다.');
+  await expect(draft).toHaveValue('다른 제보 작성 중');
+  const remove = group('처리완료').getByRole('button', {name: title + ' 삭제'});
+  const confirmation = page.getByRole('dialog', {name: '제보 삭제', exact: true});
+  await remove.click();
+  await expect(confirmation).toContainText(title);
+  await confirmation.getByRole('button', {name: '취소'}).click();
+  await expect(confirmation).toHaveCount(0);
+  await expect(draft).toHaveValue('다른 제보 작성 중');
+  await expect(item('처리완료')).toBeVisible();
+  await remove.click();
+  await confirmation.getByRole('button', {name: '삭제', exact: true}).click();
+  await expect(page.getByText('제보를 휴지통으로 이동했습니다.', {exact: true})).toBeVisible();
+  await expect(draft).toHaveValue('다른 제보 작성 중');
+  await expect(item('처리완료')).toHaveCount(0);
+  await page.getByRole('link', {name: '휴지통', exact: true}).click();
+  const trash = group('휴지통');
+  await expect(trash).toBeVisible();
+  await expect(draftBody).toHaveValue('추가로 확인할 내용입니다.');
+  await trash.getByRole('button', {name: title + ' 복구'}).click();
+  await page.getByRole('dialog', {name: '제보 복구'}).getByRole('button', {name: '복구', exact: true}).click();
+  await expect(page.getByText('처리완료 상태로 복구했습니다.', {exact: true})).toBeVisible();
+  await expect(trash.getByText(title)).toHaveCount(0);
+  await page.getByRole('link', {name: '제보 목록으로'}).click();
+  await expect(group('처리완료').getByText(comment, {exact: true})).toBeVisible();
+  await expect(draft).toHaveValue('다른 제보 작성 중');
+  await expect(draftBody).toHaveValue('추가로 확인할 내용입니다.');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
@@ -66,7 +100,7 @@ test('status lists keep independent pages and the inline draft during navigation
     const status = params.get('status'), number = Number(params.get('page'));
     await route.fulfill({json: {page: number, hasMore: number === 1, items: [{
       id: status + '-' + number, title: status + ' ' + number, kind: 'request', details: '요청 내용',
-      status, author: '담당자', created_at: 1700000000000
+      status, author: '담당자', created_at: 1700000000000, revision: 0
     }]}});
   });
   await page.goto('/admin/feedback?write=1&status=done&page=2');
@@ -79,6 +113,10 @@ test('status lists keep independent pages and the inline draft during navigation
   await expect(open.getByRole('link', {name: 'open 2'})).toBeVisible();
   await expect(done.getByRole('link', {name: 'done 2'})).toBeVisible();
   await expect(title).toHaveValue('작성 중인 제목');
-  await open.getByRole('link', {name: '이전 페이지'}).click();
+  await page.route('**/api/admin/feedback/open-2', route => route.fulfill({json: {status: 'trash'}}));
+  await open.getByRole('button', {name: 'open 2 삭제'}).click();
+  await page.getByRole('dialog', {name: '제보 삭제'}).getByRole('button', {name: '삭제', exact: true}).click();
   await expect(open.getByRole('link', {name: 'open 1'})).toBeVisible();
+  await expect(done.getByRole('link', {name: 'done 2'})).toBeVisible();
+  await expect(title).toHaveValue('작성 중인 제목');
 });
