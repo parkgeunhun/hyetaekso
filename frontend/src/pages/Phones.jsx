@@ -98,7 +98,7 @@ function PurchaseOptions({label,options,selected,onSelect,hints,help,comparison,
       {options.map(([value,name])=><button key={value} type="button" title={hints?.[name]} aria-pressed={selected===value}
         aria-label={comparison?name:undefined} aria-describedby={comparison?comparisonId+value:undefined}
         onClick={()=>onSelect(value)}>
-        {label==='색상'&&phoneSwatch(name)&&<i className="phone-swatch" aria-hidden="true" style={{backgroundColor:phoneSwatch(name)}}/>}{name}
+        {label==='색상'&&<i className="phone-swatch" aria-hidden="true" style={{background:phoneSwatch(name)}}/>}{name}
         {label==='할인 방식'&&<small className="discount-subtitle">{value==='support'?'기기값 바로 할인':'매달 통신비 25% 할인'}</small>}
         {comparison&&(value==='support'||value==='contract')&&
           <OptionCost comparison={comparison} mode={value==='support'?'support':'contract'} id={comparisonId+value}/>}</button>)}
@@ -107,11 +107,30 @@ function PurchaseOptions({label,options,selected,onSelect,hints,help,comparison,
     {children}
   </fieldset>;
 }
-/** @param {{sources:string[],label:string,description?:string}} props */
-function PhonePhoto({sources,label,description}) {
-  const [index,setIndex]=useState(0);
-  const src=sources[index];
-  const fallback=()=>setIndex(previous=>previous===index&&index+1<sources.length?index+1:previous);
+/** @param {{item: import('../../../shared/quote.js').PhoneProduct, color: string}} props */
+function PhonePhoto({item,color}) {
+  const placeholder=/폴드|fold/i.test(item.name)?'/media/catalog-fold.svg':'/media/catalog-phone.svg';
+  const selected=item.colors.find(entry=>entry.name===color)?.image?.trim();
+  const main=item.image?.trim();
+  const [failed,setFailed]=useState(()=>new Set());
+  const target=[selected,main,...item.colors.map(entry=>entry.image?.trim())]
+    .find(url=>url&&!failed.has(url))||placeholder;
+  // Keep the last loaded photo visible until the current selection is ready.
+  const [loaded,setLoaded]=useState(placeholder);
+  const src=failed.has(loaded)?placeholder:loaded;
+  useEffect(()=>{
+    if(target===src)return;
+    const next=new Image();
+    next.onload=()=>setLoaded(target);
+    next.onerror=()=>setFailed(prior=>new Set(prior).add(target));
+    next.src=target;
+    return ()=>{next.onload=null;next.onerror=null;};
+  },[target,src]);
+  const fallback=()=>{if(src!==placeholder)setFailed(prior=>new Set(prior).add(src));};
+  const pictured=item.colors.find(entry=>entry.image?.trim()===src)?.name;
+  const caption=src===selected?color:src===placeholder?'예시 사진':src===main?'대표 사진':pictured+' 사진';
+  const label=[item.name,caption].filter(Boolean).join(' ');
+  const badge=src!==target?'사진 불러오는 중…':src===selected?color:color+' 선택 · '+caption;
   const [view,setView]=useState('closed');
   const trigger=useRef(/** @type {HTMLButtonElement|null} */ (null));
   const viewport=useRef(/** @type {HTMLDivElement|null} */ (null));
@@ -130,9 +149,10 @@ function PhonePhoto({sources,label,description}) {
   return <div className="phone-media">
     <button type="button" className="phone-photo" ref={trigger} aria-label={label+' 사진 확대'} aria-haspopup="dialog" onClick={open}>
       <img key={src} src={src} onError={fallback} alt={label}/>
+      {color&&<strong className="photo-color-badge" aria-live="polite">{badge}</strong>}
       <span aria-hidden="true"><ZoomIn size={20}/></span>
     </button>
-    {description&&<FormattedText text={description}/>}
+    {item.description&&<FormattedText text={item.description}/>}
     {view!=='closed'&&<Modal className="phone-viewer" title={label} onClose={close}>
       <div className="phone-viewer-scroll" ref={viewport}>
         <button type="button" className="phone-photo" aria-label={zoomed?'사진 전체 보기':'사진 두 배 확대'}
@@ -231,17 +251,12 @@ function Calculator({item,retry}) {
     setPhone(phoneRequest);
     return ()=>setPhone(null);
   },[setPhone,canConsult,phoneRequest]);
-  const placeholder=/폴드|fold/i.test(item.name)?'/media/catalog-fold.svg':'/media/catalog-phone.svg';
-  const pictures=[...new Set([item.colors.find(entry=>entry.name===color)?.image,item.image,
-    ...item.colors.map(entry=>entry.image),placeholder].map(src=>src?.trim()).filter(Boolean))];
   const joins={기기변경:settings.join_change,신규가입:settings.join_new,번호이동:settings.join_port};
   return <div className="phone-detail">
-    <PhonePhoto key={JSON.stringify(pictures)} sources={pictures} label={[item.name,color].filter(Boolean).join(' ')} description={item.description}/>
+    <PhonePhoto item={item} color={color}/>
     <div>
       <section className="form-panel purchase-panel" aria-labelledby="purchase-heading"><h2 id="purchase-heading">구매 조건 선택</h2>
-      {item.colors.length>0&&<PurchaseOptions label="색상" options={item.colors.map(({name})=>[name,name])} selected={color} onSelect={setColor}>
-        {color&&!item.colors.find(entry=>entry.name===color)?.image&&<small>대표 이미지로 표시됩니다. 실제 색상은 선택하신 옵션에 따라 달라집니다.</small>}
-      </PurchaseOptions>}
+      {item.colors.length>0&&<PurchaseOptions label="색상" options={item.colors.map(({name})=>[name,name])} selected={color} onSelect={setColor}/>}
       {hasOffers&&selectors.map(([key,label],level)=>{
         const choices=options(level,selection);
         if(key==='plan_id')choices.sort((a,b)=>a.fee-b.fee||a.plan.localeCompare(b.plan,'ko'));

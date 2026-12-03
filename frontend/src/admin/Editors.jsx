@@ -8,8 +8,8 @@ import { entities,phoneModel,recordTitle,settingsFields,optionLabels,won } from 
 import { boardTitles,faqCategories,faqCategory } from '../pages/content.js';
 import FaqTitle from '../components/FaqTitle.jsx';
 import FaqTable from './FaqTable.jsx';
-import { isVideoUrl } from '../../../shared/media-library.js';
-import { MediaPicker } from './ImageLibrary.jsx';
+import { MediaField } from './ImageLibrary.jsx';
+import ProductColors from './ProductColors.jsx';
 import BannerTextEditor from './BannerTextEditor.jsx';
 import DocumentEditor from './DocumentEditor.jsx';
 import CopyCode,{ CopyCodeHeader } from './CopyCode.jsx';
@@ -17,14 +17,6 @@ import PlanFilters,{planDefaults,readPlanFilters,filterPlans} from './PlanFilter
 import ProductFilters,{productDefaults,readProductFilters,filterProducts,productSalesState} from './ProductFilters.jsx';
 import {useListFilters} from './useListFilters.js';
 
-function MediaField({label,value,update,type,category}) {
-  const [picker,setPicker]=useState(false);
-  return <div className="media-field"><strong>{label}</strong>
-    <button type="button" className="btn" aria-label={label+' 보관함에서 선택'} onClick={()=>setPicker(true)}>보관함에서 선택</button>
-    {value&&<div className="media-preview">{isVideoUrl(value)?<video controls preload="metadata" src={value}/>:<img src={value} alt={label+' 미리보기'}/>}<button type="button" className="btn" onClick={()=>update('')}>선택 해제</button></div>}
-    {picker&&<MediaPicker type={type} category={category} onClose={()=>setPicker(false)} onSelect={url=>{update(url);setPicker(false);}}/>}
-  </div>;
-}
 function ReferenceField({label,entity,value,update,refs}) {
   const records=refs[entity]||[];
   return <label>{label}<select value={value??''} onChange={e=>update(e.target.value)} required><option value="">선택</option>
@@ -130,6 +122,12 @@ export function Records({entity,refs,onChanged,kind,category,general,title:custo
   const mediaCategory=entity==='banners'?'banner':['products','colors'].includes(entity)?'phone':category==='service:mobility'?'car':'other';
   const [form,setForm]=useState(null),[query,setQuery]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState(''),[remove,setRemove]=useState(null);
   const isPlan=entity==='plans',isProduct=entity==='products';
+  const [colorDraft,setColorDraft]=useState(null);
+  function closeEditor(){
+    if(busy||(colorDraft&&!window.confirm('작성 중인 색상 변경을 취소하고 닫을까요?')))return;
+    setColorDraft(null);
+    setForm(null);
+  }
   const faqBoard=entity==='content'&&kind==='faq';
   const editingFaq=entity==='content'&&(kind??form?.kind)==='faq';
   const [filters,updateFilters]=useListFilters(isProduct?readProductFilters:readPlanFilters,isProduct?productDefaults:planDefaults);
@@ -214,13 +212,15 @@ export function Records({entity,refs,onChanged,kind,category,general,title:custo
       </div>}
       {resource.data&&!records.length&&<p className="message">{isProduct&&resource.data.length?'조건에 맞는 휴대폰이 없습니다. 필터를 변경하거나 초기화해 주세요.':isPlan&&resource.data.length?'조건에 맞는 요금제가 없습니다. 필터를 변경하거나 초기화해 주세요.':'항목이 없습니다.'}</p>}
     </div>
-    {form&&<Modal title={title+(form.id?' 수정':' 등록')} className={entity==='banners'?'banner-editor-dialog':''} onClose={()=>{if(!busy)setForm(null);}}><form className="form-stack" onSubmit={save}>
-      <fieldset className="editor-fieldset" disabled={busy}>
+    {form&&<Modal title={title+(form.id?' 수정':' 등록')} className={entity==='banners'?'banner-editor-dialog':''} onClose={closeEditor}><form className="form-stack" onSubmit={save}>
+      <fieldset className="editor-fieldset" disabled={busy||!!colorDraft}>
       <EditorFields fields={recordFields(entity,fields,form)} form={form} setForm={setForm} refs={refs} mediaCategory={mediaCategory}
         faqOptions={editingFaq?faqCategories(rows.filter(item=>item.kind==='faq')):undefined}/>
       {destination&&form.status==='draft'&&<p className="message">현재 비공개입니다. 고객 화면에 표시하려면 공개 상태를 ‘공개’로 선택하고 저장해 주세요.</p>}
       {entity==='banners'&&Boolean(form.intro)&&<BannerTextEditor form={form} onChange={layers=>setForm(current=>({...current,layers}))}/>}
-      {error&&<p role="alert" className="message error">{error}</p>}<button className="btn primary" disabled={busy}>{busy?'저장 중…':'저장'}</button></fieldset></form></Modal>}
+      {error&&<p role="alert" className="message error">{error}</p>}<button className="btn primary" disabled={busy}>{busy?'저장 중…':'저장'}</button></fieldset></form>
+      {isProduct&&form.id&&<ProductColors key={form.id} productId={form.id} draft={colorDraft} setDraft={setColorDraft} busy={busy} setBusy={setBusy}/>}
+    </Modal>}
     {remove&&<Modal title="항목 삭제" onClose={()=>{if(!busy)setRemove(null);}}><p>{itemTitle(remove)} 항목을 삭제합니다.</p>{error&&<p role="alert" className="message error">{error}</p>}<button className="btn danger" onClick={deleteItem} disabled={busy}>삭제</button></Modal>}
   </>;
 }

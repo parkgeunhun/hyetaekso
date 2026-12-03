@@ -884,6 +884,33 @@ legend {
   max-height: clamp(340px, 100svh - 210px, 610px);
   object-fit: contain;
 }
+.photo-color-badge {
+  position: absolute;
+  left: 0;
+  bottom: 4px;
+  max-width: calc(100% - 48px);
+  padding: 6px 12px;
+  border-radius: 16px;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: 0 2px 8px #1720310d;
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .phone-media > .phone-photo img {
+    animation: phone-photo-in 180ms ease-out;
+  }
+  @keyframes phone-photo-in {
+    from {
+      opacity: 0.55;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}
 .phone-photo > span {
   position: absolute;
   right: 0;
@@ -1005,12 +1032,15 @@ legend {
 }
 .phone-swatch {
   display: inline-block;
+  background: linear-gradient(135deg, #eef0f3 48%, #9da5b0 49% 53%, #eef0f3 54%);
   width: 0.95em;
   height: 0.95em;
   margin-right: 0.35em;
   border-radius: 50%;
-  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 18%);
   vertical-align: -0.08em;
+  box-shadow:
+    inset 0 0 0 1px rgb(0 0 0 / 18%),
+    0 0 0 1px rgb(255 255 255 / 55%);
 }
 .purchase-buttons button:hover {
   background: #fff6e1;
