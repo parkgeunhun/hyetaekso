@@ -104,6 +104,7 @@ test('a sticky quote refreshes in the consultation without losing the draft, and
   await dialog.getByRole('link',{name:'신청 내역 조회'}).click();
   await expect(page.getByLabel('신청번호',{exact:true})).toHaveValue(receipt);
   await page.getByRole('button',{name:'상담하기',exact:true}).click();
+  await page.getByRole('button',{name:'전화 상담 신청',exact:true}).click();
   await expect(dialog.getByRole('region',{name:'선택한 휴대폰 견적'})).toHaveCount(0);
   await expect(dialog.getByRole('textbox',{name:'문의 내용',exact:true})).toHaveValue('');
 });
@@ -127,6 +128,7 @@ test('service cards, vehicle models and rental articles prefill separate inquiry
   await page.goto('/board/rental/test-item');
   await expect(page.getByRole('heading',{name:'냉온 정수기'})).toBeVisible();
   await page.locator('.consultation-launcher').click();
+  await page.getByRole('button',{name:'전화 상담 신청',exact:true}).click();
   await expect(details).toHaveValue('상담 유형 : 렌탈\n상품명 : 냉온 정수기');
   await page.goto('/insurance');
   await page.locator('article.service-card').first().getByRole('button',{name:/자세히 보기/}).click();
@@ -150,6 +152,7 @@ test('a delayed second phone cannot inherit the previous consultation quote',asy
   const dialog=page.getByRole('dialog',{name:'상담 신청'});
   const summary=dialog.getByRole('region',{name:'선택한 휴대폰 견적'});
   await launcher.click();
+  await page.getByRole('button',{name:'전화 상담 신청',exact:true}).click();
   await expect(summary).toContainText('104,000원');
   await dialog.getByRole('button',{name:'닫기'}).click();
   try {
@@ -161,6 +164,7 @@ test('a delayed second phone cannot inherit the previous consultation quote',asy
     });
     await requested;
     await launcher.click();
+    await page.getByRole('button',{name:'전화 상담 신청',exact:true}).click();
     await expect(dialog.getByLabel('문의 내용',{exact:true})).toHaveValue('');
     await expect(summary).toHaveCount(0);
     await expect(dialog).not.toContainText(phone.name);
@@ -171,6 +175,7 @@ test('a delayed second phone cannot inherit the previous consultation quote',asy
   await expect(summary).toHaveCount(0);
   await dialog.getByRole('button',{name:'닫기'}).click();
   await launcher.click();
+  await page.getByRole('button',{name:'전화 상담 신청',exact:true}).click();
   await expect(summary).toContainText(second.name);
   await expect(summary).not.toContainText('104,000원');
 });

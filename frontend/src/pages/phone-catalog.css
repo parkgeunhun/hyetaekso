@@ -712,7 +712,7 @@
     justify-content: space-between;
     font-size: 14px;
   }
-  .site-shell:has(.model-compare-tray) .consultation-launcher {
+  .site-shell:has(.model-compare-tray) .consultation-switch {
     bottom: calc(70px + var(--consultation-bottom));
   }
   .model-compare-scroll table {
