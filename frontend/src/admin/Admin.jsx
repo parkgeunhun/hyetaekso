@@ -1,15 +1,23 @@
-import { useEffect,useState } from 'react';
-import { Link,useParams } from 'react-router-dom';
+import {Highlights,ProductAnalytics,Inbox} from './StorefrontOperations.jsx';
+import StaffFeedback from './StaffFeedback.jsx';
+import { useEffect,useRef,useState } from 'react';
+import { Link,useOutletContext,useParams } from 'react-router-dom';
 import { api } from '../services/api.js';
 import { useResource } from '../hooks/data.js';
 import { Logo } from '../layouts/SiteLayout.jsx';
 import { Icon,Status } from '../components/common.jsx';
 import { entities } from './fields.js';
+import {MailAdmin,StaffAccount} from './MailAdmin.jsx';
+import CatalogHistory from './CatalogHistory.jsx';
+import ServiceModels from './ServiceModels.jsx';
+import DealerPolicies from './DealerPolicies.jsx';
+import {Members,LeadTrash,StaffNotes} from './CustomerWorkspace.jsx';
 import Leads from './Leads.jsx';
 import { Records,SiteSettings,Excel } from './Editors.jsx';
 import AppearanceEditor from './AppearanceEditor.jsx';
 import ImageLibrary from './ImageLibrary.jsx';
 import NavigationEditor from './NavigationEditor.jsx';
+import AdminMenu from './AdminMenu.jsx';
 import PhoneRegistration from './PhoneRegistration.jsx';
 import OfferEditor from './OfferEditor.jsx';
 import CopyCode from './CopyCode.jsx';
@@ -37,6 +45,9 @@ const titles={
   ...Object.fromEntries(Object.entries(serviceSections).map(([section,{label}])=>[section,label+' 추가 안내'])),
   ...Object.fromEntries(Object.entries(boardSections).map(([section,kind])=>[section,boardTitles[kind]])),
   ...Object.fromEntries(Object.entries(imageSections).map(([section,category])=>[section,mediaCategories[category]??'전체 이미지'])),
+  highlights:'홈 추천 휴대폰',inbox:'통합 받은함','product-analytics':'상품별 상담 통계',feedback:'버그·요청사항 제보',
+  'mobility-models':'차량 목록','rental-models':'렌탈 모델 목록','mail-settings':'이메일 관리','staff-account':'관리자 계정',
+  'catalog-history':'카탈로그 버전','dealer-policies':'거래처 정책',members:'회원 관리','lead-trash':'상담 휴지통','staff-notes':'업무 메모',
   sync:'지원금 갱신',excel:'엑셀 일괄 작업',leads:'상담 접수',settings:'화면 움직임',
   appearance:'로고·탭 아이콘',navigation:'메뉴 관리',contact:'회사·고객센터 정보',privacy:'개인정보처리방침',
   terms:'이용약관','phone-registration':'휴대폰 등록','phone-guide':'휴대폰 안내 문구',
@@ -44,36 +55,26 @@ const titles={
 };
 const link=(section,label=entities[section]?.title||titles[section])=>({section,label});
 const serviceTools={
-  telecom:[
-    {label:'휴대폰 관리',items:['phone-registration','products','manufacturers','categories','capacities','colors','phone-guide'].map(section=>link(section))},
-    {label:'요금제·지원금',items:['carriers','plans','offers','supports','sync','support-sources'].map(section=>link(section))}
-  ],
-  rental:[link('board-rental')],
+  mobility:[link('mobility-models')],
+  rental:[link('board-rental'),link('rental-models')],
   support:['board-notice','board-faq','board-review','board-qna','board-page','contact','privacy','terms'].map(section=>link(section))
 };
 const groups=[
+  {label:'휴대폰 관리',items:['phone-registration','products','manufacturers','categories','capacities','colors','highlights','phone-guide','catalog-history','product-analytics'].map(section=>link(section))},
+  {label:'요금제·지원금',items:['carriers','plans','offers','supports','sync','dealer-policies','support-sources'].map(section=>link(section))},
   {label:'홈',items:[link('page-home','홈 기본 화면'),link('banners')]},
   ...menu.map(([slug,label])=>({label,items:[
     link('page-'+slug,'화면·배너'),
     link('service-'+slug,'추가 안내'),
     ...(serviceTools[slug]??[])
   ]})),
+  {label:'고객 및 직원 업무',items:['inbox','feedback','members','intake-settings','lead-trash','staff-notes','mail-settings','staff-account'].map(section=>link(section))},
   {label:'이미지',items:Object.keys(imageSections).map(section=>link(section))},
   {label:'공통 설정',items:[link('navigation'),link('appearance'),link('settings'),link('excel')]}
 ];
 
-function SidebarItem({item,isActive,onNavigate}) {
-  if(item.items) {
-    const hasActive=entry=>entry.items?entry.items.some(hasActive):isActive(entry);
-    return <details open={item.items.some(hasActive)||undefined}>
-      <summary>{item.label}</summary>
-      {item.items.map(entry=><SidebarItem key={entry.section??entry.label} item={entry} isActive={isActive} onNavigate={onNavigate}/>)}
-    </details>;
-  }
-  const path=item.section==='dashboard'?'/admin':'/admin/'+item.section;
-  const active=isActive(item);
-  return <Link to={path} className={active?'active':undefined} aria-current={active?'page':undefined} onClick={onNavigate}>{item.label}</Link>;
-}
+const adminMenu=[link('dashboard','대시보드'),link('leads','상담'),...groups];
+
 const time=(value,timeZone)=>value?new Date(Number(value)).toLocaleString('ko-KR',{timeZone}):'기록 없음';
 const syncLabels={waiting:'실제 상품 대기',unconfigured:'연결 설정 필요',success:'갱신 완료',partial:'일부 갱신',empty:'일치 조건 없음',failed:'갱신 실패'};
 function Login({onLogin,logo}) {
@@ -83,7 +84,7 @@ function Login({onLogin,logo}) {
     try {onLogin(await api('/admin/login',{method:'POST',body:Object.fromEntries(new FormData(event.currentTarget))}));}
     catch(error){setError(error.message);}finally{setBusy(false);}
   }
-  return <main className="login-page"><form className="form-panel" onSubmit={submit}><Logo image={logo}/><h1>관리자 로그인</h1><p>혜택소 운영 계정으로 로그인하세요.</p><label>아이디<input name="username" autoComplete="username" required/></label><label>비밀번호<input name="password" type="password" autoComplete="current-password" required/></label>{error&&<p role="alert" className="message error">{error}</p>}<button className="btn primary" disabled={busy}>{busy?'로그인 중…':'로그인'}</button></form></main>;
+  return <main className="login-page"><form className="form-panel" onSubmit={submit}><Logo image={logo}/><h1>관리자 로그인</h1><p>혜택소 운영 계정으로 로그인하세요.</p><label>아이디<input name="username" autoComplete="username" required/></label><label>비밀번호<input name="password" type="password" autoComplete="current-password" required/></label>{error&&<p role="alert" className="message error">{error}</p>}<button className="btn primary" disabled={busy}>{busy?'로그인 중…':'로그인'}</button><Link to="/admin/reset-password">관리자 비밀번호 찾기</Link></form></main>;
 }
 const formatCount=value=>Number(value).toLocaleString('ko-KR');
 
@@ -138,10 +139,10 @@ function DashboardTraffic({pageViews,newLeadsToday}) {
 function Dashboard() {
   const resource=useResource('/admin/dashboard'),data=resource.data;
   const count=status=>data?.leads.find(row=>row.status===status)?.count??0;
-  return <><div className="admin-head"><div><h1>대시보드</h1><p>상담 접수, 공개 상품과 지원금 상태를 확인하세요.</p></div><div className="actions"><Link className="btn primary" to="/admin/phone-registration">휴대폰 등록</Link><Link className="btn" to="/admin/navigation">메뉴 관리</Link><Link className="btn" to="/admin/banners">홈 배너</Link></div></div><Status resource={resource}/>
+  return <><div className="admin-head"><div><h1>대시보드</h1><p>상담 접수, 공개 상품과 지원금 상태를 확인하세요.</p></div><div className="actions"><Link className="btn primary" to="/admin/phone-registration">휴대폰 등록</Link><Link className="btn" to="/admin/dealer-policies">거래처 정책 입력</Link><Link className="btn" to="/admin/navigation">메뉴 관리</Link><Link className="btn" to="/admin/banners">홈 배너</Link></div></div><Status resource={resource}/>
     {data&&<>{data.pageViews&&<DashboardTraffic pageViews={data.pageViews} newLeadsToday={data.newLeadsToday}/>}
-    <div className="admin-metrics">{[['접수 대기',count('접수완료'),'/admin/leads?status=접수완료','ClipboardList'],['상담 중',count('상담중'),'/admin/leads?status=상담중','Headset'],['상담 완료',count('상담완료'),'/admin/leads?status=상담완료','Check'],['공개 휴대폰',data.products,'/admin/products','Smartphone'],['24시간 지난 새 상담',data.overdue,'/admin/leads?status=접수완료&overdue=1','Phone'],['최근 갱신',syncLabels[data.sync?.status]??data.sync?.status??'기록 없음','/admin/sync','BadgePercent']].map(([label,value,url,icon])=><Link to={url} key={label}><span className="card-icon"><Icon name={icon} size={22}/></span><strong>{value}</strong><span>{label}</span></Link>)}</div>
-    <div className="admin-panels"><section className="admin-panel"><h2>오늘 확인할 일</h2><p>처리 대기 상담 {count('접수완료')}건</p><Link to="/admin/leads">상담 목록 보기 ›</Link></section><section className="admin-panel"><h2>지원금 갱신</h2><p>{data.sync?.message??'지원금 갱신 기록이 없습니다.'}</p><Link to="/admin/sync">실행 기록 보기 ›</Link></section></div></>}
+    <div className="admin-metrics">{[['접수 대기',count('접수완료'),'/admin/leads?status=접수완료','ClipboardList'],['상담 중',count('상담중'),'/admin/leads?status=상담중','Headset'],['상담 완료',count('상담완료'),'/admin/leads?status=상담완료','Check'],['공개 휴대폰',data.products,'/admin/products?status=published','Smartphone'],['24시간 지난 새 상담',data.overdue,'/admin/leads?status=접수완료&overdue=1','Phone'],['최근 갱신',syncLabels[data.sync?.status]??data.sync?.status??'기록 없음','/admin/sync','BadgePercent']].map(([label,value,url,icon])=><Link to={url} key={label}><span className="card-icon"><Icon name={icon} size={22}/></span><strong>{value}</strong><span>{label}</span></Link>)}</div>
+    <div className="admin-panels"><section className="admin-panel"><h2>오늘 확인할 일</h2><p>처리 대기 상담 {count('접수완료')}건</p><Link to="/admin/leads?status=접수완료">대기 상담 보기 ›</Link></section><section className="admin-panel"><h2>지원금 갱신</h2><p>{data.sync?.message??'지원금 갱신 기록이 없습니다.'}</p><Link to="/admin/sync">실행 기록 보기 ›</Link></section></div></>}
   </>;
 }
 function Sync({refs,onChanged}) {
@@ -149,7 +150,7 @@ function Sync({refs,onChanged}) {
   const status=useResource('/admin/sync/status'),summary=status.data;
   async function run() {
     setBusy(true);
-    try {const result=await api('/admin/sync',{method:'POST'});setMessage(result.message);resource.retry();status.retry();}catch(error){setMessage(error.message);}finally{setBusy(false);}
+    try {const result=await api('/admin/sync',{method:'POST'});setMessage(result.message);resource.retry();status.retry();onChanged();}catch(error){setMessage(error.message);}finally{setBusy(false);}
   }
   return <>
     <div className="admin-head"><h1>지원금 갱신</h1><button className="btn primary" disabled={busy||summary?.ready===0} onClick={run}>{busy?'갱신 중…':'지금 갱신'}</button></div>
@@ -187,10 +188,21 @@ function Sync({refs,onChanged}) {
           <CopyCode code={row.id} label={time(row.created_at,'Asia/Seoul')+' 지원금 갱신'}/>
         </div>
         <p>{row.message}</p>
+        {row.changes?.length>0&&<SupportChanges changes={row.changes}/>}
         <SyncIssues issues={row.issues}/>
       </li>)}</ul>
     </section>
   </>;
+}
+function SupportChanges({changes}) {
+  const won=value=>Number(value).toLocaleString('ko-KR')+'원';
+  return <details><summary>지원금 변동 내역 ({changes.length}개)</summary>
+    <ul>{changes.map(change=><li key={change.offerId}>
+      <strong>{[change.product,change.storage,change.carrier,change.plan,change.join].join(' · ')}</strong>
+      <p>{change.previous===null?'최초 조회':won(change.previous)} → {won(change.amount)} · {change.source}</p>
+      {change.manual&&<p>현재 고객 견적에는 수동 지원금 {won(change.applied)} 적용 중</p>}
+    </li>)}</ul>
+  </details>;
 }
 function SyncIssues({issues=[]}) {
   if(!issues.length)return null;
@@ -200,7 +212,7 @@ function SyncIssues({issues=[]}) {
 }
 function Workspace({user,logout,site}) {
   const {section='dashboard'}=useParams(),[refs,setRefs]=useState({}),[error,setError]=useState(''),[nav,setNav]=useState(false);
-  const isActive=item=>item.section===section;
+  const menuSearch=useRef(null),menuToggle=useRef(null);
   const servicePage=Object.hasOwn(serviceSections,section)?serviceSections[section]:null;
   const closeMenu=()=>setNav(false);
   async function refresh() {
@@ -211,16 +223,29 @@ function Workspace({user,logout,site}) {
     } catch(error) {setError(error.message);}
   }
   useEffect(()=>{refresh();},[]);
+  useEffect(()=>{
+    function searchShortcut(event) {
+      if(!(event.ctrlKey||event.metaKey)||event.altKey||event.shiftKey||event.key.toLowerCase()!=='k'||event.isComposing||document.querySelector('dialog[open]'))return;
+      event.preventDefault();
+      if(window.matchMedia('(max-width:750px)').matches)setNav(true);
+      requestAnimationFrame(()=>menuSearch.current?.focus());
+    }
+    window.addEventListener('keydown',searchShortcut);
+    return ()=>window.removeEventListener('keydown',searchShortcut);
+  },[]);
+  function dismissMenu() {
+    closeMenu();
+    if(window.matchMedia('(max-width:750px)').matches)requestAnimationFrame(()=>menuToggle.current?.focus());
+  }
   useEffect(()=>{setNav(false);window.scrollTo(0,0);},[section]);
-  return <div className="admin-shell"><aside id="admin-sidebar" className={'admin-sidebar '+(nav?'open':'')}><Logo image={site.data?.appearance?.logo?.image}/><button type="button" className="btn admin-menu-close" onClick={closeMenu}>메뉴 닫기</button><span className="admin-sidebar-label">관리자</span>
-    <nav aria-label="관리 메뉴">
-      <SidebarItem item={link('dashboard','대시보드')} isActive={isActive} onNavigate={closeMenu}/>
-      <SidebarItem item={link('leads','상담')} isActive={isActive} onNavigate={closeMenu}/>
-      {groups.map(group=><SidebarItem key={group.label} item={group} isActive={isActive} onNavigate={closeMenu}/>)}
-    </nav><button className="btn" onClick={logout}>로그아웃</button></aside>
-    <main className="admin-main"><header className="admin-toolbar"><button className="btn admin-menu-toggle" aria-controls="admin-sidebar" aria-expanded={nav} onClick={()=>setNav(!nav)}>관리 메뉴 ☰</button><span>혜택소 관리자 › {entities[section]?.title||titles[section]||'대시보드'}</span><span>{user.username}</span></header>
+  return <div className="admin-shell"><aside id="admin-sidebar" className={'admin-sidebar '+(nav?'open':'')}><Logo image={site.data?.appearance?.logo?.image}/><button type="button" className="btn admin-menu-close" onClick={dismissMenu}>메뉴 닫기</button><span className="admin-sidebar-label">관리자</span>
+    <AdminMenu items={adminMenu} section={section} searchRef={menuSearch} onNavigate={closeMenu} onDismiss={dismissMenu}/>
+    <button className="btn" onClick={logout}>로그아웃</button></aside>
+    <main className="admin-main"><header className="admin-toolbar"><button ref={menuToggle} className="btn admin-menu-toggle" aria-controls="admin-sidebar" aria-expanded={nav} onClick={()=>setNav(!nav)}>관리 메뉴 ☰</button><span>혜택소 관리자 › {entities[section]?.title||titles[section]||'대시보드'}</span><span>{user.username}</span></header>
       <div className="admin-work">{error&&<p role="alert" className="message error">{error} <button className="btn" onClick={refresh}>다시 시도</button></p>}
       {section==='dashboard'&&<Dashboard/>}
+      {section==='highlights'&&<Highlights products={refs.products}/>} {section==='product-analytics'&&<ProductAnalytics/>} {section==='inbox'&&<Inbox/>}
+      {section==='feedback'&&<StaffFeedback/>}
       {section==='appearance'&&<AppearanceEditor page="공통" onChanged={site.retry}/>}
       {Object.hasOwn(pageSections,section)&&<AppearanceEditor key={section} page={pageSections[section]} onChanged={site.retry}/>}
       {servicePage&&<Records key={section} entity="content" kind="page" category={'service:'+servicePage.slug} title={titles[section]} onChanged={site.retry}/>}
@@ -230,6 +255,12 @@ function Workspace({user,logout,site}) {
       {Object.hasOwn(settingSections,section)&&<SiteSettings key={section} only={settingSections[section]} title={titles[section]} onChanged={site.retry}/>}
       {section==='excel'&&<Excel/>}
       {section==='leads'&&<Leads/>}
+      {section==='mail-settings'&&<MailAdmin/>}{section==='staff-account'&&<StaffAccount/>}
+      {section==='mobility-models'&&<ServiceModels key={section} kind="mobility"/>}
+      {section==='rental-models'&&<ServiceModels key={section} kind="rental"/>}
+      {section==='catalog-history'&&<CatalogHistory onChanged={refresh}/>}
+      {section==='dealer-policies'&&<DealerPolicies offers={refs.offers}/>}
+      {section==='members'&&<Members/>}{section==='lead-trash'&&<LeadTrash/>}{section==='staff-notes'&&<StaffNotes/>}
       {section==='sync'&&<Sync refs={refs} onChanged={refresh}/>}
       {section==='offers'&&<OfferEditor refs={refs} onChanged={refresh}/>}
       {section!=='offers'&&Object.hasOwn(entities,section)&&<Records key={section} entity={section} refs={refs} onChanged={section==='banners'?site.retry:refresh}/>}
@@ -242,12 +273,12 @@ export default function Admin() {
   const resource=useResource('/admin/session'),[user,setUser]=useState(null),[loggedOut,setLoggedOut]=useState(false),[error,setError]=useState('');
   useEffect(()=>{document.title='관리자 | 혜택소';},[]);
   const account=loggedOut?null:user||resource.data;
-  const site=useResource(account?'/site':null);
+  const site=useOutletContext();
   if(resource.loading&&!account)return <main className="login-page"><p>관리자 세션 확인 중…</p></main>;
   if(!account) {
     if(resource.error&&resource.error.status!==401&&!loggedOut)return <main className="login-page"><Status resource={resource}/></main>;
-    return <Login logo={site.data?.appearance?.logo?.image} onLogin={account=>{setUser(account);setLoggedOut(false);}}/>;
+    return <Login logo={site.data?.appearance?.logo?.image} onLogin={account=>{setUser(account);setLoggedOut(false);site.retry();}}/>;
   }
-  async function logout(){try{await api('/admin/logout',{method:'POST'});setUser(null);setLoggedOut(true);}catch(error){setError(error.message);}}
+  async function logout(){try{await api('/admin/logout',{method:'POST'});setUser(null);setLoggedOut(true);site.retry();}catch(error){setError(error.message);}}
   return <>{error&&<p role="alert" className="message error">{error}</p>}<Workspace user={account} logout={logout} site={site}/></>;
 }

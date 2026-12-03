@@ -180,3 +180,32 @@
 .document-editor textarea { resize: vertical; line-height: 1.65; margin-top: 8px; }
 .document-tools .btn { min-height: 34px; padding: 5px 9px; }
 .document-preview { padding: 10px 12px; background: #f6f7f9; border-radius: 8px; }
+
+.feedback-filters, .feedback-pages { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
+.feedback-filters label, .feedback-form label { display: grid; gap: 5px; }
+.feedback-filters select { min-width: 7rem; }
+.feedback-form { margin-bottom: 14px; gap: 14px; }
+.feedback-form h2 { margin: 0; font-size: 1.15rem; }
+.feedback-form textarea { resize: vertical; }
+.feedback-form .btn { justify-self: start; }
+.feedback-list, .feedback-history { list-style: none; margin: 12px 0 0; padding: 0; }
+.feedback-list li, .feedback-history li { padding: 12px 0; border-top: 1px solid var(--line); }
+.feedback-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.feedback-title, .feedback-article h2, .feedback-text, .feedback-meta { overflow-wrap: anywhere; }
+.feedback-text { white-space: pre-wrap; margin: 8px 0 0; }
+.feedback-meta { margin: 3px 0; color: var(--muted); font-size: .875rem; }
+.feedback-status { flex-shrink: 0; padding: 3px 9px; border-radius: 6px; font-size: .875rem; font-weight: 650; background: #edf1f5; color: #334155; }
+.feedback-status[data-state="in_progress"] { background: #fff2cc; color: #754300; }
+.feedback-status[data-state="done"] { background: #e2f4e9; color: #23583c; }
+.feedback-pages { align-items: center; margin-top: 14px; }
+
+.admin-menu-search {display:grid; gap:4px; margin-bottom:12px}
+.admin-menu-search label, .menu-result-count {color:var(--muted); font-size:13px}
+.admin-menu-search input {width:100%; min-width:0}
+.menu-result-count {margin:4px 8px}
+.menu-result-group {display:block; font-size:12px; font-weight:500}
+.admin-sidebar nav a:not(.active) .menu-result-group {color:var(--muted)}
+.policy-history {list-style:none; padding:0}
+.policy-history li {padding:12px 0; border-top:1px solid var(--line); overflow-wrap:anywhere}
+.policy-history li p {margin:4px 0}
+.policy-history .btn {margin-top:5px}

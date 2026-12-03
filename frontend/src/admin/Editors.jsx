@@ -10,7 +10,9 @@ import { MediaPicker } from './ImageLibrary.jsx';
 import BannerTextEditor from './BannerTextEditor.jsx';
 import DocumentEditor from './DocumentEditor.jsx';
 import CopyCode,{ CopyCodeHeader } from './CopyCode.jsx';
-import PlanFilters,{usePlanFilters,filterPlans} from './PlanFilters.jsx';
+import PlanFilters,{planDefaults,readPlanFilters,filterPlans} from './PlanFilters.jsx';
+import ProductFilters,{productDefaults,readProductFilters,filterProducts,productSalesState} from './ProductFilters.jsx';
+import {useListFilters} from './useListFilters.js';
 
 function MediaField({label,value,update,type,category}) {
   const [picker,setPicker]=useState(false);
@@ -64,7 +66,7 @@ function recordFields(entity, fields, form) {
   });
 }
 const recordColumns={
-  products:[['모델명',item=>item.name],['제조사',item=>item.manufacturer]],
+  products:[['모델명',item=>item.name],['제조사',item=>item.manufacturer],['공개 상태',item=>optionLabels[item.status]??item.status],['판매 상태',productSalesState]],
   capacities:[['휴대폰 모델',phoneModel],['용량',item=>item.name],['출고가',item=>won(item.price)]],
   plans:[['통신사',item=>item.carrier],['요금제',item=>item.name],['월정액',item=>won(item.fee)],['사용 상태',item=><span className={'plan-state '+(Number(item.enabled)?'enabled':'disabled')}>{Number(item.enabled)?'사용 중':'사용 안 함'}</span>]],
   supports:[['휴대폰·요금제 조건',item=>recordTitle('supports',item)],['지원금',item=>won(item.amount)],['출처',item=>item.source]]
@@ -100,8 +102,8 @@ export function Records({entity,refs,onChanged,kind,category,general,title:custo
     .map(field=>category==='service:mobility'&&field[0]==='title'?['title','차량명 또는 안내 제목']:field);
   const mediaCategory=entity==='banners'?'banner':['products','colors'].includes(entity)?'phone':category==='service:mobility'?'car':'other';
   const [form,setForm]=useState(null),[query,setQuery]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState(''),[remove,setRemove]=useState(null);
-  const [planFilters,updatePlanFilters]=usePlanFilters();
-  const isPlan=entity==='plans';
+  const isPlan=entity==='plans',isProduct=entity==='products';
+  const [filters,updateFilters]=useListFilters(isProduct?readProductFilters:readPlanFilters,isProduct?productDefaults:planDefaults);
   const isCapacity=entity==='capacities';
   const isColor=entity==='colors';
   const primaryLabel=fields.find(([key])=>key==='name'||key==='title')?.[1]??'항목';
@@ -109,7 +111,8 @@ export function Records({entity,refs,onChanged,kind,category,general,title:custo
   const searchLabel=isColor?'모델명·색상 검색':columns.map(([label])=>label).join('·')+' 검색';
   const itemTitle=item=>isCapacity?recordTitle(entity,item)+' · '+won(item.price):recordTitle(entity,item);
   const search=query.trim().toLowerCase();
-  const records=isPlan?filterPlans(resource.data??[],planFilters):(resource.data??[]).filter(item=>{
+  const rows=resource.data??[];
+  const records=isPlan?filterPlans(rows,filters):isProduct?filterProducts(rows,filters):rows.filter(item=>{
     const values=[...Object.values(item),itemTitle(item).replaceAll(' · ',' '),columns.map(([,read])=>read(item)).join(' ')];
     return values.some(value=>String(value).toLowerCase().includes(search));
   });
@@ -141,7 +144,8 @@ export function Records({entity,refs,onChanged,kind,category,general,title:custo
   }
   return <><div className="admin-head"><div><h1>{title}</h1><p>등록된 항목을 검색하고 변경할 수 있습니다.</p></div>{entity==='products'?<Link className="btn primary" to="/admin/phone-registration">휴대폰 등록</Link>:<button className="btn primary" onClick={()=>{setError('');setForm(blankFields(fields));}}>+ 새 항목</button>}</div>
     <div className="admin-panel">
-      {isPlan?<PlanFilters filters={planFilters} update={updatePlanFilters} carriers={refs?.carriers} rows={resource.data??[]} count={records.length} loaded={Boolean(resource.data)}/>:<label>{searchLabel}<input type="search" value={query} onChange={e=>setQuery(e.target.value)}/></label>}
+      {isPlan?<PlanFilters filters={filters} update={updateFilters} carriers={refs?.carriers} rows={resource.data??[]} count={records.length} loaded={Boolean(resource.data)}/>:
+        isProduct?<ProductFilters filters={filters} update={updateFilters} rows={rows} count={records.length} loaded={Boolean(resource.data)}/>:<label>{searchLabel}<input type="search" value={query} onChange={e=>setQuery(e.target.value)}/></label>}
       <Status resource={resource}/>
       {isColor?<section className="phone-color-grid" aria-label="휴대폰 색상 목록">
         {records.map(item=><ColorCard key={item.id} item={item} onEdit={()=>editItem(item)} onDelete={()=>confirmDelete(item)}/>)}
@@ -153,6 +157,7 @@ export function Records({entity,refs,onChanged,kind,category,general,title:custo
           <tbody>{records.map(item=><tr key={item.id}>
             {columns.map(([label,read])=><td key={label}>{read(item)}</td>)}
             <td>{item.mode==='feed'?<span>자동 갱신</span>:<>
+              {isProduct&&item.status==='published'&&<><Link className="btn" to={'/phones/'+encodeURIComponent(item.id)} target="_blank" rel="noopener noreferrer" aria-label={item.name+' 고객 화면 (새 창)'}>고객 화면</Link>{' '}</>}
               <button className="btn" onClick={()=>editItem(item)}>수정</button>{' '}
               <button className="btn" onClick={()=>confirmDelete(item)}>삭제</button>
             </>}</td>
@@ -160,7 +165,7 @@ export function Records({entity,refs,onChanged,kind,category,general,title:custo
           </tr>)}</tbody>
         </table>
       </div>}
-      {resource.data&&!records.length&&<p className="message">{isPlan&&resource.data.length?'조건에 맞는 요금제가 없습니다. 필터를 변경하거나 초기화해 주세요.':'항목이 없습니다.'}</p>}
+      {resource.data&&!records.length&&<p className="message">{isProduct&&resource.data.length?'조건에 맞는 휴대폰이 없습니다. 필터를 변경하거나 초기화해 주세요.':isPlan&&resource.data.length?'조건에 맞는 요금제가 없습니다. 필터를 변경하거나 초기화해 주세요.':'항목이 없습니다.'}</p>}
     </div>
     {form&&<Modal title={title+(form.id?' 수정':' 등록')} className={entity==='banners'?'banner-editor-dialog':''} onClose={()=>{if(!busy)setForm(null);}}><form className="form-stack" onSubmit={save}>
       <fieldset className="editor-fieldset" disabled={busy}>
@@ -195,15 +200,16 @@ export function Excel() {
   async function run(apply) {
     setBusy(true);setMessage('');
     try {
-      if(file.size>4*1024*1024)throw new Error('최대 4MB의 XLSX 파일을 선택하세요.');
-      const result=await api('/admin/excel/'+entity,{method:'POST',body:{file:await toBase64(file),apply,fingerprint:preview?.fingerprint}});
+      if(file.size>4*1024*1024)throw new Error('최대 4MB의 파일을 선택하세요.');
+      const csv=entity==='products'&&/\.csv$/i.test(file.name);
+      const result=await api('/admin/excel/'+entity,{method:'POST',body:{file:csv?await file.text():await toBase64(file),format:csv?'csv':'xlsx',apply,fingerprint:preview?.fingerprint}});
       setPreview(apply?null:result);setMessage(result.rows+'개 행 '+(apply?'저장 완료':'검증 완료. 적용하면 저장됩니다.'));
     } catch(error){setMessage(error.message);setPreview(null);}finally{setBusy(false);}
   }
   return <><h1>엑셀 가져오기·내보내기</h1><section className="admin-panel form-stack"><p>양식을 다운로드한 뒤 필요한 행을 편집하세요. 관리 코드가 있는 행은 해당 항목을 업데이트합니다.</p>
     <label>엑셀 종류<select value={entity} disabled={busy} onChange={e=>{setEntity(e.target.value);setPreview(null);}}>{Object.entries(entities).map(([key,value])=><option key={key} value={key}>{value.title}</option>)}</select></label>
-    <a className="btn" href={'/api/admin/excel/'+entity}>XLSX 다운로드</a>
-    <label>가져올 파일<input type="file" accept=".xlsx" disabled={busy} onChange={e=>{setFile(e.target.files[0]||null);setPreview(null);}}/></label>
+    <a className="btn" href={'/api/admin/excel/'+entity}>XLSX 다운로드</a>{entity==='products'&&<a className="btn" href="/api/admin/excel/products?format=csv">상품 CSV 다운로드</a>}
+    <label>가져올 파일<input type="file" accept={entity==='products'?'.xlsx,.csv':'.xlsx'} disabled={busy} onChange={e=>{setFile(e.target.files[0]||null);setPreview(null);}}/></label>
     <div className="actions"><button className="btn" disabled={!file||busy} onClick={()=>run(false)}>변경 미리보기</button>{preview&&<button className="btn primary" disabled={busy} onClick={()=>run(true)}>검증한 변경 적용</button>}</div>{message&&<p role="status">{message}</p>}
   </section></>;
 }

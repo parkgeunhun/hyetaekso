@@ -1,4 +1,30 @@
 .site-shell{min-height:100dvh}
+.consultation-layout {
+  --consultation-size:clamp(56px,6vw,66px);
+  --consultation-gap:clamp(12px,2vw,24px);
+  --consultation-bottom:calc(var(--consultation-gap) + env(safe-area-inset-bottom,0px));
+}
+.consultation-launcher {
+  position:fixed; z-index:10;
+  right:calc(var(--consultation-gap) + env(safe-area-inset-right,0px)); bottom:var(--consultation-bottom);
+  width:var(--consultation-size); height:var(--consultation-size); padding:0;
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px;
+  border:1px solid #9c650a; border-radius:50%; background:var(--accent); color:#211806;
+  box-shadow:0 3px 12px #18233138; font-size:12px; font-weight:750; line-height:1.1;
+  white-space:nowrap; touch-action:manipulation;
+}
+@media (hover:hover) {
+  .consultation-launcher:hover {background:#ffbc36; box-shadow:0 4px 16px #1823314d}
+}
+html:has(dialog[open]) .consultation-launcher {visibility:hidden}
+@media screen {
+  .consultation-layout :is(.site-footer,.admin-work) {
+    padding-bottom:calc(var(--consultation-size) + var(--consultation-bottom) + 12px)
+  }
+}
+@media print {
+  .consultation-launcher {display:none}
+}
 .header-actions{display:flex;align-items:center;gap:7px}
 .header-contact .btn.theme-toggle{width:36px;padding:0}
 
@@ -15,7 +41,7 @@
   background:var(--site-night);
   color:var(--ink)
 }
-[data-site-theme=dark] .site-shell :where(.site-header,.header-inner nav.nav-open,.service-bar,.value-card,.form-panel,.dialog,.skip){
+[data-site-theme=dark] .site-shell :where(.site-header,.value-card,.form-panel,.dialog,.skip){
   background:var(--site-surface);
   border-color:var(--line)
 }
@@ -37,7 +63,7 @@
 [data-site-theme=dark] .site-shell :is(.service-card:not(.value-card),.rail-item,.phone-media,.step-icon){background:var(--panel)}
 [data-site-theme=dark] .site-shell :is(.card-icon,.faq-list summary b){background:#3b2b16;color:#ffe2aa;border-color:#785424}
 [data-site-theme=dark] .site-shell :is(.card-body p,.site-footer){color:var(--muted)}
-[data-site-theme=dark] .site-shell :is(.check-line svg,.contact-card>svg,.show-all,.rail-item small,.catalog-card small,.catalog-card>span,.service-bar a:hover svg){color:var(--accent-text)}
+[data-site-theme=dark] .site-shell :is(.check-line svg,.contact-card>svg,.rail-item small,.catalog-card small,.catalog-card>span){color:var(--accent-text)}
 [data-site-theme=dark] .site-shell :is(.brands a,.footer-grid>div){border-color:var(--line)}
 [data-site-theme=dark] .site-shell .site-footer{background:var(--site-surface)}
 

@@ -1,0 +1,13 @@
+CREATE TABLE IF NOT EXISTS staff_recovery (
+ account_id VARCHAR(64) PRIMARY KEY, email VARCHAR(254) NOT NULL,
+ FOREIGN KEY(account_id) REFERENCES accounts(id) ON DELETE CASCADE
+);
+CREATE TABLE IF NOT EXISTS confirmation_tokens (
+ id VARCHAR(64) PRIMARY KEY, owner_id VARCHAR(64) NOT NULL, purpose VARCHAR(32) NOT NULL,
+ address VARCHAR(254) NOT NULL, expires_at BIGINT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS outgoing_mail (
+ id VARCHAR(64) PRIMARY KEY, lead_id VARCHAR(64), recipient VARCHAR(254) NOT NULL,
+ subject VARCHAR(200) NOT NULL, body TEXT NOT NULL, actor VARCHAR(80) NOT NULL,
+ state VARCHAR(20) NOT NULL, created_at BIGINT NOT NULL, deleted_at BIGINT
+);

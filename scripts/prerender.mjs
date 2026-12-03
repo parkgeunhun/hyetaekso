@@ -18,8 +18,9 @@ try {
   const origin=process.env.PUBLIC_ORIGIN;
   if(origin){
     const base=new URL(origin);
+    const sitemapSlugs=['','phones',...menu.map(([slug])=>slug)];
     if(base.protocol!=='https:')throw new Error('PUBLIC_ORIGIN must use HTTPS');
-    await writeFile('frontend/dist/sitemap.xml','<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+routes.map(([slug])=>'<url><loc>'+escape(new URL('/'+slug,base).href)+'</loc></url>').join('')+'</urlset>');
+    await writeFile('frontend/dist/sitemap.xml','<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+sitemapSlugs.map(slug=>'<url><loc>'+escape(new URL('/'+slug,base).href)+'</loc></url>').join('')+'</urlset>');
     await writeFile('frontend/dist/robots.txt','User-agent: *\nDisallow: /admin\nDisallow: /api/\nDisallow: /lookup\nSitemap: '+new URL('/sitemap.xml',base).href+'\n');
   }
   console.log('Pre-rendered '+routes.length+' public pages');

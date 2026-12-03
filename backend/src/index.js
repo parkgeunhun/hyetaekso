@@ -18,8 +18,9 @@ export default {
           if(value!==null)headers.set(name,value);
         }
         // Keep the Pages Access token at the edge; the origin only needs our session.
-        const session=request.headers.get('cookie')?.match(/(?:^|;\s*)(hyetaekso_session=[a-f0-9]{64})(?:;|$)/)?.[1];
-        if(session)headers.set('cookie',session);
+        const cookies=(request.headers.get('cookie')||'').split(';').map(value=>value.trim())
+          .filter(value=>/^hyetaekso_(?:session|member|guest)=[a-f0-9]{64}$/.test(value));
+        if(cookies.length)headers.set('cookie',cookies.join('; '));
         return await env.HYETAEKSO_LOCAL_API.fetch(new Request(target,{
           method:request.method,headers,body:request.body,duplex:'half',redirect:'manual'
         }));

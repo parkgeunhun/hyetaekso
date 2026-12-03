@@ -1,9 +1,11 @@
-import { useEffect,useMemo,useState } from 'react';
+import { useEffect,useId,useMemo,useRef,useState } from 'react';
 import { Link,useParams,useSearchParams } from 'react-router-dom';
+import {api} from '../services/api.js';
 import { useResource } from '../hooks/data.js';
 import { useSite } from '../layouts/SiteLayout.jsx';
 import { Breadcrumb,Section,Status } from '../components/common.jsx';
 import { estimate } from '../../../shared/quote.js';
+import QuoteHelp,{QuoteHelpScope} from '../components/QuoteHelp.jsx';
 import { ConsultationLink,useConsultation } from '../components/ConsultationLink.jsx';
 import { discountOptions,phoneInquiry } from '../../../shared/consultation.js';
 
@@ -46,10 +48,43 @@ function optionOrder(key,value) {
   const index=order.indexOf(value);
   return index<0?order.length:index;
 }
-function PurchaseOptions({label,options,selected,onSelect,hints,children}) {
+const purchaseHelp={
+  plan:'요금제 옆 금액은 매달 내는 통신 요금의 기본 금액입니다. 기기 할부금은 월 예상 납부액에서 더해집니다.',
+  discount:'공통지원금은 기기값을 한 번 낮추고, 선택약정은 매달 통신 요금을 할인합니다. 두 방식 중 하나를 골라 비교할 수 있습니다.',
+  months:'단말기 원금을 몇 달에 나눠 낼지 정합니다. 할부 기간을 바꿔도 요금제 월정액은 그대로입니다.'
+};
+
+function QuoteLine({label,help,amount,total=false}) {
+  return <div className={total?'quote-line quote-total':'quote-line'}>
+    <span className="quote-field-title">{label}<QuoteHelp label={label}>{help}</QuoteHelp></span>
+    {total?<strong>{amount}</strong>:<b>{amount}</b>}
+  </div>;
+}
+
+function QuoteSummary({row,result}) {
+  const contract=result.mode==='contract';
+  const supportHelp=contract?'선택약정으로 계산할 때는 공통지원금을 기기값에서 빼지 않아 0원으로 표시합니다.':
+    result.pending?'이 조건의 공통지원금이 아직 확인되지 않았습니다. 지금 보이는 단말기 원금과 월 예상 납부액은 공통지원금을 빼기 전 금액입니다.':
+    '선택한 통신사·가입 유형·요금제에 적용되는 기기 할인액입니다. 이 금액만큼 단말기 원금이 줄어듭니다.';
+  const discountHelp=contract?'선택한 요금제의 월정액은 '+won(row.fee)+'입니다. 선택약정 25%를 적용하면 매달 '+won(result.discount)+'을 할인받습니다.':
+    '선택약정을 고르면 요금제 월정액의 25%를 매달 할인합니다. 지금은 공통지원금을 선택해 월 요금 할인은 0원입니다.';
+  const monthlyHelp='월 통신요금 '+won(row.fee-result.discount)+'과 월 기기 할부금 '+won(result.installment)+'을 더했습니다. '+
+    (result.pending?'공통지원금 확인 전 금액이며, 할부 이자는 제외합니다.':'할부 이자는 제외합니다.');
+  return <div className="quote-box" aria-live="polite">
+    <QuoteLine label="출고가" amount={won(row.price)} help="선택한 용량의 휴대폰 가격입니다. 기기 지원금을 빼기 전 금액입니다."/>
+    <QuoteLine label="공통지원금" amount={result.pending?'확인 중':won(result.support)} help={supportHelp}/>
+    <QuoteLine label="추가 지원금" amount={won(row.extra)} help="이 구매 조건에 등록된 추가 기기 할인액입니다. 할인 방식을 어느 쪽으로 골라도 단말기 원금에서 뺍니다."/>
+    <QuoteLine label="선택약정 월 할인" amount={won(result.discount)} help={discountHelp}/>
+    <QuoteLine label="단말기 원금" amount={won(result.principal)} help="출고가에서 적용되는 기기 지원금을 뺀 뒤 할부로 나눠 낼 금액입니다."/>
+    <QuoteLine label="월 예상 납부액" amount={won(result.monthly)} help={monthlyHelp} total/>
+    <small>할부 이자 제외. {result.pending&&'공통지원금 차감 전 금액입니다.'}</small>
+  </div>;
+}
+
+function PurchaseOptions({label,options,selected,onSelect,hints,help,children}) {
   const columns=Math.max(2,Math.min(options.length,3));
-  return <fieldset className="purchase-group">
-    <legend>{label}</legend>
+  return <fieldset className="purchase-group" aria-label={help?label:undefined}>
+    <legend>{help?<span className="quote-field-title">{label}<QuoteHelp label={label}>{help}</QuoteHelp></span>:label}</legend>
     <div className="purchase-buttons" style={{'--option-columns':columns}}>
       {options.map(([value,name])=><button key={value} type="button" title={hints?.[name]} aria-pressed={selected===value}
         onClick={()=>onSelect(value)}>{name}</button>)}
@@ -59,9 +94,20 @@ function PurchaseOptions({label,options,selected,onSelect,hints,children}) {
 }
 function Calculator({item,retry}) {
   const {settings}=useSite(),[selection,setSelection]=useState({}),[color,setColor]=useState(item.colors[0]?.name||''),[mode,setMode]=useState('support'),[months,setMonths]=useState(24);
+  const planId=useId();
+  const tracked=useRef({product:null,configured:false});
+  useEffect(()=>{
+    if(tracked.current.product===item.id)return;
+    tracked.current={product:item.id,configured:false};
+    void api('/product-events/'+encodeURIComponent(item.id),{method:'POST',body:{kind:'view'}}).catch(()=>{});
+  },[item.id]);
   const hasOffers=item.offers.length>0;
   const options=(level,values)=>item.offers.filter(row=>selectors.slice(0,level).every(([key])=>!values[key]||values[key]===row[key]));
   function select(level,value) {
+    if(!tracked.current.configured){
+      tracked.current.configured=true;
+      void api('/product-events/'+encodeURIComponent(item.id),{method:'POST',body:{kind:'configure'}}).catch(()=>{});
+    }
     setSelection(prior=>{
       const next={...prior,[selectors[level][0]]:value};
       for(let i=level+1;i<selectors.length;i++) {
@@ -94,17 +140,22 @@ function Calculator({item,retry}) {
       {hasOffers&&selectors.map(([key,label],level)=>{
         const available=[...new Map(options(level,selection).map(option=>[option[key],key==='plan_id'?option.plan+' · '+won(option.fee):option[key]]))];
         if(preferredOptions[key])available.sort(([left],[right])=>optionOrder(key,left)-optionOrder(key,right));
-        if(key==='plan_id')return <label key={key}>{label}<select aria-label={label} value={selection[key]??''} onChange={e=>select(level,e.target.value)}><option value="">요금제 선택</option>{available.map(([value,name])=><option key={value} value={value}>{name}</option>)}</select></label>;
+        if(key==='plan_id')return <div className="purchase-plan" key={key}>
+          <div className="quote-field-title"><label htmlFor={planId}>{label}</label><QuoteHelp label={label}>{purchaseHelp.plan}</QuoteHelp></div>
+          <select id={planId} value={selection[key]??''} onChange={e=>select(level,e.target.value)}>
+            <option value="">요금제 선택</option>{available.map(([value,name])=><option key={value} value={value}>{name}</option>)}
+          </select>
+        </div>;
         const isJoin=key==='join_type';
         return <PurchaseOptions key={key} label={label} options={available} selected={selection[key]} onSelect={value=>select(level,value)} hints={isJoin?joins:undefined}>
           {isJoin&&<details className="join-help"><summary>가입 유형 설명</summary>{Object.entries(joins).map(([name,help])=><p key={name}><strong>{name}</strong> {help}</p>)}</details>}
         </PurchaseOptions>;
       })}
       {hasOffers&&<div className="purchase-payment">
-        <PurchaseOptions label="할인 방식" options={discountOptions} selected={mode} onSelect={setMode}/>
-        <PurchaseOptions label="할부 개월" options={installmentOptions} selected={months} onSelect={setMonths}/>
+        <PurchaseOptions label="할인 방식" help={purchaseHelp.discount} options={discountOptions} selected={mode} onSelect={setMode}/>
+        <PurchaseOptions label="할부 개월" help={purchaseHelp.months} options={installmentOptions} selected={months} onSelect={setMonths}/>
       </div>}
-      {result?<div className="quote-box" aria-live="polite"><div><span>출고가</span><b>{won(row.price)}</b></div><div><span>공통지원금</span><b>{result.pending?'확인 중':won(result.support)}</b></div><div><span>추가 지원금</span><b>{won(row.extra)}</b></div><div><span>선택약정 월 할인</span><b>{won(result.discount)}</b></div><div><span>단말기 원금</span><b>{won(result.principal)}</b></div><div className="quote-total"><span>월 예상 납부액</span><strong>{won(result.monthly)}</strong></div><small>할부 이자 제외. {result.pending&&'공통지원금 차감 전 금액입니다.'}</small></div>:<p className="message">{hasOffers?'통신사, 가입 유형, 용량, 요금제를 선택해 주세요.':'이 모델의 통신사와 요금제 조건을 준비 중입니다.'}</p>}
+      {result?<QuoteSummary row={row} result={result}/>:<p className="message">{hasOffers?'통신사, 가입 유형, 용량, 요금제를 선택해 주세요.':'이 모델의 통신사와 요금제 조건을 준비 중입니다.'}</p>}
     </section>
     {item.sample||item.closed?<p className="message">{item.sample?'전시 예시 상품입니다. 계산 결과를 확인할 수 있습니다.':'이 상품은 상담 접수가 마감되었습니다.'}</p>:
       canConsult&&<ConsultationLink className="btn primary phone-consultation-button" service="휴대폰" fromPhone>선택한 조건으로 상담 신청</ConsultationLink>}
@@ -112,5 +163,5 @@ function Calculator({item,retry}) {
 }
 export function PhoneDetail() {
   const {id}=useParams(),resource=useResource('/products/'+encodeURIComponent(id),{keepData:true});
-  return <><Breadcrumb title="휴대폰 상세"/><Section title={resource.data?.name||'휴대폰 상세'}><Status resource={resource}/>{resource.data&&<Calculator item={resource.data} retry={resource.retry}/>}</Section></>;
+  return <><Breadcrumb title="휴대폰 상세"/><Section title={resource.data?.name||'휴대폰 상세'}><Status resource={resource}/>{resource.data&&<QuoteHelpScope key={resource.data.id}><Calculator item={resource.data} retry={resource.retry}/></QuoteHelpScope>}</Section></>;
 }

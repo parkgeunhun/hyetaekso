@@ -1,11 +1,12 @@
 import { useEffect,useRef,useState } from 'react';
 import { Link,useParams } from 'react-router-dom';
-import { menu,pages,boardTitles } from './content.js';
+import { pages,boardTitles } from './content.js';
 import { Hero,Breadcrumb,Section,Steps,Callout,Art,Icon,Status,Modal } from '../components/common.jsx';
+import ServiceModelList from './ServiceModelList.jsx';
 import { useSite } from '../layouts/SiteLayout.jsx';
 import { useResource } from '../hooks/data.js';
 import { homeHero, homePromises, heroAppearance, heroSlot, cardSlot, serviceCardTile } from '../../../shared/site-appearance.js';
-import { menuLabel, siteMenu } from '../../../shared/navigation.js';
+import { menuLabel, navigationGroups } from '../../../shared/navigation.js';
 import { BannerMedia, BannerTextPlane } from '../components/BannerCanvas.jsx';
 import { hasDocumentTitle, RichText } from '../components/RichText.jsx';
 import { ConsultationLink } from '../components/ConsultationLink.jsx';
@@ -34,15 +35,42 @@ export function Banner() {
     {banners.length>1&&<div className="banner-controls"><button aria-label="이전 배너" onClick={()=>setIndex((index+banners.length-1)%banners.length)}>‹</button><span>{index+1} / {banners.length}</span><button aria-label="다음 배너" onClick={()=>setIndex((index+1)%banners.length)}>›</button>{settings.banner_autoplay&&!reduced&&<button aria-label={paused?'자동 넘김 재생':'자동 넘김 정지'} onClick={()=>pause(!paused)}>{paused?'▶':'Ⅱ'}</button>}</div>}
   </section>;
 }
+function ServiceDirectory({groups}) {
+  return <div className="service-directory">{groups.map(({id, label, items}) =>
+    <div key={id}><h3>{label}</h3><ul>{items.map(({slug, label: name, description}) =>
+      <li key={slug}><Link to={'/' + slug}><strong>{name}</strong><small>{description}</small></Link></li>
+    )}</ul></div>
+  )}</div>;
+}
+
 export function Home() {
   const {appearance,navigation}=useSite();
-  const data=useResource('/products'),rail=useRef(null);
-  return <><Banner/><nav className="service-bar wrap" aria-label="주요 서비스">{siteMenu(navigation).filter(([path])=>path!=='about').map(([path,label,detail,icon])=><Link to={'/'+path} key={path}><Icon name={icon} size={39}/><strong>{label}</strong><small>{detail}</small></Link>)}</nav>
-    <Section title="최신 스마트폰 한눈에 보기" className="phone-showcase"><Link className="show-all" to="/phones">전체 모델 보기 ›</Link><Status resource={data}/>{data.data&&<div className="rail-wrap">
-      <button className="rail-arrow prev" aria-label="이전 상품" onClick={()=>rail.current.scrollBy({left:-420,behavior:'smooth'})}>‹</button>
-      <div className="product-rail" ref={rail}>{data.data.items.map(phone=><Link className="rail-item" to={'/phones/'+phone.id} key={phone.id}><small>{phone.sample?'전시 예시':phone.manufacturer}</small>{phone.image&&<img src={phone.image} alt="" loading="lazy"/>}<strong>{phone.name}</strong></Link>)}</div>
-      <button className="rail-arrow next" aria-label="다음 상품" onClick={()=>rail.current.scrollBy({left:420,behavior:'smooth'})}>›</button>
-      {!data.data.items.length&&<p className="message">공개된 휴대폰을 준비하고 있습니다.</p>}</div>}</Section>
+  const data=useResource('/products'),featured=useResource('/highlights'),rail=useRef(null);
+  const phones=data.data?.items??[];
+  const manufacturers=new Map(phones.filter(phone=>!phone.sample&&!phone.closed&&phone.manufacturer_id&&phone.manufacturer)
+    .map(phone=>[phone.manufacturer_id,phone.manufacturer]));
+  const groups=navigationGroups(navigation);
+  return <><Banner/>
+    <section className="section wrap phone-showcase" aria-labelledby="home-phones">
+      <div className="catalog-intro"><div><h2 id="home-phones">휴대폰</h2><p>모델을 선택하면 통신사별 요금제와 지원금을 비교할 수 있어요.</p></div>
+        <Link className="btn primary catalog-all" to="/phones">휴대폰 전체보기 <Icon name="ArrowRight" size={17}/></Link>
+      </div>
+      {manufacturers.size>0&&<nav className="catalog-brands" aria-label="제조사별 휴대폰">
+        {[...manufacturers].map(([id,name])=><Link key={id} to={'/phones?'+new URLSearchParams({manufacturer:id})}>{name}</Link>)}
+      </nav>}
+      <Status resource={data}/>
+      {phones.length>0&&<div className="rail-wrap">
+        <button className="rail-arrow prev" aria-label="이전 상품" onClick={()=>rail.current.scrollBy({left:-420,behavior:'smooth'})}>‹</button>
+        <div className="product-rail" ref={rail}>{phones.map(phone=><Link className="rail-item" to={'/phones/'+phone.id} key={phone.id}>
+          <small>{phone.sample?'전시 예시':phone.closed?'상담 마감':phone.manufacturer}</small>{phone.image&&<img src={phone.image} alt="" loading="lazy"/>}<strong>{phone.name}</strong>
+        </Link>)}</div>
+        <button className="rail-arrow next" aria-label="다음 상품" onClick={()=>rail.current.scrollBy({left:420,behavior:'smooth'})}>›</button>
+      </div>}
+      {data.data&&!phones.length&&<p className="message">공개된 휴대폰을 준비하고 있습니다.</p>}
+    </section>
+    {featured.data?.length>0&&<Section title="추천 휴대폰"><div className="card-grid columns-2">{featured.data.map(phone=><Link className="service-card card-body" key={phone.slot} to={'/phones/'+phone.id}>
+      <small>{phone.slot==='limited'?'한정 혜택':'추천 휴대폰'}</small>{phone.image&&<img src={phone.image} alt="" loading="lazy"/>}<h3>{phone.name}</h3></Link>)}</div></Section>}
+    {groups.length>0&&<Section title="서비스 안내"><ServiceDirectory groups={groups}/></Section>}
     <Section title={<>혜택소가 <em>약속</em>드립니다</>} className="center"><div className="card-grid columns-3">{homePromises.map(([label,icon,tile],index)=>{
       const card=appearance?.[cardSlot('home',index)];
       return <article className="service-card" key={label}><Art tile={tile} src={card?.image}/><div className="card-body"><h3><Icon name={icon} size={22}/>{card?.title??label}</h3><p>{card?.description??'서비스에 맞는 조건과 이용 방법을 안내합니다.'}</p></div></article>;
@@ -67,11 +95,6 @@ function ServiceCards({data,slug,onInsurance}) {
     </div>
   </Section>;
 }
-const brands=[['현대','국산차','전기차','SUV','승용차'],['기아','국산차','전기차','하이브리드','승합차'],['제네시스','국산차','SUV','승용차'],['쉐보레','국산차','SUV'],['르노코리아','국산차','하이브리드','SUV'],['KG모빌리티','국산차','SUV'],['BMW','수입차','전기차','SUV','승용차'],['벤츠','수입차','전기차','승용차'],['아우디','수입차','SUV'],['폭스바겐','수입차','SUV'],['테슬라','수입차','전기차'],['볼보','수입차','하이브리드'],['렉서스','수입차','하이브리드'],['토요타','수입차','하이브리드'],['포르쉐','수입차','승용차'],['랜드로버','수입차','SUV']];
-function MobilityBrands() {
-  const [filter,setFilter]=useState('전체');
-  return <Section title="다양한 브랜드와 차량을 만나보세요" className="center"><div className="tabs" aria-label="차량 분류">{['전체','국산차','수입차','전기차','하이브리드','SUV','승합차','승용차'].map(value=><button key={value} aria-pressed={filter===value} onClick={()=>setFilter(value)}>{value}</button>)}</div><div className="brands">{brands.filter(row=>filter==='전체'||row.includes(filter)).map(([brand])=><ConsultationLink key={brand} service="모빌리티" detail={brand}><Icon name="CarFront" size={22}/>{brand}</ConsultationLink>)}</div></Section>;
-}
 function AboutCompany({settings,image}) {
   const info=[
     ['상호',settings.company],['대표자',settings.representative],['사업자등록번호',settings.registration],
@@ -91,11 +114,11 @@ export function ServicePage({slug}) {
   const [detail,setDetail]=useState(null);
   return <><Breadcrumb title={name}/><Hero data={data} image={visual?.image || visual?.mobile}/>
     {slug==='support'?<SupportBody/>:<>
-      {slug==='mobility'&&<MobilityBrands/>}
+      {slug==='mobility'&&<ServiceModelList key="mobility" kind="mobility"/>}
       <ServiceCards data={data} slug={slug} onInsurance={setDetail}/>
       {slug==='about'&&<AboutCompany settings={settings} image={appearance?.['about-company']?.image}/>}
       {slug==='telecom'&&<Section title="통신 결합 할인"><div className="benefit-box"><span>인터넷</span><b>+</b><span>휴대폰</span><b>+</b><span>TV</span><b>=</b><span>결합 할인 상담</span></div></Section>}
-      {slug==='rental'&&<RentalItems/>}
+      {slug==='rental'&&<><RentalItems/><ServiceModelList key="rental" kind="rental"/></>}
       <Callout title={slug==='about'?'함께 성장할 파트너를 찾습니다':name+' 상담이 필요하신가요?'} service={slug==='about'?'제휴·입점':serviceByPage[slug]} phone={settings.phone}/>
       {detail&&<Modal title={detail.title} onClose={()=>setDetail(null)}><p>{detail.detail}</p><p>{detail.second}</p><p className="message">보장과 가입 조건은 보험사와 개별 상품에 따라 달라집니다.</p></Modal>}
     </>}
@@ -141,4 +164,11 @@ export function Legal({kind}) {
     <RichText minHeading={1} text={document||'등록을 준비하고 있습니다.'}/>
   </article></>;
 }
-export function Sitemap() {const {navigation}=useSite();return <Section title="사이트맵"><ul>{siteMenu(navigation).map(([path,label])=><li key={path}><Link to={'/'+path}>{label}</Link></li>)}<li><Link to="/phones">휴대폰 전체 모델</Link></li>{Object.entries(boardTitles).map(([key,title])=><li key={key}><Link to={'/board/'+key}>{title}</Link></li>)}</ul></Section>;}
+export function Sitemap() {
+  const {navigation}=useSite();
+  return <Section title="사이트맵">
+    <Link to="/phones" className="btn primary sitemap-phones"><Icon name="Smartphone" size={18}/>휴대폰 전체보기</Link>
+    <ServiceDirectory groups={navigationGroups(navigation)}/>
+    <h3>게시판</h3><ul>{Object.entries(boardTitles).map(([key,title])=><li key={key}><Link to={'/board/'+key}>{title}</Link></li>)}</ul>
+  </Section>;
+}

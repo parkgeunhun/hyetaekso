@@ -1,3 +1,4 @@
+import {snapshot} from './catalog-history.js';
 import { saveRecord } from './records.js';
 import { ApiError, invalid, text } from './security.js';
 
@@ -9,7 +10,7 @@ function rows(value, max, label) {
   return value;
 }
 
-export async function registerPhone(db, input) {
+export async function registerPhone(db, input, actor) {
   const id = text(input.requestKey, '등록 요청 번호', 36);
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
     throw invalid('등록 요청 번호를 확인해 주세요.');
@@ -22,6 +23,7 @@ export async function registerPhone(db, input) {
     const [existing] = await db.all('SELECT id FROM products WHERE id=?', [id]);
     if (existing) throw new ApiError(409, 'already_registered', '이미 저장한 요청입니다. 휴대폰 목록에서 확인해 주세요.');
 
+    if(actor)await snapshot(db,'휴대폰 등록 전',actor);
     const product = await saveRecord(db, 'products', input.product, id);
     const capacityIds = new Map();
     for (const row of capacities) {

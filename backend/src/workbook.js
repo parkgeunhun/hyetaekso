@@ -1,10 +1,12 @@
+import {Readable} from 'node:stream';
+import {snapshot,versionedTable} from './catalog-history.js';
 import ExcelJS from 'exceljs';
 import { definitions, saveRecord } from './records.js';
 import { invalid, digest } from './security.js';
 
 const allowed=['manufacturers','carriers','categories','products','capacities','colors','plans','offers','supports','banners','content'];
 const keys=table=>['id',...Object.keys(definitions[table]),...(table==='products'?['categories']:[])];
-export async function exportWorkbook(db,table) {
+export async function exportWorkbook(db,table,format) {
   if (!allowed.includes(table)) throw invalid('엑셀 종류를 확인해 주세요.');
   const workbook=new ExcelJS.Workbook(),sheet=workbook.addWorksheet(table);
   const fields=keys(table);
@@ -13,6 +15,14 @@ export async function exportWorkbook(db,table) {
   for (const row of rows) {
     if (table==='products') row.categories=(await db.all('SELECT category_id FROM product_categories WHERE product_id=?',[row.id])).map(item=>item.category_id).join(',');
     sheet.addRow(fields.map(key=>row[key]??''));
+  }
+  if(format==='csv'&&table==='products'){
+    const csv=sheet.getSheetValues().slice(1).map(row=>row.slice(1).map(value=>{
+      let cell=String(value??'');
+      if(/^\s*[=+@-]/.test(cell))cell="'"+cell;
+      return '"'+cell.replaceAll('"','""')+'"';
+    }).join(',')).join('\r\n');
+    return '\uFEFF'+csv;
   }
   return workbook.xlsx.writeBuffer();
 }
@@ -50,14 +60,30 @@ export async function workbookRows(table,base64) {
   });
   return rows;
 }
-export async function importWorkbook(db,table,input) {
+export async function importWorkbook(db,table,input,actor) {
   if(input.apply!==undefined&&typeof input.apply!=='boolean') throw invalid('엑셀 적용 요청을 확인해 주세요.');
-  const rows=await workbookRows(table,input.file);
+  let rows;
+  if(input.format==='csv'){
+    if(table!=='products'||typeof input.file!=='string'||Buffer.byteLength(input.file)>4000000)throw invalid('4MB 이하의 상품 CSV 파일을 선택해 주세요.');
+    const workbook=new ExcelJS.Workbook();
+    let sheet;
+    try{sheet=await workbook.csv.read(Readable.from([Buffer.from(input.file.replace(/^\uFEFF/,''),'utf8')]),{map:value=>value,parserOptions:{ignoreEmpty:true}});}
+    catch{throw invalid('CSV 구분 기호와 따옴표를 확인해 주세요.');}
+    const fields=keys(table);
+    if(sheet.rowCount<1||sheet.rowCount>1001||sheet.columnCount!==fields.length||fields.some((field,i)=>sheet.getCell(1,i+1).value!==field))throw invalid('내보낸 상품 CSV와 같은 열의 파일을 선택해 주세요. 최대 1,000행입니다.');
+    rows=[];
+    sheet.eachRow((row,index)=>{
+      if(index===1)return;
+      const obj=Object.fromEntries(fields.map((field,i)=>[field,String(row.getCell(i+1).value??'').replace(/^'(?=\s*[=+@-])/,'')]));
+      obj.categories=obj.categories.split(',').map(val=>val.trim()).filter(Boolean);rows.push(obj);
+    });
+  }else rows=await workbookRows(table,input.file);
   const fingerprint=digest(JSON.stringify(rows));
   if(input.apply && input.fingerprint!==fingerprint) throw invalid('미리보기를 다시 확인해 주세요.');
   const preview=new Error('preview rollback');
   try {
     await db.transaction(async()=>{
+      if(actor&&input.apply&&rows.length&&versionedTable(table))await snapshot(db,'엑셀 일괄 변경 전',actor);
       for(const [index,row] of rows.entries()) {
         try { await saveRecord(db,table,row,String(row.id||'')); }
         catch(error) { throw invalid((index+2)+'행: '+(error.status?error.message:'중복 값이나 연결된 항목을 확인해 주세요.')); }

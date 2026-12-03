@@ -28,7 +28,7 @@ export function ConsultationForm({initialService,detail='',quoteInput,onQuoteCha
     } catch(error) {setError(error);}
     finally {setBusy(false);onBusyChange?.(false);}
   }
-  if(result)return <div className="form-panel success" role="status"><h2>{result.message}</h2><p>신청번호 <strong>{result.receipt}</strong></p><Link className="btn" to="/lookup">신청 내역 조회</Link></div>;
+  if(result)return <div className="form-panel success" role="status"><h2>{result.message}</h2><p>신청번호 <strong>{result.receipt}</strong></p><Link className="btn" to={'/application/'+encodeURIComponent(result.receipt)}>신청서·PDF 보기</Link> <Link className="btn" to="/lookup">신청 내역 조회</Link></div>;
   return <form className="consultation-form" onSubmit={submit}>
     <p className="consultation-intro">이름과 연락처를 남겨 주시면 혜택소에서 안내해 드립니다.</p>
     <label>이름<input name="name" autoComplete="name" placeholder="홍길동" required minLength={quoteInput?2:undefined} maxLength={quoteInput?40:80}/></label>
