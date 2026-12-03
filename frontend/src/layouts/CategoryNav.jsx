@@ -7,6 +7,7 @@ import { customerServices } from '../../../shared/navigation.js';
 export default function CategoryNav({navigation,settings,themeButton,service,fromPhone}) {
   const services = customerServices(navigation);
   const life=services.filter(item=>['moving','space','mobility','insurance'].includes(item.slug));
+  const partners=services.filter(item=>['business','franchise'].includes(item.slug));
   const {pathname}=useLocation();
   const [expanded,setExpanded]=useState(false);
   const lifeButton=useRef(null);
@@ -60,7 +61,11 @@ export default function CategoryNav({navigation,settings,themeButton,service,fro
       </li>}
       {services.filter(item=>item.slug==='support').map(link)}
     </ul>
+    {partners.length>0&&<ul className="category-links desktop-links partner-links">
+      {partners.map(link)}
+    </ul>}
     <ConsultationLink className="btn primary mobile-consult" service={service} fromPhone={fromPhone} aria-label="상담 신청">상담</ConsultationLink>
+    {themeButton}
     <>
       <button ref={toggle} className="category-toggle" type="button" aria-label={open ? '전체 메뉴 닫기' : '전체 메뉴 열기'}
         aria-expanded={open} aria-controls="service-links" onClick={() => setOpenPath(open?null:pathname)}>
@@ -71,11 +76,10 @@ export default function CategoryNav({navigation,settings,themeButton,service,fro
       }}/>}
       <ul id="service-links" className={'category-links mobile-links' + (open ? ' mobile-open' : '')}>
         {services.map(link)}
-        <li className="drawer-contact">
-          <div>{settings.phone&&<a href={'tel:'+settings.phone.replace(/[^+\d]/g,'')}>{settings.phone}</a>}
-            {settings.hours&&<small>{settings.hours}</small>}</div>
-          {themeButton}
-        </li>
+        {(settings.phone||settings.hours)&&<li className="drawer-contact">
+          {settings.phone&&<a href={'tel:'+settings.phone.replace(/[^+\d]/g,'')}>{settings.phone}</a>}
+          {settings.hours&&<small>{settings.hours}</small>}
+        </li>}
       </ul>
     </>
   </nav>;
