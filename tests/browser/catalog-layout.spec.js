@@ -7,6 +7,7 @@ const products = [
     manufacturer_id: 's',
     manufacturer: '삼성전자',
     price: 499999,
+    monthly_from: 57417,
     colors: ['블랙', '실버'],
     capacities: [
       { name: '128GB', price: 499999 },
@@ -61,6 +62,12 @@ test('left filters combine manufacturers, price ranges and categories and surviv
   expect((await cards.nth(3).boundingBox()).y).toBeGreaterThan(first.y);
   await expect(cards.first()).toContainText('128GB · 256GB');
   await expect(cards.first()).toContainText('예시 이미지');
+  const monthly = cards.first().locator('.model-monthly');
+  await expect(monthly).toContainText('월 최저');
+  await expect(monthly.locator('strong')).toHaveText('57,417원부터');
+  await expect(monthly).toContainText('36개월 할부 · 이자 제외');
+  await expect(monthly).toContainText('통신사별 상이');
+  await expect(cards.last().locator('.model-monthly strong')).toHaveText('상담 문의');
   const choose = async (label) => {
     const option = filters.getByLabel(label, { exact: true });
     await option.click();

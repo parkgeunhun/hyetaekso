@@ -305,6 +305,36 @@ test('page views roll over at midnight in Korea and distinguish untracked days',
     ]);
   } finally {db.close();}
 });
+test('catalog minimum uses live 36-month totals across storage, carriers and discount types',async()=>{
+  const db=await sqlite(':memory:');
+  try {
+    const maker=await saveRecord(db,'manufacturers',{name:'최저가 검증'});
+    const phone=await saveRecord(db,'products',{manufacturer_id:maker.id,name:'검증 모델',status:'published'});
+    const small=await saveRecord(db,'capacities',{product_id:phone.id,name:'128GB',price:1080001});
+    const large=await saveRecord(db,'capacities',{product_id:phone.id,name:'256GB',price:1440000});
+    const monthly=async()=>{
+      const response=await handleApi(new Request(origin+'/api/products'),env,db);
+      assert.equal(response.status,200);
+      return (await response.json()).items.find(item=>item.id===phone.id).monthly_from;
+    };
+    assert.equal(await monthly(),null);
+    const first=await saveRecord(db,'carriers',{name:'통신사 A'});
+    const second=await saveRecord(db,'carriers',{name:'통신사 B'});
+    const basic=await saveRecord(db,'plans',{carrier_id:first.id,name:'기본',fee:40001,enabled:1});
+    const premium=await saveRecord(db,'plans',{carrier_id:second.id,name:'추가 혜택',fee:50000,enabled:1});
+    await saveRecord(db,'offers',{capacity_id:small.id,plan_id:basic.id,join_type:'기기변경',extra:36000});
+    assert.equal(await monthly(),59002); // 30,001 plan + 29,001 installment
+    const deal=await saveRecord(db,'offers',{capacity_id:large.id,plan_id:premium.id,join_type:'번호이동',extra:180000});
+    const support=await saveRecord(db,'supports',{offer_id:deal.id,source:'검증',amount:1080000,expires_at:Date.now()+600000});
+    assert.equal(await monthly(),55000); // A higher fee can still give the lowest total.
+    await db.run('UPDATE supports SET expires_at=? WHERE id=?',[Date.now()-1,support.id]);
+    assert.equal(await monthly(),59002);
+    await db.run('UPDATE plans SET enabled=0 WHERE id=?',[basic.id]);
+    assert.equal(await monthly(),72500);
+    await db.run('UPDATE plans SET enabled=0 WHERE id=?',[premium.id]);
+    assert.equal(await monthly(),null);
+  } finally {db.close();}
+});
 test('legacy preview configuration does not hide published products from visitors',async()=>{
   const db=await sqlite(':memory:');
   const previewOrigin='https://preview.example';
