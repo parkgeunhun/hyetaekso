@@ -1,0 +1,61 @@
+name: Carrier plans and handset subsidies
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/carrier-sync.yml']
+  schedule:
+    - cron: '15 1 * * *'
+    - cron: '0 4 * * *'
+  workflow_dispatch:
+    inputs:
+      carrier:
+        description: Carrier to collect
+        type: choice
+        default: all
+        options: [all, SKT, KT, LGU]
+permissions:
+  contents: read
+jobs:
+  collect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        carrier: [SKT, KT, LGU]
+    concurrency:
+      group: hyetaekso-carrier-${{ matrix.carrier }}
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Select carrier
+        id: select
+        env:
+          SELECTED: ${{ inputs.carrier || 'all' }}
+          CARRIER: ${{ matrix.carrier }}
+        run: |
+          if [[ "$SELECTED" == "all" || "$SELECTED" == "$CARRIER" ]]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.select.outputs.run == 'true'
+        with:
+          ref: develop/react-migration
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        if: steps.select.outputs.run == 'true'
+        with:
+          node-version: '24'
+      - uses: pnpm/action-setup@v4
+        if: steps.select.outputs.run == 'true'
+      - if: steps.select.outputs.run == 'true'
+        run: pnpm install --frozen-lockfile
+      - if: steps.select.outputs.run == 'true'
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Collect outstanding carrier and apply verified prices
+        if: steps.select.outputs.run == 'true'
+        env:
+          CARRIER: ${{ matrix.carrier }}
+        run: node scripts/collect-carrier.mjs "$CARRIER"
