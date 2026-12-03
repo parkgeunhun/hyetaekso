@@ -120,7 +120,7 @@ function FeedbackGroup({status, params, onNotice}) {
   </section>;
 }
 
-function FeedbackForm({report, focusTitle, onSaved, onConflict, onBusy}) {
+function FeedbackForm({report, draft, onDraft, focusTitle, onSaved, onConflict, onBusy}) {
   const pending = useRef(null);
   const [busy, setBusy] = useState(false);
   const [target, setTarget] = useState('');
@@ -153,7 +153,7 @@ function FeedbackForm({report, focusTitle, onSaved, onConflict, onBusy}) {
       const path = report ? boardPath + '/' + encodeURIComponent(report.id) : boardPath;
       await api(path, {method: 'POST', body: {...fields, requestId: pending.current.id}});
       pending.current = null;
-      form.reset();
+      if (report) form.reset();
       onSaved(report?.status, target);
     } catch (cause) {
       setError(cause.message);
@@ -182,8 +182,10 @@ function FeedbackForm({report, focusTitle, onSaved, onConflict, onBusy}) {
           <textarea name="note" rows={3} maxLength={feedbackLimits.note} required={completing}/>
         </label>
       </> : <>
-        <label>제목<input name="title" maxLength={feedbackLimits.title} required autoFocus={focusTitle}/></label>
-        <label>내용<textarea name="details" rows={3} maxLength={feedbackLimits.details} required/></label>
+        <label>제목<input name="title" maxLength={feedbackLimits.title} required autoFocus={focusTitle}
+          value={draft.title} onChange={event => onDraft({...draft, title: event.target.value})}/></label>
+        <label>내용<textarea name="details" rows={3} maxLength={feedbackLimits.details} required
+          value={draft.details} onChange={event => onDraft({...draft, details: event.target.value})}/></label>
       </>}
       {error && <p className="message error" role="alert">{error}</p>}
       <button className="btn primary" type="submit">
@@ -220,6 +222,7 @@ export default function StaffFeedback() {
   const navigate = useNavigate();
   const [version, setVersion] = useState(0);
   const [notice, setNotice] = useState('');
+  const [draft, setDraft] = useState({title: '', details: ''});
   const listParams = listParamsFor(params);
   const trash = params.get('trash') === '1';
   const id = params.get('report');
@@ -227,6 +230,7 @@ export default function StaffFeedback() {
   function saved(previous, target) {
     const changes = {};
     if (!previous) {
+      setDraft({title: '', details: ''});
       changes.kind = null;
       changes.trash = null;
       changes.openPage = null;
@@ -244,7 +248,7 @@ export default function StaffFeedback() {
 
   return <>
     <div className="admin-head"><h1>버그·요청사항 제보</h1></div>
-    <FeedbackForm focusTitle={!id && params.get('write') === '1'} onSaved={saved}/>
+    <FeedbackForm draft={draft} onDraft={setDraft} focusTitle={!id && params.get('write') === '1'} onSaved={saved}/>
     {notice && <p className="message" role="status">{notice}</p>}
     <div className="feedback-toolbar">
       <label className="feedback-kind-filter">유형 필터

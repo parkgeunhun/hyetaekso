@@ -58,20 +58,30 @@ test('staff add a report inline and complete it with a comment visible on the bo
   await expect(dialog.getByRole('region', {name: '처리 이력'}).getByText('상태 변경 · 처리완료')).toBeVisible();
   await expect(dialog.getByText(comment, {exact: true})).toBeVisible();
   await dialog.getByRole('button', {name: '닫기'}).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page).toHaveURL(/\/admin\/feedback$/);
   const draft = form.getByLabel('제목');
   await draft.fill('다른 제보 작성 중');
+  const draftBody = form.getByLabel('내용');
+  await draftBody.fill('추가로 확인할 내용입니다.');
+  await expect(draft).toHaveValue('다른 제보 작성 중');
   const remove = group('처리완료').getByRole('button', {name: title + ' 삭제'});
   const confirmation = page.getByRole('dialog', {name: '제보 삭제', exact: true});
   await remove.click();
   await expect(confirmation).toContainText(title);
   await confirmation.getByRole('button', {name: '취소'}).click();
+  await expect(confirmation).toHaveCount(0);
+  await expect(draft).toHaveValue('다른 제보 작성 중');
   await expect(item('처리완료')).toBeVisible();
   await remove.click();
   await confirmation.getByRole('button', {name: '삭제', exact: true}).click();
   await expect(page.getByText('제보를 휴지통으로 이동했습니다.', {exact: true})).toBeVisible();
+  await expect(draft).toHaveValue('다른 제보 작성 중');
   await expect(item('처리완료')).toHaveCount(0);
   await page.getByRole('link', {name: '휴지통', exact: true}).click();
   const trash = group('휴지통');
+  await expect(trash).toBeVisible();
+  await expect(draftBody).toHaveValue('추가로 확인할 내용입니다.');
   await trash.getByRole('button', {name: title + ' 복구'}).click();
   await page.getByRole('dialog', {name: '제보 복구'}).getByRole('button', {name: '복구', exact: true}).click();
   await expect(page.getByText('처리완료 상태로 복구했습니다.', {exact: true})).toBeVisible();
@@ -79,6 +89,7 @@ test('staff add a report inline and complete it with a comment visible on the bo
   await page.getByRole('link', {name: '제보 목록으로'}).click();
   await expect(group('처리완료').getByText(comment, {exact: true})).toBeVisible();
   await expect(draft).toHaveValue('다른 제보 작성 중');
+  await expect(draftBody).toHaveValue('추가로 확인할 내용입니다.');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
