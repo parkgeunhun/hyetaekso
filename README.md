@@ -21,7 +21,11 @@ pnpm run build
 # 선택: 브라우저 검사 (Windows의 Edge 또는 설치한 Chromium)
 pnpm exec playwright install chromium
 pnpm run test:browser
+pnpm run worker:check
+pnpm run lint
 ```
+
+수정한 파일만 정렬하려면 `pnpm run format 경로/파일.jsx`를 사용합니다.
 
 LEGACY_PHP 환경변수에 PHP 실행 파일을 지정하면 PHP 기준식과 JavaScript 결과를 비교합니다. MYSQL_TEST_URL은 자동 검증 전용 빈 DB에만 지정하세요. 자동 검증은 이 URL로 연결한 테스트 데이터를 변경합니다.
 
