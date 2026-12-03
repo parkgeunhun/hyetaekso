@@ -28,12 +28,50 @@ export default function Board() {
   </Section></>;
 }
 
+// Resize locally and re-encode the pixels without the original EXIF metadata.
+async function preparePhoto(file) {
+  if(!file.type.startsWith('image/')||file.size>20*1024*1024)throw new Error('한 장당 20MB 이하의 사진을 골라 주세요.');
+  const image=await createImageBitmap(file).catch(()=>null);
+  if(!image)throw new Error('읽을 수 없는 사진입니다. JPG 또는 PNG로 다시 선택해 주세요.');
+  try {
+    const scale=Math.min(1,1440/Math.max(image.width,image.height));
+    const canvas=document.createElement('canvas');
+    canvas.width=Math.max(1,Math.round(image.width*scale));
+    canvas.height=Math.max(1,Math.round(image.height*scale));
+    const context=canvas.getContext('2d');
+    context.fillStyle='#fff';context.fillRect(0,0,canvas.width,canvas.height);
+    context.drawImage(image,0,0,canvas.width,canvas.height);
+    for(const quality of [.82,.64,.45]) {
+      const encoded=canvas.toDataURL('image/jpeg',quality).split(',')[1];
+      if(encoded&&encoded.length<=1398100)return encoded;
+    }
+    throw new Error('용량이 더 작은 사진으로 선택해 주세요.');
+  }finally{image.close();}
+}
+
 function BoardSubmission({kind}) {
   const [message,setMessage]=useState(''),[busy,setBusy]=useState(false);
+  const [images,setImages]=useState([]);
+  async function attach(event) {
+    const files=Array.from(event.target.files);
+    event.target.value='';
+    if(files.length+images.length>3){setMessage('사진은 최대 3장까지 첨부할 수 있어요.');return;}
+    setBusy(true);setMessage('');
+    try {
+      const added=[];
+      for(const file of files)added.push(await preparePhoto(file));
+      setImages(previous=>[...previous,...added]);
+    }catch(error){setMessage(error.message);}finally{setBusy(false);}
+  }
   async function submit(e) {
-    e.preventDefault();const form=e.currentTarget;setBusy(true);
-    try {const result=await api('/content/'+kind,{method:'POST',body:Object.fromEntries(new FormData(form))});setMessage(result.message);form.reset();}
+    e.preventDefault();if(busy)return;const form=e.currentTarget;setBusy(true);
+    try {const result=await api('/content/'+kind,{method:'POST',body:{...Object.fromEntries(new FormData(form)),images}});setMessage(result.message);form.reset();setImages([]);}
     catch(error){setMessage(error.message);}finally{setBusy(false);}
   }
-  return <form className="form-panel" onSubmit={submit}><h2>{kind==='qna'?'질문 남기기':'후기 남기기'}</h2><p>연락처 등 개인정보는 입력하지 마세요. 관리자가 확인한 후 공개합니다.</p><label>제목<input name="title" maxLength="160" required/></label><label>내용<textarea name="body" rows="4" maxLength="5000" required/></label><button className="btn primary" disabled={busy}>등록</button>{message&&<p role="status">{message}</p>}</form>;
+  return <form className="form-panel" onSubmit={submit}><h2>{kind==='qna'?'질문 남기기':'후기 남기기'}</h2><p>소중한 의견 감사해요. 개인정보 보호를 위해 글과 사진에서 연락처를 빼고 올려 주세요. 확인 후 바로 게시해 드릴게요.</p><label>제목<input name="title" maxLength="160" required/></label><label>내용<textarea name="body" rows="4" maxLength="5000" required/></label>
+    <label>사진 첨부 (선택 · 최대 3장)<input type="file" accept="image/*" multiple disabled={busy||images.length>=3} onChange={attach}/></label>
+    {images.length>0&&<div className="actions board-photos">{images.map((src,index)=><button key={index} type="button" disabled={busy}
+      onClick={()=>setImages(images.filter((_,i)=>i!==index))} aria-label={index+1+'번 사진 삭제'}>
+      <img src={'data:image/jpeg;base64,'+src} alt=""/>삭제</button>)}</div>}
+    <button className="btn primary" disabled={busy}>등록</button>{message&&<p role="status">{message}</p>}</form>;
 }

@@ -8,7 +8,7 @@ test('service pages and mobile menu work without horizontal overflow',async({pag
     for(const route of width===1280?['','about','telecom','rental','moving','space','mobility','business','franchise','support','insurance']:['','telecom','insurance','support']) {
       await page.goto('/'+route,{waitUntil:'domcontentloaded'});
       await expect(page.getByRole('main').getByRole('heading',{level:1})).toBeVisible();
-      await expect(page.locator('.hero').getByRole('link')).toHaveCount(0);
+      await expect(page.locator('.hero').getByRole('link')).toHaveCount(route?0:2);
       await expect(page.getByRole('main').getByRole('heading',{name:/진행 절차|특별한 이유/})).toHaveCount(0);
       if(route==='support'){
         await expect(page.getByRole('navigation',{name:'고객 지원 바로가기'})).toHaveCount(0);
@@ -50,11 +50,17 @@ test('insurance shares the public header and the dark mode choice survives a rel
   await expect(page.locator('.hero')).toHaveCSS('background-color','rgb(245, 241, 236)');
   for(const width of [1280,980,901,820,390,320]){
     await page.setViewportSize({width,height:900});
+    if(width<=900){
+      await expect(toggle).toBeHidden();
+      await expect(consult).toBeVisible();
+      continue;
+    }
     const [button,action]=await Promise.all([toggle.boundingBox(),consult.boundingBox()]);
     expect(button.x+button.width).toBeLessThan(action.x);
     expect((await toggle.locator('svg').boundingBox()).width).toBe(18);
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   }
+  await page.setViewportSize({width:1280,height:900});
   await toggle.click();
   await expect(toggle).toHaveAttribute('aria-pressed','true');
   await expect(header).toHaveCSS('background-color','rgb(24, 35, 50)');
@@ -79,7 +85,7 @@ test('consultations can be looked up, filtered, manually registered and selectiv
   await page.getByLabel('연락처',{exact:true}).fill('01000000000');
   await page.getByRole('textbox',{name:'문의 내용',exact:true}).fill('격리된 브라우저 검증');
   await page.getByRole('checkbox').check();
-  await page.getByRole('button',{name:'상담 신청',exact:true}).click();
+  await page.getByRole('button',{name:'무료 견적·혜택 안내받기',exact:true}).click();
   const receipt=await page.locator('.success strong').textContent();
   expect(receipt).toMatch(/^HT-B\d{14}-[0-9A-F]{16}$/);
   await page.getByRole('link',{name:'신청 내역 조회',exact:true}).click();
@@ -175,6 +181,7 @@ test('direct links render catalog and gated administrator sign-in',async({page})
   await page.getByRole('button',{name:'기기변경',exact:true}).click();
   await page.getByRole('button',{name:'256GB',exact:true}).click();
   await page.getByLabel('요금제',{exact:true}).selectOption({index:1});
+  await purchase.getByRole('button',{name:'공통지원금',exact:true}).click();
   await expect(page.locator('.quote-total strong')).toHaveText('112,750원');
   const contract=purchase.getByRole('button',{name:'선택약정 25%',exact:true});
   await contract.click();
@@ -189,7 +196,7 @@ test('direct links render catalog and gated administrator sign-in',async({page})
   await expect(contract).toHaveAttribute('aria-pressed','true');
   await expect(installment).toHaveAttribute('aria-pressed','true');
   const plans=page.getByLabel('요금제',{exact:true});
-  await expect(plans).toHaveValue('');
+  await expect(plans).toHaveValue('kt-5g');
   await plans.selectOption('kt-5g');
   await expect(page.locator('.quote-total strong')).toHaveText('80,917원');
   await page.goto('/admin/leads');
@@ -282,6 +289,7 @@ test('dashboard shows public page views and todays new consultations',async({pag
   expect((await homeView).status()).toBe(204);
   const publicMenu=page.getByRole('navigation',{name:'주 메뉴'});
   const serviceView=track();
+  await publicMenu.getByRole('button',{name:'생활 서비스'}).click();
   await publicMenu.getByRole('link',{name:'보험',exact:true}).click();
   expect((await serviceView).status()).toBe(204);
   const response=await page.request.post('/api/admin/leads',{
@@ -318,7 +326,7 @@ test('administrator can sign in, change the company, and sign out',async({page})
   await page.getByRole('button',{name:'로그인',exact:true}).click();
   await page.getByLabel('회사명',{exact:true}).fill('혜택소 테스트');
   const about=page.getByRole('region',{name:'기업 소개 본문 편집기',exact:true});
-  await about.getByRole('button',{name:'기존 문법',exact:true}).click();
+  await about.getByRole('button',{name:'일반 텍스트',exact:true}).click();
   await about.getByRole('textbox',{name:'기업 소개 본문',exact:true}).fill('## 기업 소개 검증\n\n**상담 연결**');
   await about.getByRole('button',{name:'미리보기',exact:true}).click();
   await expect(about.getByRole('heading',{name:'기업 소개 검증',exact:true})).toBeVisible();
@@ -332,7 +340,7 @@ test('administrator can sign in, change the company, and sign out',async({page})
   await expect(page.getByRole('main').getByRole('link',{name:'hyetaekso@gmail.com',exact:true})).toHaveAttribute('href','mailto:hyetaekso@gmail.com');
   await page.goto('/admin/privacy');
   const privacy=page.getByRole('region',{name:'개인정보 수집 동의서 편집기',exact:true});
-  await privacy.getByRole('button',{name:'기존 문법',exact:true}).click();
+  await privacy.getByRole('button',{name:'일반 텍스트',exact:true}).click();
   await privacy.getByRole('textbox',{name:'개인정보 수집 동의서',exact:true}).fill('# 개인정보 동의 검증\n\n- 첫 항목\n- 두 번째 항목');
   await page.getByLabel('동의 체크박스 문구',{exact:true}).fill('동의서 내용을 확인했습니다.');
   await page.getByRole('button',{name:'설정 저장',exact:true}).click();
@@ -346,7 +354,7 @@ test('administrator can sign in, change the company, and sign out',async({page})
   await expect(page.getByRole('heading',{name:'개인정보 동의 검증',level:3})).toBeVisible();
   await page.goto('/admin/terms');
   const terms=page.getByRole('region',{name:'이용약관 편집기',exact:true});
-  await terms.getByRole('button',{name:'기존 문법',exact:true}).click();
+  await terms.getByRole('button',{name:'일반 텍스트',exact:true}).click();
   await expect(terms.getByRole('textbox',{name:'이용약관',exact:true})).toHaveValue(/## 5\. 개인정보/);
   await terms.getByRole('textbox',{name:'이용약관',exact:true}).fill('# 이용약관 검증\n\n[약관 링크](/privacy)\n\n[지원 안 됨](ftp://example.com)');
   await page.getByRole('button',{name:'설정 저장',exact:true}).click();
@@ -502,6 +510,7 @@ test('administrator changes the public banner and registers a phone with pricing
   await slideText.press('End');
   await slideText.press('Shift+ArrowLeft');
   await slideText.press('Shift+ArrowLeft');
+  await slide.getByRole('button',{name:'더보기',exact:true}).click();
   await slide.getByRole('button',{name:'민트 강조'}).click();
   await slide.getByLabel('자간',{exact:true}).selectOption('2px');
   const marked=slide.locator('.banner-text-item span[style]');
@@ -567,17 +576,19 @@ test('administrator changes the public banner and registers a phone with pricing
   await inquiry.getByLabel('이름',{exact:true}).fill('선택 조건 검증');
   await inquiry.getByLabel('연락처',{exact:true}).fill('01000000000');
   await inquiry.getByLabel('이메일 (선택)').fill('test@example.com');
-  await inquiry.getByLabel('생년월일',{exact:true}).fill('1990-01-01');
+  await inquiry.locator('.quote-extras summary').click();
+  await inquiry.getByLabel('생년월일',{exact:true}).fill('900101');
   await inquiry.getByLabel('남은 위약금',{exact:true}).selectOption('no');
   await inquiry.getByLabel('남은 할부금',{exact:true}).selectOption('no');
   await inquiry.getByRole('checkbox').check();
-  await inquiry.getByRole('button',{name:'상담 신청',exact:true}).click();
+  await inquiry.getByRole('button',{name:'무료 견적·혜택 안내받기',exact:true}).click();
   const inquiryReceipt=await inquiry.locator('.success strong').textContent();
   expect(inquiryReceipt).toMatch(/^HT-A\d{14}-[0-9A-F]{16}$/);
   const {items:[inquiryLead]}=await (await page.request.get('/api/admin/leads?q='+inquiryReceipt)).json();
   const inquiryDetail=await (await page.request.get('/api/admin/leads/'+inquiryLead.id)).json();
   expect(inquiryDetail.email).toBe('test@example.com');
-  expect(inquiryDetail.details).toBe(inquiryText);
+  expect(inquiryDetail.birth).toBe('1990-01-01');
+  expect(inquiryDetail.details).toBe('[희망 연락: 카카오톡·문자 / 언제든]\n'+inquiryText);
   expect(JSON.parse(inquiryDetail.quote).mode).toBe('contract');
 
   await page.goto('/admin/capacities');

@@ -135,6 +135,7 @@ test('banner edits support grouped undo, keyboard placement and drafts across na
   const mode=name=>composer.getByRole('button',{name,exact:true});
   await expect(mode('꾸미기')).toHaveAttribute('aria-pressed','true');
   await text.press('Control+a');
+  await mode('더보기').click();
   await mode('햇살 강조').click();
   await composer.getByLabel('글꼴',{exact:true}).selectOption('Gaegu');
   await composer.getByLabel('자간',{exact:true}).selectOption('1px');

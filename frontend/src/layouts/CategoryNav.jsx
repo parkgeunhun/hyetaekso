@@ -1,30 +1,35 @@
 import { useEffect, useRef, useState } from 'react';
 import { NavLink,useLocation } from 'react-router-dom';
-import { Menu, X } from 'lucide-react';
-import { visibleServices } from '../../../shared/navigation.js';
+import { ConsultationLink } from '../components/ConsultationLink.jsx';
+import { Menu, X, ChevronDown } from 'lucide-react';
+import { customerServices } from '../../../shared/navigation.js';
 
-export default function CategoryNav({navigation}) {
-  const services = visibleServices(navigation);
+export default function CategoryNav({navigation,settings,themeButton,service,fromPhone}) {
+  const services = customerServices(navigation);
+  const life=services.filter(item=>['moving','space','mobility','insurance'].includes(item.slug));
   const {pathname}=useLocation();
+  const [expanded,setExpanded]=useState(false);
+  const lifeButton=useRef(null);
+  const close=()=>{setExpanded(false);setOpenPath(null);};
+  const link=({slug,label})=><li key={slug}><NavLink to={'/'+slug} onClick={close} title={label}>{label}</NavLink></li>;
   const [openPath,setOpenPath]=useState(null);
   const open=openPath===pathname;
-  useEffect(()=>{setOpenPath(null);},[pathname]);
+  useEffect(()=>{close();},[pathname]);
   const nav = useRef(null);
   const toggle = useRef(null);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open&&!expanded) return;
     function dismiss(event) {
-      if (!nav.current?.contains(event.target)) setOpenPath(null);
+      if (!nav.current?.contains(event.target)) close();
     }
     function escape(event) {
       if (event.key === 'Escape') {
-        setOpenPath(null);
-        toggle.current?.focus();
+        close();
+        (expanded?lifeButton:toggle).current?.focus();
       }
     }
     const mobile = window.matchMedia('(max-width: 900px)');
-    const close = () => setOpenPath(null);
     document.addEventListener('pointerdown', dismiss);
     document.addEventListener('keydown', escape);
     mobile.addEventListener('change', close);
@@ -33,11 +38,11 @@ export default function CategoryNav({navigation}) {
       document.removeEventListener('keydown', escape);
       mobile.removeEventListener('change', close);
     };
-  }, [open]);
+  }, [open,expanded]);
 
   return <nav ref={nav} className="category-nav" aria-label="주 메뉴"
-    onBlur={event => {if (!event.currentTarget.contains(event.relatedTarget)) setOpenPath(null);}}>
-    <NavLink className="phone-nav-link" to="/phones" onClick={() => setOpenPath(null)}>
+    onBlur={event => {if (!event.currentTarget.contains(event.relatedTarget)) close();}}>
+    <NavLink className="phone-nav-link" to="/phones" onClick={close}>
       <svg className="phone-nav-icon" viewBox="0 0 18 24" width="18" height="24" aria-hidden="true">
         <rect x="2" y="1.5" width="14" height="21" rx="3.5" fill="var(--accent)" stroke="currentColor" strokeWidth="1.7"/>
         <path d="M4 5.2a1.7 1.7 0 0 1 1.7-1.7h6.6A1.7 1.7 0 0 1 14 5.2V9L4 15Z" fill="#fff" opacity=".48"/>
@@ -45,7 +50,18 @@ export default function CategoryNav({navigation}) {
       </svg>
       <span>휴대폰</span>
     </NavLink>
-    {services.length > 0 && <>
+    <ul className="category-links desktop-links">
+      {services.filter(item=>['telecom','rental'].includes(item.slug)).map(link)}
+      {life.length>0&&<li className="life-menu">
+        <button type="button" ref={lifeButton} aria-expanded={expanded} aria-controls="life-links" onClick={()=>setExpanded(!expanded)}>
+          생활 서비스 <ChevronDown size={15} aria-hidden="true"/>
+        </button>
+        <ul hidden={!expanded} id="life-links">{life.map(link)}</ul>
+      </li>}
+      {services.filter(item=>item.slug==='support').map(link)}
+    </ul>
+    <ConsultationLink className="btn primary mobile-consult" service={service} fromPhone={fromPhone} aria-label="상담 신청">상담</ConsultationLink>
+    <>
       <button ref={toggle} className="category-toggle" type="button" aria-label={open ? '전체 메뉴 닫기' : '전체 메뉴 열기'}
         aria-expanded={open} aria-controls="service-links" onClick={() => setOpenPath(open?null:pathname)}>
         {open ? <X size={20} aria-hidden="true"/> : <Menu size={20} aria-hidden="true"/>}
@@ -53,11 +69,14 @@ export default function CategoryNav({navigation}) {
       {open&&<div className="category-backdrop" aria-hidden="true" onPointerDown={event=>{
         event.preventDefault();setOpenPath(null);toggle.current?.focus({preventScroll:true});
       }}/>}
-      <ul id="service-links" className={'category-links' + (open ? ' mobile-open' : '')}>
-        {services.map(({slug, label}) => <li key={slug}>
-          <NavLink to={'/' + slug} title={label} onClick={() => setOpenPath(null)}>{label}</NavLink>
-        </li>)}
+      <ul id="service-links" className={'category-links mobile-links' + (open ? ' mobile-open' : '')}>
+        {services.map(link)}
+        <li className="drawer-contact">
+          <div>{settings.phone&&<a href={'tel:'+settings.phone.replace(/[^+\d]/g,'')}>{settings.phone}</a>}
+            {settings.hours&&<small>{settings.hours}</small>}</div>
+          {themeButton}
+        </li>
       </ul>
-    </>}
+    </>
   </nav>;
 }

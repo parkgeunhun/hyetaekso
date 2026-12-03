@@ -1,6 +1,6 @@
 // @ts-check
 
-import { estimate, hasPrice } from '../../shared/quote.js';
+import { estimate, bestEstimate, isPublicPhone } from '../../shared/quote.js';
 import { digest, ApiError, invalid, choice, money, text } from './security.js';
 
 export const joins=['기기변경','신규가입','번호이동'];
@@ -50,18 +50,22 @@ export async function product(db,id) {
 export async function quote(db,input) {
   const offerId=text(input.offerId,'가격 조건',64);
   const item=await product(db,input.productId);
+  if(!isPublicPhone(item))throw invalid('공개된 휴대폰을 선택해 주세요.');
   const row=item.offers.find(value=>value.id===offerId);
   if (!row) throw invalid('현재 이용할 수 있는 통신사와 요금제를 선택해 주세요.');
   if (input.version && input.version!==row.version) throw new ApiError(409,'quote_changed','가격 조건이 바뀌었습니다. 상품 화면을 다시 열어 확인해 주세요.');
   return {product:item.name,productId:item.id,row,...calculate(row,input.mode,input.months)};
 }
-// Compare the same 36-month quotes as the detail screen, without one request per model.
+// The products and manufacturers aliases are shared by catalog, highlights and media reads.
+export const publicPhoneSql="p.status='published' AND p.sample=0 AND TRIM(p.name) NOT LIKE '[테스트]%' AND TRIM(m.name) NOT LIKE '[테스트]%'";
+
+// Keep monthly_from at 36 months for older clients. Calculate both terms in one pass.
 async function monthlyMinimums(db) {
-  const rows=await db.all(offerSql+" WHERE pr.status='published' AND "+available);
+  const rows=await db.all(offerSql+" WHERE pr.status='published' AND pr.sample=0 AND "+available);
   const now=Date.now();
   const snapshots=await db.all(`SELECT s.* FROM supports s JOIN offers o ON o.id=s.offer_id
     JOIN capacities cap ON cap.id=o.capacity_id JOIN products pr ON pr.id=cap.product_id
-    WHERE pr.status='published' AND s.expires_at>?`,[now]);
+    WHERE pr.status='published' AND pr.sample=0 AND s.expires_at>?`,[now]);
   const byOffer=new Map();
   for(const snapshot of snapshots) {
     if(!byOffer.has(snapshot.offer_id))byOffer.set(snapshot.offer_id,[]);
@@ -69,25 +73,26 @@ async function monthlyMinimums(db) {
   }
   const minimums=new Map();
   for(const row of rows) {
-    if(![row.price,row.fee,row.extra].every(hasPrice))continue;
     const prices={...row,...pickSupport(row,byOffer.get(row.id)??[],now)};
-    const contract=estimate(prices,'contract',36);
-    const support=estimate(prices,'support',36);
-    const monthly=Math.min(contract.monthly,support.pending?Infinity:support.monthly);
-    if(monthly<(minimums.get(row.product_id)??Infinity))minimums.set(row.product_id,monthly);
+    const terms=minimums.get(row.product_id)??{24:null,36:null};
+    for(const months of /** @type {const} */ ([24,36])) {
+      const result=bestEstimate(prices,months);
+      if(result&&result.monthly<(terms[months]??Infinity))terms[months]=result.monthly;
+    }
+    minimums.set(row.product_id,terms);
   }
   return minimums;
 }
 /** @returns {Promise<import('../../shared/quote.js').CatalogItem[]>} */
 export async function listProducts(db) {
   const products=await db.all(`SELECT p.id,p.name,p.image,p.sample,p.closed,p.manufacturer_id,m.name AS manufacturer
-    FROM products p JOIN manufacturers m ON m.id=p.manufacturer_id WHERE p.status='published' ORDER BY p.sort_order,p.name LIMIT 1000`);
+    FROM products p JOIN manufacturers m ON m.id=p.manufacturer_id WHERE ${publicPhoneSql} ORDER BY p.sort_order,p.name LIMIT 1000`);
   if(!products.length)return [];
   // Fetch the public options in batches instead of loading every phone detail.
   const minimums=await monthlyMinimums(db);
-  const byId=new Map(products.map(item=>[item.id,{...item,price:null,monthly_from:minimums.get(item.id)??null,capacities:[],colors:[]}]));
+  const byId=new Map(products.filter(isPublicPhone).map(item=>[item.id,{...item,price:null,monthly_from:minimums.get(item.id)?.[36]??null,monthly_by_term:minimums.get(item.id)??{24:null,36:null},capacities:[],colors:[]}]));
   const options=await db.all(`SELECT c.product_id,c.name,c.price FROM capacities c
-    JOIN products p ON p.id=c.product_id WHERE p.status='published' ORDER BY c.price,c.name`);
+    JOIN products p ON p.id=c.product_id WHERE p.status='published' AND p.sample=0 ORDER BY c.price,c.name`);
   for(const {product_id,name,price} of options) {
     const item=byId.get(product_id);
     if(!item)continue;
@@ -95,7 +100,7 @@ export async function listProducts(db) {
     item.capacities.push({name,price});
   }
   const colors=await db.all(`SELECT c.product_id,c.name FROM colors c
-    JOIN products p ON p.id=c.product_id WHERE p.status='published' ORDER BY c.name`);
+    JOIN products p ON p.id=c.product_id WHERE p.status='published' AND p.sample=0 ORDER BY c.name`);
   for(const {product_id,name} of colors)byId.get(product_id)?.colors.push(name);
   return [...byId.values()];
 }

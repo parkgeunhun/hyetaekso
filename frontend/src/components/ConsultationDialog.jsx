@@ -107,7 +107,7 @@ export default function ConsultationDialog({children,service,fromPhone}) {
   }
   return <ConsultationContext.Provider value={{open,setPhone,setArticle}}>
     {children}
-    <ConsultationLauncher key={pathname} onPhone={trigger=>open({initialService:service,fromPhone},trigger)}/>
+    {!productId&&<ConsultationLauncher key={pathname} onPhone={trigger=>open({initialService:service,fromPhone},trigger)}/>}
     {request?.pathname===pathname&&<Modal title="상담 신청" className="consultation-dialog" onClose={close}>
       <Suspense fallback={<PageSkeleton compact/>}>
         <ConsultationForm initialService={request.initialService} detail={request.detail} {...linkedPhone} onClearQuote={linkedPhone?clearQuote:undefined}

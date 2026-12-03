@@ -57,7 +57,10 @@ test('blog editor keeps fonts, tables, images and safe source across editing, pr
     await expect(button('축소')).toBeVisible();
     expect(await post.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBeTruthy();
     await page.screenshot({ path: '.local/blog-mobile.png' });
-    await button('축소').click();
+    await expect(post.locator('.blog-toolbar')).toHaveCSS('flex-wrap', 'nowrap');
+    expect((await post.locator('.blog-toolbar').boundingBox()).height).toBeLessThan(72);
+    await button('작성 완료').click();
+    await expect(dialog.getByRole('button', { name: '저장', exact: true })).toBeInViewport();
     await content.press('Control+End');
     await button('이미지 보관함').click();
     const upload = page.waitForResponse(
@@ -143,4 +146,130 @@ test('notes and existing documents open directly in the visual editor', async ({
   await expect(terms.locator('.blog-canvas h2').first()).toBeVisible();
   await terms.getByRole('button', { name: 'HTML', exact: true }).click();
   await expect(terms.locator('.blog-source')).toHaveValue(/<h2>/);
+});
+
+test('editor normalizes links, switches to plain text and inserts dropped and pasted images', async ({
+  page,
+  staffCookies,
+  baseURL
+}) => {
+  await page.context().addCookies(staffCookies);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/admin/board-faq');
+  await page.getByRole('button', { name: '+ 새 항목', exact: true }).click();
+  const editor = page.getByRole('region', { name: '본문 편집기' });
+  const tool = (name) => editor.getByRole('button', { name, exact: true });
+  const canvas = editor.locator('.blog-canvas');
+  await canvas.fill('혜택소');
+  await canvas.press('Control+a');
+  await tool('링크 삽입').click();
+  const input = editor.getByLabel('링크 주소');
+  await input.fill('잘못된 주소');
+  await expect(editor.getByRole('alert')).toBeVisible();
+  await input.fill('hyetaekso.com');
+  await tool('링크 적용').click();
+  await expect(canvas.locator('a')).toHaveAttribute('href', 'https://hyetaekso.com');
+  await tool('HTML').click();
+  await tool('일반 텍스트').click();
+  await expect(editor.locator('textarea')).toHaveValue('혜택소');
+  await editor.locator('textarea').fill('이미지 입력');
+  await tool('꾸미기').click();
+  await expect(canvas.locator('a')).toHaveCount(0);
+  await expect(tool('위 첨자')).toHaveCount(0);
+  await tool('더보기').click();
+  await expect(tool('위 첨자')).toBeVisible();
+  await tool('접기').click();
+  const uploads = [];
+  try {
+    for (const event of ['paste', 'drop']) {
+      await canvas.press('Control+End');
+      const response = page.waitForResponse(
+        (r) => r.url().includes('/api/admin/media?') && r.request().method() === 'POST'
+      );
+      await canvas.evaluate((node, event) => {
+        const bytes = Uint8Array.from(
+          atob(
+            'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+X2ZsAAAAASUVORK5CYII='
+          ),
+          (c) => c.charCodeAt(0)
+        );
+        const data = new DataTransfer();
+        data.items.add(new File([bytes], event + '.png', { type: 'image/png' }));
+        const box = node.getBoundingClientRect();
+        const options = {
+          bubbles: true,
+          cancelable: true,
+          clientX: box.left + 20,
+          clientY: box.top + 15
+        };
+        node.dispatchEvent(
+          event === 'paste'
+            ? new ClipboardEvent('paste', { ...options, clipboardData: data })
+            : new DragEvent('drop', { ...options, dataTransfer: data })
+        );
+      }, event);
+      const file = await (await response).json();
+      uploads.push(file.url.split('/').at(-1));
+      await expect(canvas.locator('img[src="' + file.url + '"]')).toHaveCount(1);
+    }
+  } finally {
+    for (const id of uploads)
+      await page.request.delete('/api/admin/media/' + id, { headers: { origin: baseURL } });
+  }
+});
+
+test('board photos stay private with the pending post and appear after publication', async ({
+  page,
+  staffCookies,
+  browser,
+  baseURL
+}) => {
+  const staff = await browser.newContext({ baseURL });
+  await staff.addCookies(staffCookies);
+  const headers = { origin: baseURL };
+  let id;
+  const urls = [];
+  try {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/board/review');
+    await page.getByLabel('제목', { exact: true }).fill('첨부 확인 후기');
+    await page.getByLabel('내용', { exact: true }).fill('후기 본문 <안내>');
+    const buffer = await page.locator('header.site-header').screenshot();
+    await page
+      .getByLabel(/사진 첨부/)
+      .setInputFiles([1, 2, 3].map((n) => ({ name: n + '.png', mimeType: 'image/png', buffer })));
+    await expect(page.locator('.board-photos img')).toHaveCount(3);
+    await page.getByRole('button', { name: '등록', exact: true }).click();
+    await expect(page.getByText('검토 후 공개됩니다.')).toBeVisible();
+    const records = await (await staff.request.get('/api/admin/content?kind=review')).json();
+    const draft = records.find((row) => row.title === '첨부 확인 후기');
+    id = draft.id;
+    expect(draft.status).toBe('draft');
+    urls.push(...Array.from(draft.body.matchAll(/src="([^"]+)"/g), (m) => m[1]));
+    expect(urls.length).toBe(3);
+    expect((await page.request.get(urls[0])).status()).toBe(404);
+    expect((await staff.request.get(urls[0])).status()).toBe(200);
+    expect(
+      (
+        await staff.request.put('/api/admin/content/' + id, {
+          headers,
+          data: { ...draft, status: 'published' }
+        })
+      ).ok()
+    ).toBe(true);
+    await page.goto('/board/review/' + id);
+    await expect(page.locator('article')).toContainText('후기 본문 <안내>');
+    await expect
+      .poll(() =>
+        page
+          .locator('article img')
+          .evaluateAll((images) => images.filter((i) => i.naturalWidth > 0).length)
+      )
+      .toBe(3);
+  } finally {
+    if (id) await staff.request.delete('/api/admin/content/' + id, { headers });
+    for (const url of urls)
+      await staff.request.delete('/api/admin/media/' + url.split('/').at(-1), { headers });
+    await staff.close();
+  }
 });

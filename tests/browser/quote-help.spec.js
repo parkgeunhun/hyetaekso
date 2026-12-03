@@ -47,8 +47,8 @@ test('quote help opens on hover and keyboard focus without selecting a purchase 
   await page.keyboard.press('Tab');
   await expect(select).toBeFocused();
   await expect(tip).toHaveCount(0);
-  await expect(select).toHaveValue('');
-  await expect(panel.locator('.quote-total')).toHaveCount(0);
+  await expect(select).toHaveValue('pending');
+  await expect(panel.locator('.quote-total')).toHaveCount(1);
   expect(configure).toHaveLength(0);
 });
 
@@ -58,6 +58,7 @@ test('quote help explains the selected discount, unknown support and live monthl
   for(const name of ['SKT','기기변경','256GB'])await panel.getByRole('button',{name,exact:true}).click();
   const select=panel.getByRole('combobox',{name:'요금제',exact:true});
   await select.selectOption('known');
+  await panel.getByRole('button',{name:'공통지원금',exact:true}).click();
   const total=panel.locator('.quote-total strong'),tip=page.getByRole('tooltip');
   const help=label=>panel.getByRole('button',{name:label+' 도움말',exact:true});
   const extraHelp=help('추가 지원금'),extraAmount=panel.locator('.quote-extra > b');
@@ -118,7 +119,7 @@ test('quote help explains the selected discount, unknown support and live monthl
   await help('공통지원금').hover();
   await expect(tip).toContainText('기기 할인액');
   await expect(tip).not.toContainText('아직 확인되지');
-  await select.selectOption('');
+  await select.hover();
   await expect(tip).toHaveCount(0);
 });
 
@@ -129,7 +130,9 @@ test.describe('touch quote help',()=>{
     const panel=await openCalculator(page),tip=page.getByRole('tooltip');
     const plan=panel.getByRole('button',{name:'요금제 도움말',exact:true});
     const months=panel.getByRole('button',{name:'할부 개월 도움말',exact:true});
+    await page.getByRole('button',{name:'전체 메뉴 열기'}).tap();
     await page.getByRole('button',{name:'다크 모드',exact:true}).tap();
+    await page.getByRole('button',{name:'전체 메뉴 닫기'}).tap();
     for(const width of [320,390]) {
       await page.setViewportSize({width,height:740});
       await plan.tap();
@@ -153,6 +156,7 @@ test.describe('touch quote help',()=>{
     await page.setViewportSize({width:320,height:740});
     for(const name of ['SKT','기기변경','256GB'])await panel.getByRole('button',{name,exact:true}).tap();
     await panel.getByRole('combobox',{name:'요금제',exact:true}).selectOption('known');
+    await panel.getByRole('button',{name:'공통지원금',exact:true}).tap();
     const extraHelp=panel.getByRole('button',{name:'추가 지원금 도움말',exact:true});
     await extraHelp.tap();
     await expect(tip).toHaveText('혜택소 단독 추가 지원금');

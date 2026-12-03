@@ -21,7 +21,7 @@ test('phone photos share desktop space with options and zoom without resetting t
   expect((await photo.boundingBox()).height).toBeGreaterThan(480);
   for(const name of ['실버','SKT','기기변경','256GB'])await panel.getByRole('button',{name,exact:true}).click();
   await panel.getByRole('combobox',{name:'요금제',exact:true}).selectOption('standard');
-  await expect(panel.locator('.quote-total strong')).toHaveText('104,000원');
+  await expect(panel.locator('.quote-total strong')).toHaveText('96,750원');
   await trigger.click();
   const dialog=page.getByRole('dialog',{name:/실버/});
   await expect(dialog.getByRole('img')).toHaveAttribute('src',colors[1].image);
@@ -32,7 +32,7 @@ test('phone photos share desktop space with options and zoom without resetting t
   for(const width of [1280,1024,768,390,320]) {
     await page.setViewportSize({width,height:800});
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(width);
-    await expect(panel.locator('.quote-total strong')).toHaveText('104,000원');
+    await expect(panel.locator('.quote-total strong')).toHaveText('96,750원');
   }
   await trigger.click();
   const enlarged=dialog.getByRole('button',{name:'사진 전체 보기'});
@@ -41,7 +41,7 @@ test('phone photos share desktop space with options and zoom without resetting t
   await enlarged.click();
   await expect(dialog.getByRole('button',{name:'사진 두 배 확대'})).toBeInViewport({ratio:1});
   await dialog.getByRole('button',{name:'닫기'}).click();
-  await expect(page.locator('.quote-dock')).toContainText('104,000원');
+  await expect(page.locator('.quote-dock')).toContainText('96,750원');
 });
 
 test('a sticky quote refreshes in the consultation without losing the draft, and a new request gets a new receipt key',async({page})=>{
@@ -58,9 +58,11 @@ test('a sticky quote refreshes in the consultation without losing the draft, and
   await page.setViewportSize({width:1280,height:850});
   await page.goto('/phones/ux-phone');
   const dock=page.getByRole('complementary',{name:'견적 요약'});
-  await expect(page.locator('.phone-media')).toHaveCount(0);
+  await expect(page.locator('.phone-media img')).toHaveAttribute('src','/media/catalog-phone.svg');
+  await expect(page.getByRole('button',{name:/사진 확대/})).toBeVisible();
   await expect(dock).toHaveCSS('position','sticky');
-  await expect(dock).toContainText('조건 선택 전');
+  await expect(dock).toContainText('96,750원');
+  await page.getByRole('button',{name:'공통지원금',exact:true}).click();
   for(const name of ['SKT','기기변경','256GB'])await page.getByRole('button',{name,exact:true}).click();
   await page.getByRole('combobox',{name:'요금제',exact:true}).selectOption('standard');
   await expect(dock).toContainText('104,000원');
@@ -77,12 +79,10 @@ test('a sticky quote refreshes in the consultation without losing the draft, and
   async function fillForm(){
     await dialog.getByLabel('이름',{exact:true}).fill('테스트 직원');
     await dialog.getByLabel('연락처',{exact:true}).fill('01000000000');
-    await dialog.getByLabel('생년월일',{exact:true}).fill('1990-01-01');
-    await dialog.getByLabel('남은 위약금',{exact:true}).selectOption('no');
-    await dialog.getByLabel('남은 할부금',{exact:true}).selectOption('no');
+    await dialog.getByText('전화 상담 괜찮아요',{exact:true}).click();
     await dialog.getByRole('checkbox').check();
   }
-  const submit=dialog.getByRole('button',{name:'상담 신청',exact:true});
+  const submit=dialog.getByRole('button',{name:'무료 견적·혜택 안내받기',exact:true});
   await fillForm();await submit.click();
   await expect(dialog.getByRole('alert')).toContainText('가격 정책');
   await expect(submit).toBeDisabled();
@@ -100,6 +100,7 @@ test('a sticky quote refreshes in the consultation without losing the draft, and
   expect(sent[1].requestKey).toBe(sent[0].requestKey);
   expect(sent[2].requestKey).not.toBe(sent[1].requestKey);
   expect(sent[1].details).toContain('오후에 연락 주세요.');
+  expect(sent[1].details.startsWith('[희망 연락: 전화 / 언제든]')).toBe(true);
   expect(sent[2].details).not.toContain('오후에 연락 주세요.');
   await dialog.getByRole('link',{name:'신청 내역 조회'}).click();
   await expect(page.getByLabel('신청번호',{exact:true})).toHaveValue(receipt);
@@ -148,12 +149,11 @@ test('a delayed second phone cannot inherit the previous consultation quote',asy
   await page.goto('/phones/ux-phone');
   for(const name of ['SKT','기기변경','256GB'])await page.getByRole('button',{name,exact:true}).click();
   await page.getByRole('combobox',{name:'요금제',exact:true}).selectOption('standard');
-  const launcher=page.locator('.consultation-launcher');
+  const launcher=page.getByRole('banner').getByRole('link',{name:'상담 신청',exact:true});
   const dialog=page.getByRole('dialog',{name:'상담 신청'});
   const summary=dialog.getByRole('region',{name:'선택한 휴대폰 견적'});
   await launcher.click();
-  await page.getByRole('button',{name:'전화 상담 신청',exact:true}).click();
-  await expect(summary).toContainText('104,000원');
+  await expect(summary).toContainText('96,750원');
   await dialog.getByRole('button',{name:'닫기'}).click();
   try {
     const requested=page.waitForRequest('**/api/products/second-phone');
@@ -164,7 +164,6 @@ test('a delayed second phone cannot inherit the previous consultation quote',asy
     });
     await requested;
     await launcher.click();
-    await page.getByRole('button',{name:'전화 상담 신청',exact:true}).click();
     await expect(dialog.getByLabel('문의 내용',{exact:true})).toHaveValue('');
     await expect(summary).toHaveCount(0);
     await expect(dialog).not.toContainText(phone.name);
@@ -175,9 +174,8 @@ test('a delayed second phone cannot inherit the previous consultation quote',asy
   await expect(summary).toHaveCount(0);
   await dialog.getByRole('button',{name:'닫기'}).click();
   await launcher.click();
-  await page.getByRole('button',{name:'전화 상담 신청',exact:true}).click();
   await expect(summary).toContainText(second.name);
-  await expect(summary).not.toContainText('104,000원');
+  await expect(summary).not.toContainText(phone.name);
 });
 
 test('clearing a linked quote keeps the contact draft and removes the purchase conditions',async({page})=>{
@@ -210,7 +208,7 @@ test('catalog chips clear individually and empty search offers ranked models',as
   const chips=page.getByRole('list',{name:'적용한 검색 조건'});
   await expect(chips.getByRole('button')).toHaveCount(3);
   await expect(page.getByText('최근 30일간 많이 본 모델')).toBeVisible();
-  await expect(page.locator('.catalog-empty a')).toHaveAttribute('href','/phones/p2');
+  await expect(page.locator('.catalog-empty a')).toHaveAttribute('href','/phones/p2?months=24');
   await chips.getByRole('button',{name:'검색어 missing 해제'}).click();
   await expect(chips.getByRole('button')).toHaveCount(2);
   await expect(page.locator('.catalog-card')).toContainText('상담 문의');
@@ -219,11 +217,11 @@ test('catalog chips clear individually and empty search offers ranked models',as
   await expect(page.getByRole('main')).not.toContainText('NaN원');
 });
 
-test('system theme, navigation backdrop and the page shell persist correctly across categories',async({page})=>{
+test('light default, navigation backdrop and the page shell persist correctly across categories',async({page})=>{
   await page.emulateMedia({colorScheme:'dark'});await page.setViewportSize({width:390,height:770});
   await page.goto('/rental');
   const root=page.locator('html');
-  await expect(root).toHaveAttribute('data-site-theme','dark');
+  await expect(root).toHaveAttribute('data-site-theme','light');
   const nav=page.getByRole('navigation',{name:'주 메뉴'}),toggle=nav.getByRole('button',{name:/전체 메뉴/});
   await toggle.click();await expect(root).toHaveCSS('overflow-y','hidden');
   await expect(page.locator('.category-backdrop')).toBeVisible();await page.keyboard.press('Escape');
@@ -234,8 +232,8 @@ test('system theme, navigation backdrop and the page shell persist correctly acr
   await toggle.click();await nav.getByRole('link',{name:'보험',exact:true}).click();
   await expect(page).toHaveURL('/insurance');await expect(root).not.toHaveCSS('overflow-y','hidden');
   expect(await page.evaluate(()=>window.oldMain===document.querySelector('main')&&window.oldNav===document.querySelector('.category-nav'))).toBe(true);
-  await page.getByRole('button',{name:'다크 모드'}).click();await page.reload();
-  await expect(root).toHaveAttribute('data-site-theme','light');
+  await toggle.click();await page.getByRole('button',{name:'다크 모드'}).click();await page.reload();
+  await expect(root).toHaveAttribute('data-site-theme','dark');
 });
 
 test('the home carousel and phone rail expose their position and controls only where needed',async({page})=>{
@@ -275,7 +273,7 @@ test('public navigation and footer stay visible while the lazy catalog loads',as
 
 test('going back from a phone restores the filtered catalog scroll position',async({page})=>{
   await page.setViewportSize({width:900,height:700});
-  const items=Array.from({length:48},(_,index)=>({id:'item-'+index,name:'단말기 '+index,manufacturer:'제조사',sample:1,price:1000}));
+  const items=Array.from({length:48},(_,index)=>({id:'item-'+index,name:'단말기 '+index,manufacturer:'제조사',sample:0,price:1000}));
   let listRequests=0,releaseList;
   const nextList=new Promise(resolve=>{releaseList=resolve;});
   await page.route('**/api/products',async route=>{
@@ -295,4 +293,36 @@ test('going back from a phone restores the filtered catalog scroll position',asy
   await expect(card).toBeVisible();
   await expect.poll(async()=>Math.abs(await page.evaluate(()=>window.scrollY)-previous)).toBeLessThan(60);
   await expect(page.getByRole('searchbox',{name:'모델 검색'})).toHaveValue('단말기');
+});
+
+test('home actions are in view and the selected catalog term opens at the advertised minimum',async({page})=>{
+  const product={...phone,name:'폴드 견적',image:'/media/failed-photo.png',colors:[{name:'블랙',image:'/media/failed-color.png'},{name:'화이트',image:'/media/catalog-fold.svg'}]};
+  await page.route('**/api/products',r=>r.fulfill({json:{items:[{...phone,name:product.name,price:1200000,monthly_by_term:{24:96750,36:81750}}],links:[],categories:[]}}));
+  await page.route('**/api/products/ux-phone',r=>r.fulfill({json:{...product,offers:[{...offer,fee:95000,plan_id:'big',id:'premium',plan:'고가'},offer]}}));
+  await page.route('**/api/product-events/*',r=>r.fulfill({status:204}));
+  for(const width of [1366,390]){
+    await page.setViewportSize({width,height:844});
+    await page.goto('/');
+    const actions=page.locator('.hero-actions');
+    await expect(actions.getByRole('link')).toHaveCount(2);
+    await expect(actions.getByText(/가입을 강요/)).toBeInViewport({ratio:1});
+    await actions.getByRole('link',{name:'부담 없이 1분 상담 신청'}).click();
+    await expect(page.getByRole('dialog').getByText('카카오톡·문자로 먼저 받기 (추천)')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await actions.getByRole('link',{name:'내 조건으로 월 요금 계산하기'}).click();
+    const term=width===390?36:24;
+    if(term===36)await page.getByRole('button',{name:'36개월 기준'}).click();
+    const card=page.locator('.catalog-card');
+    const amount=term===36?'81,750원':'96,750원';
+    await expect(page.getByRole('button',{name:term+'개월 기준'})).toHaveAttribute('aria-pressed','true');
+    await expect(card).toHaveAttribute('href','/phones/ux-phone?months='+term);
+    await expect(card.locator('.model-monthly strong')).toHaveText(amount+'부터');
+    await card.click();
+    await expect(page.locator('.quote-total strong')).toHaveText(amount);
+    await expect(page.getByRole('button',{name:term+'개월',exact:true})).toHaveAttribute('aria-pressed','true');
+    await expect(page.locator('.purchase-plan option')).toHaveText(['요금제 선택','기본 요금제 · 69,000원','고가 · 95,000원']);
+    await expect(page.locator('.phone-media img')).toHaveAttribute('src','/media/catalog-fold.svg');
+    await page.getByRole('button',{name:/사진 확대/}).click();
+    await expect(page.getByRole('dialog').getByRole('img')).toHaveAttribute('src','/media/catalog-fold.svg');
+  }
 });
