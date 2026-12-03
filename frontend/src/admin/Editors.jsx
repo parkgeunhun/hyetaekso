@@ -1,8 +1,9 @@
-import { useEffect,useState } from 'react';
+import { useEffect,useId,useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../services/api.js';
 import { useResource } from '../hooks/data.js';
 import { Modal,Status } from '../components/common.jsx';
+import QuoteHelp,{QuoteHelpScope} from '../components/QuoteHelp.jsx';
 import { entities,phoneModel,recordTitle,settingsFields,optionLabels,won } from './fields.js';
 import { boardTitles } from '../pages/content.js';
 import { isVideoUrl } from '../../../shared/media-library.js';
@@ -36,23 +37,34 @@ const retentionHint=<>
 </>;
 
 export function EditorFields({fields,form,setForm,refs={},mediaCategory='other',hints={}}) {
-  return fields.map(([key,label,type])=>{
+  const prefix=useId();
+  const controls=fields.map(([key,label,type,help])=>{
     const value=form[key],update=value=>setForm(prior=>({...prior,[key]:value}));
-    if(type==='check')return <label key={key} className="checkbox"><input type="checkbox" checked={Boolean(value)} onChange={e=>update(+e.target.checked)}/>{label}</label>;
+    const id=help?prefix+'-'+key:undefined;
+    const button=help&&<QuoteHelp label={label}>{help}</QuoteHelp>;
+    const labeled=control=>help?<div className="editor-help-field" key={key}>
+      <div className="editor-help-label"><label htmlFor={id}>{label}</label>{button}</div>
+      {control}
+    </div>:<label key={key}>{label}{control}</label>;
+    if(type==='check') {
+      const checkbox=<label key={key} className="checkbox"><input type="checkbox" checked={Boolean(value)} onChange={e=>update(+e.target.checked)}/>{label}</label>;
+      return help?<div key={key} className="editor-help-label">{checkbox}{button}</div>:checkbox;
+    }
     if(type==='area')return <label key={key}>{label}<textarea rows="4" value={value??''} onChange={e=>update(e.target.value)}/></label>;
     if(type==='document')return <DocumentEditor key={key} label={label} value={value??''} update={update}/>;
     if(['media','picture','video'].includes(type))return <MediaField key={key} label={label} value={value} update={update} type={type} category={mediaCategory}/>;
     if(type==='multiple')return <fieldset key={key}><legend>{label}</legend>{refs.categories?.map(category=><label className="checkbox" key={category.id}><input type="checkbox" checked={(value||[]).includes(category.id)} onChange={e=>update(e.target.checked?[...(value||[]),category.id]:(value||[]).filter(id=>id!==category.id))}/>{category.name}</label>)}</fieldset>;
-    if(Array.isArray(type))return <label key={key}>{label}<select value={value??type[0]} onChange={e=>update(e.target.value)}>{type.map(option=><option key={option} value={option}>{optionLabels[option]||option}</option>)}</select></label>;
+    if(Array.isArray(type))return labeled(<select id={id} value={value??type[0]} onChange={e=>update(e.target.value)}>{type.map(option=><option key={option} value={option}>{optionLabels[option]||option}</option>)}</select>);
     if(type in entities)return <ReferenceField key={key} label={label} entity={type} value={value} update={update} refs={refs}/>;
     if(type==='date') {
       const local=value?new Date(Number(value)-new Date(Number(value)).getTimezoneOffset()*60000).toISOString().slice(0,16):'';
       return <label key={key}>{label}<input type="datetime-local" required value={local} onChange={e=>update(e.target.value?new Date(e.target.value).getTime():0)}/></label>;
     }
     const hint=hints[key],hintId=hint?'setting-hint-'+key:undefined;
-    const input=<label key={key}>{label}<input type={type==='number'?'number':'text'} value={value??''} min={type==='number'?0:undefined} aria-describedby={hintId} onChange={e=>update(e.target.value)}/></label>;
+    const input=labeled(<input id={id} type={type==='number'?'number':'text'} value={value??''} min={type==='number'?0:undefined} aria-describedby={hintId} onChange={e=>update(e.target.value)}/>);
     return hint?<div key={key}>{input}<small id={hintId}>{hint}</small></div>:input;
   });
+  return fields.some(field=>field[3])?<QuoteHelpScope>{controls}</QuoteHelpScope>:controls;
 }
 export function blankFields(fields) {return Object.fromEntries(fields.map(([key,,type])=>[key,Array.isArray(type)?type[0]:type==='check'||type==='number'?0:type==='multiple'?[]:'']));}
 
