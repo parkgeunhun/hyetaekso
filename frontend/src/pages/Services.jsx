@@ -35,10 +35,30 @@ export function Banner() {
     {banners.length>1&&<div className="banner-controls"><button aria-label="이전 배너" onClick={()=>setIndex((index+banners.length-1)%banners.length)}>‹</button><span>{index+1} / {banners.length}</span><button aria-label="다음 배너" onClick={()=>setIndex((index+1)%banners.length)}>›</button>{settings.banner_autoplay&&!reduced&&<button aria-label={paused?'자동 넘김 재생':'자동 넘김 정지'} onClick={()=>pause(!paused)}>{paused?'▶':'Ⅱ'}</button>}</div>}
   </section>;
 }
-function ServiceDirectory({services}) {
-  return <ul className="service-directory">{services.map(({slug, label, description}) =>
-    <li key={slug}><Link to={'/' + slug}><strong>{label}</strong><small>{description}</small></Link></li>
-  )}</ul>;
+function ServiceDirectory({services, illustrated = false}) {
+  const [pressedService, setPressedService] = useState(null);
+  const releasePress = () => setPressedService(null);
+
+  return <ul className={illustrated ? 'service-directory service-gallery' : 'service-directory'}
+    onPointerUp={releasePress} onPointerCancel={releasePress} onPointerLeave={releasePress}>
+    {services.map(({slug, label, description}, index) =>
+      <li key={slug} data-service={illustrated ? slug : undefined} data-reveal={illustrated || undefined}
+        style={illustrated ? {'--service-delay': (index % 5) * 35 + 'ms'} : undefined}>
+        <Link to={'/' + slug} data-pressed={pressedService === slug || undefined}
+          onPointerDown={illustrated ? event => {
+            if (event.isPrimary && event.pointerType !== 'mouse') setPressedService(slug);
+          } : undefined}>
+          {illustrated && <span className="service-visual" aria-hidden="true">
+            <svg className="service-mark" width="80" height="64" viewBox="0 0 80 64" focusable="false">
+              <use href={'/media/service-marks.svg#' + slug}/>
+            </svg>
+          </span>}
+          <strong>{label}{illustrated && <Icon name="ArrowRight" size={15}/>}</strong>
+          <small>{description}</small>
+        </Link>
+      </li>
+    )}
+  </ul>;
 }
 
 export function Home() {
@@ -68,7 +88,7 @@ export function Home() {
     </section>
     {featured.data?.length>0&&<Section title="추천 휴대폰"><div className="card-grid columns-2">{featured.data.map(phone=><Link className="service-card card-body" key={phone.slot} to={'/phones/'+phone.id}>
       <small>{phone.slot==='limited'?'한정 혜택':'추천 휴대폰'}</small>{phone.image&&<img src={phone.image} alt="" loading="lazy"/>}<h3>{phone.name}</h3></Link>)}</div></Section>}
-    {services.length>0&&<Section title="서비스 안내"><ServiceDirectory services={services}/></Section>}
+    {services.length>0&&<Section title="서비스 안내"><ServiceDirectory services={services} illustrated/></Section>}
     <Section title={<>혜택소가 <em>약속</em>드립니다</>} className="center"><div className="card-grid columns-3">{homePromises.map(([label,icon,tile],index)=>{
       const card=appearance?.[cardSlot('home',index)];
       return <article className="service-card" key={label}><Art tile={tile} src={card?.image}/><div className="card-body"><h3><Icon name={icon} size={22}/>{card?.title??label}</h3><p>{card?.description??'서비스에 맞는 조건과 이용 방법을 안내합니다.'}</p></div></article>;
