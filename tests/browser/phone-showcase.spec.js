@@ -25,7 +25,9 @@ test('home recommendations match prices, recover photos, respond to width and hi
   await expect(second).toHaveAttribute('href','/phones/show-b?months=36');
   await expect(second).toContainText('97,031원');
   const box=locator=>locator.boundingBox();
-  expect((await box(first)).y).toBe((await box(second)).y);
+  // Read both cards in one frame while their section may still be animating.
+  const [left,right]=await cards.evaluateAll(nodes=>nodes.map(node=>node.getBoundingClientRect().top));
+  expect(left).toBe(right);
   expect((await box(first.locator('.pick-visual'))).x).toBeGreaterThan((await box(first.locator('.pick-copy'))).x);
   for(const width of [390,320]){
     await page.setViewportSize({width,height:844});
