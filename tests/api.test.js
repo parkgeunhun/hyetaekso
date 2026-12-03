@@ -199,6 +199,12 @@ async function scenario(db) {
   assert.equal((await request('/admin/media/'+ids[0],'DELETE')).data.deleted,0);
   assert.equal((await request('/admin/appearance/home-hero','PUT',{mobile:mediaUrl})).data.error.code,'media_deleted');
   const current=(await request('/products/'+product.id)).data.offers[0];
+  await db.run('INSERT INTO settings(id,value) VALUES(?,?)',['phone-link:legacy-test',cap.id]);
+  const linked=(await request('/products/legacy-test')).data;
+  assert.equal(linked.id,product.id);
+  assert.equal(linked.linkedFrom,'legacy-test');
+  assert.equal(linked.preferredStorage,current.storage);
+  assert.equal(linked.offers[0].version,current.version);
   const selection={productId:product.id,offerId:offer.id,version:current.version,mode:'support',months:24};
   assert.equal((await request('/quote','POST',selection)).data.monthly,90252);
   assert.equal((await request('/quote','POST',{...selection,mode:'contract',months:30})).data.monthly,79085);

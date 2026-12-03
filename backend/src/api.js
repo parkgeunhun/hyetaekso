@@ -111,7 +111,7 @@ export async function handleApi(request,env,db,dependencies={}) {
     if(area==='service-models'&&!id&&action&&method==='GET')return json(await listServiceModels(db,action));
     if(area==='products'&&method==='GET') {
       if(action) {
-        const item=await product(db,action);
+        const item=await product(db,action,true);
         if(!isPublicPhone(item)&&!await accountSession(request,db))throw notFound();
         return json(item);
       }
