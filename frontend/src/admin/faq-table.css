@@ -1,0 +1,128 @@
+.faq-order-guide {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px 12px;
+  margin-top: 14px;
+  color: #526477;
+  font-size: 14px;
+  word-break: keep-all;
+}
+.faq-order-guide [role='status'] {
+  color: #11624c;
+  font-weight: 700;
+}
+.faq-order-guide [role='alert'] {
+  color: #b73024;
+  font-weight: 700;
+}
+.faq-admin-table tr {
+  scroll-margin-block: 80px;
+}
+.faq-admin-table th:first-child,
+.faq-admin-table td:nth-child(3) {
+  width: 1%;
+  white-space: nowrap;
+}
+.faq-admin-table td:nth-child(2) {
+  overflow-wrap: anywhere;
+}
+.faq-private {
+  display: inline-block;
+  margin-left: 8px;
+  color: #556375;
+  background: #edf0f4;
+  border-radius: 5px;
+  font-size: 12px;
+  padding: 2px 6px;
+}
+.faq-position {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+}
+.faq-position button,
+.faq-position input {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 5px;
+  height: 36px;
+  min-height: 36px;
+  min-width: 34px;
+  padding: 0 6px;
+  border: 1px solid #d4dde8;
+  border-radius: 8px;
+  background: white;
+  color: #25354a;
+  font-weight: 700;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.faq-position .faq-number,
+.faq-position input {
+  width: 64px;
+}
+.faq-position .faq-number {
+  background: #f4f7fa;
+  border-color: transparent;
+}
+.faq-number svg {
+  color: #63748a;
+}
+.faq-position button:enabled:hover,
+.faq-position button:focus-visible,
+.faq-moved .faq-number {
+  color: #794407;
+  background: #fff1cf;
+  border-color: #efbd58;
+}
+.faq-position button[type='submit'] {
+  background: #ffb31a;
+  border-color: #ffb31a;
+}
+@media (max-width: 700px) {
+  .table-scroll table.faq-admin-table {
+    display: block;
+    min-width: 0;
+  }
+  .faq-admin-table thead {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .faq-admin-table tbody {
+    display: block;
+  }
+  .faq-admin-table tr {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 8px;
+    border-bottom: 1px solid var(--line);
+    padding: 12px 0;
+  }
+  .table-scroll .faq-admin-table td {
+    display: block;
+    width: auto;
+    min-width: 0;
+    border: 0;
+    padding: 0;
+  }
+  .faq-admin-table td:nth-child(2),
+  .faq-admin-table td:nth-child(3) {
+    grid-column: 1/-1;
+  }
+  .faq-admin-table td.code-copy-cell {
+    grid-row: 1;
+    grid-column: 2;
+  }
+  .faq-position button,
+  .faq-position input {
+    height: 40px;
+    min-width: 40px;
+  }
+}
