@@ -33,6 +33,14 @@ export async function phoneHighlights(request,db,admin=false) {
   return slots.flatMap(slot=>{const phone=products.find(row=>row.id===ids[slot]);return phone?[{slot,...phone}]:[];});
 }
 
+export async function popularPhones(db,now=Date.now()) {
+  const {end}=koreaDay(now);
+  return db.all(`SELECT p.id,p.name FROM product_activity_daily a JOIN products p ON p.id=a.product_id
+    WHERE a.day BETWEEN ? AND ? AND p.status='published' AND p.sample=0 AND p.closed=0
+    GROUP BY p.id,p.name,p.sort_order HAVING SUM(a.views)>0
+    ORDER BY SUM(a.views) DESC,p.sort_order,p.name,p.id LIMIT 3`,[dayKey(end-30*dayMs),dayKey(end-1)]);
+}
+
 export async function recordProductEvent(request,db,id) {
   const input=await readJson(request,500);
   const kind=choice(input?.kind,['view','configure'],'집계 유형');

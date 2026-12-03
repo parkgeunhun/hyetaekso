@@ -30,11 +30,17 @@ export function Hero({data,home=false,image,editor}) {
   </section>;
 }
 export function Breadcrumb({title}) {return <nav className="breadcrumb wrap" aria-label="현재 위치"><Link to="/">홈</Link><span aria-hidden="true">›</span><strong>{title}</strong></nav>;}
-export function Section({title,description,children,className=''}) {return <section className={'section wrap '+className} data-reveal><header className="section-head"><h2>{title}</h2>{description&&<p>{description}</p>}</header>{children}</section>;}
+export function Section({title,description,children,className='',reveal=true}) {return <section className={'section wrap '+className} data-reveal={reveal||undefined}><header className="section-head"><h2>{title}</h2>{description&&<p>{description}</p>}</header>{children}</section>;}
 export function Steps({title,items}) {return <Section title={title}><ol className="steps">{items.map((label,i)=><li key={label}><span className="step-icon"><Icon name={['Headset','ClipboardList','Handshake','BadgePercent','Check','Truck','ShieldCheck'][i%7]}/></span><b>{i+1}. {label}</b></li>)}</ol></Section>;}
 export function Callout({title,service,phone,detail}) {return <section className="callout wrap" data-reveal><div><h2>{title}</h2><p>필요한 조건을 남겨주시면 상담에서 함께 확인합니다.</p></div><ConsultationLink className="btn primary" service={service} detail={detail}>상담 신청하기 <Icon name="ArrowRight" size={17}/></ConsultationLink>{phone&&<a className="btn light-outline" href={'tel:'+phone.replace(/[^+\d]/g,'')}>전화 문의하기</a>}</section>;}
-export function Status({resource}) {
-  if(resource.loading)return <p role="status" className="message">불러오는 중…</p>;
+export function PageSkeleton({compact=false}) {
+  return <div className={'page-skeleton'+(compact?' compact':' wrap')} role="status" aria-label="화면 불러오는 중" aria-busy="true">
+    {!compact&&<div className="skeleton-banner" aria-hidden="true"/>}
+    <div className="skeleton-cards" aria-hidden="true">{[0,1,2].map(i=><span key={i}/>)}</div>
+  </div>;
+}
+export function Status({resource,skeleton=false}) {
+  if(resource.loading)return skeleton?(resource.data?null:<PageSkeleton compact/>):<p role="status" className="message">불러오는 중…</p>;
   if(resource.error)return <div className="message error" role="alert">{resource.error.message} <button className="btn" onClick={resource.retry}>다시 시도</button></div>;
   return null;
 }

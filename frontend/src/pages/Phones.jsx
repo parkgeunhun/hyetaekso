@@ -9,7 +9,22 @@ import QuoteHelp,{QuoteHelpScope} from '../components/QuoteHelp.jsx';
 import { ConsultationLink,useConsultation } from '../components/ConsultationLink.jsx';
 import { discountOptions,phoneInquiry } from '../../../shared/consultation.js';
 
-const won=value=>Number(value).toLocaleString('ko-KR')+'원';
+import { hasPrice, won } from '../services/money.js';
+
+const sortLabels={display:'기본 순서',price:'출고가 낮은 순',name:'모델명 순'};
+
+function EmptyCatalog({items,filtered,onReset}) {
+  const popular=useResource(filtered&&items.length?'/popular-phones':null);
+  const ranked=popular.data??[];
+  const alternatives=ranked.length?ranked:popular.loading?[]:items.filter(item=>!item.closed&&!item.sample).slice(0,3);
+  return <div className="catalog-empty">
+    <h3>{filtered?'조건에 맞는 모델이 없습니다.':'공개된 휴대폰을 준비하고 있습니다.'}</h3>
+    {filtered&&<><button type="button" className="btn" onClick={onReset}>검색 조건 초기화</button>
+      {alternatives.length>0&&<div><p>{ranked.length?'최근 30일간 많이 본 모델':'다른 모델 살펴보기'}</p>
+        <ul>{alternatives.map(item=><li key={item.id}><Link to={'/phones/'+encodeURIComponent(item.id)}>{item.name}</Link></li>)}</ul>
+      </div>}</>}
+  </div>;
+}
 export function Catalog() {
   const resource=useResource('/products'),[params,setParams]=useSearchParams();
   const filter={name:params.get('name')||'',manufacturer:params.get('manufacturer')||'',category:params.get('category')||'',sort:params.get('sort')||'display'};
@@ -29,16 +44,23 @@ export function Catalog() {
   const manufacturers=[...new Map(resource.data?.items.map(row=>[row.manufacturer_id,row.manufacturer])||[])];
   let rows=resource.data?.items.filter(row=>(!filter.manufacturer||row.manufacturer_id===filter.manufacturer)&&row.name.toLowerCase().includes(filter.name.trim().toLowerCase())&&
     (!filter.category||resource.data.links.some(link=>link.product_id===row.id&&link.category_id===filter.category)))||[];
-  if(filter.sort==='price')rows.sort((a,b)=>(a.price??Infinity)-(b.price??Infinity));
+  if(filter.sort==='price')rows.sort((a,b)=>(hasPrice(a.price)?Number(a.price):Infinity)-(hasPrice(b.price)?Number(b.price):Infinity));
   if(filter.sort==='name')rows.sort((a,b)=>a.name.localeCompare(b.name,'ko'));
+  const chips=[
+    ['name','검색어',filter.name],['manufacturer','제조사',new Map(manufacturers).get(filter.manufacturer)||filter.manufacturer],
+    ['category','카테고리',resource.data?.categories.find(row=>row.id===filter.category)?.name||filter.category],
+    ['sort','정렬',filter.sort!=='display'&&(sortLabels[filter.sort]||filter.sort)]
+  ].filter(([, ,value])=>value);
   return <><Breadcrumb title="휴대폰"/><Section title="휴대폰 전체 모델" description="기종부터 통신사별 요금과 지원금까지 확인하세요.">
     <div className="filters"><label>모델 검색<input type="search" value={filter.name} onChange={e=>update('name',e.target.value)} placeholder="모델명 입력"/></label>
       <label>제조사<select value={filter.manufacturer} onChange={e=>update('manufacturer',e.target.value)}><option value="">전체</option>{manufacturers.map(([id,name])=><option key={id} value={id}>{name}</option>)}</select></label>
       <label>카테고리<select value={filter.category} onChange={e=>update('category',e.target.value)}><option value="">전체</option>{resource.data?.categories.map(row=><option value={row.id} key={row.id}>{row.name}</option>)}</select></label>
-      <label>정렬<select value={filter.sort} onChange={e=>update('sort',e.target.value)}><option value="display">기본 순서</option><option value="price">출고가 낮은 순</option><option value="name">모델명 순</option></select></label></div>
-    <Status resource={resource}/>{resource.data&&<div className="results-toolbar"><p role="status">전체 {resource.data.items.length}개 중 <strong>{rows.length}개</strong> 모델</p><button type="button" className="btn" disabled={!filtered} onClick={resetFilters}>검색 조건 초기화</button></div>}
-    <div className="card-grid columns-4">{rows.map(item=><Link key={item.id} className="service-card catalog-card" to={'/phones/'+item.id}><small>{item.sample?'전시 예시':item.closed?'상담 마감':item.manufacturer}</small>{item.image&&<img src={item.image} alt="" loading="lazy"/>}<h3>{item.name}</h3><p>{item.price!=null?won(item.price)+'부터':'가격 조건 준비 중'}</p><span>조건 선택하기 ›</span></Link>)}</div>
-    {resource.data&&!rows.length&&<p className="message">조건에 맞는 모델이 없습니다.</p>}</Section></>;
+      <label>정렬<select value={filter.sort} onChange={e=>update('sort',e.target.value)}>{Object.entries(sortLabels).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label></div>
+    {chips.length>0&&<ul className="filter-chips" aria-label="적용한 검색 조건">{chips.map(([key,label,value])=>
+      <li key={key}><button type="button" onClick={()=>update(key,'')} aria-label={label+' '+value+' 해제'}>{label} · {value} <span aria-hidden="true">×</span></button></li>)}</ul>}
+    <Status resource={resource} skeleton/>{resource.data&&<div className="results-toolbar"><p role="status">전체 {resource.data.items.length}개 중 <strong>{rows.length}개</strong> 모델</p>{(rows.length>0||!filtered)&&<button type="button" className="btn" disabled={!filtered} onClick={resetFilters}>검색 조건 초기화</button>}</div>}
+    <div className="card-grid columns-4">{rows.map(item=><Link key={item.id} className="service-card catalog-card" to={'/phones/'+item.id}><small>{item.sample?'전시 예시':item.closed?'상담 마감':item.manufacturer}</small>{item.image&&<img src={item.image} alt="" loading="lazy"/>}<h3>{item.name}</h3><p>{hasPrice(item.price)?won(item.price)+'부터':'상담 문의'}</p><span>조건 선택하기 ›</span></Link>)}</div>
+    {resource.data&&!rows.length&&<EmptyCatalog items={resource.data.items} filtered={filtered} onReset={resetFilters}/>}</Section></>;
 }
 const selectors=[['carrier','구매할 통신사'],['join_type','가입 유형'],['storage','용량'],['plan_id','요금제']];
 const preferredOptions={carrier:['SKT','KT','LG U+','LGU+'],join_type:['기기변경','신규가입','번호이동']};
@@ -70,7 +92,7 @@ function QuoteSummary({row,result}) {
     '선택약정을 고르면 요금제 월정액의 25%를 매달 할인합니다. 지금은 공통지원금을 선택해 월 요금 할인은 0원입니다.';
   const monthlyHelp='월 통신요금 '+won(row.fee-result.discount)+'과 월 기기 할부금 '+won(result.installment)+'을 더했습니다. '+
     (result.pending?'공통지원금 확인 전 금액이며, 할부 이자는 제외합니다.':'할부 이자는 제외합니다.');
-  return <div className="quote-box" aria-live="polite">
+  return <div className="quote-box">
     <QuoteLine label="출고가" amount={won(row.price)} help="선택한 용량의 휴대폰 가격입니다. 기기 지원금을 빼기 전 금액입니다."/>
     <QuoteLine label="공통지원금" amount={result.pending?'확인 중':won(result.support)} help={supportHelp}/>
     <QuoteLine label="추가 지원금" amount={won(row.extra)} help="혜택소 단독 추가 지원금" variant="extra"/>
@@ -81,14 +103,23 @@ function QuoteSummary({row,result}) {
   </div>;
 }
 
-function PurchaseOptions({label,options,selected,onSelect,hints,help,children}) {
+function PurchaseOptions({label,options,selected,onSelect,hints,help,comparison,children}) {
+  const comparisonId=useId();
   const columns=Math.max(2,Math.min(options.length,3));
   return <fieldset className="purchase-group" aria-label={help?label:undefined}>
     <legend>{help?<span className="quote-field-title">{label}<QuoteHelp label={label}>{help}</QuoteHelp></span>:label}</legend>
     <div className="purchase-buttons" style={{'--option-columns':columns}}>
       {options.map(([value,name])=><button key={value} type="button" title={hints?.[name]} aria-pressed={selected===value}
-        onClick={()=>onSelect(value)}>{name}</button>)}
+        aria-label={comparison?name:undefined} aria-describedby={comparison?comparisonId+value:undefined}
+        onClick={()=>onSelect(value)}>{name}
+        {comparison&&<span className="option-cost" id={comparisonId+value}>
+          <span>월 {won(comparison[value].monthly)}</span>
+          {comparison[value].pending&&<small>공통지원금 확인 전</small>}
+          {comparison.saving>0&&comparison[value].monthly<comparison[value==='contract'?'support':'contract'].monthly&&
+            <small className="price-advantage">월 {won(comparison.saving)} 유리</small>}
+        </span>}</button>)}
     </div>
+    {comparison?.saving===0&&<small>두 방식의 월 예상 납부액이 같습니다.</small>}
     {children}
   </fieldset>;
 }
@@ -119,19 +150,27 @@ function Calculator({item,retry}) {
   }
   const row=selectors.every(([key])=>selection[key])?options(selectors.length,selection)[0]:null;
   const canConsult=!item.sample&&!item.closed&&Boolean(row||settings.help_enabled===1);
+  const validPrices=row&&[row.price,row.extra,row.fee].every(hasPrice)&&(!row.support_known||hasPrice(row.support));
+  const comparison=useMemo(()=>{
+    if(!validPrices)return null;
+    const support=estimate(row,'support',months),contract=estimate(row,'contract',months);
+    return {support,contract,saving:support.pending?null:Math.abs(support.monthly-contract.monthly)};
+  },[row,validPrices,months]);
+  const result=comparison?.[mode];
   const setPhone=useConsultation()?.setPhone;
   const phoneRequest=useMemo(()=>({
     detail:phoneInquiry({model:item.name,color,carrier:selection.carrier,join:selection.join_type,storage:selection.storage,
       plan:item.offers.find(offer=>offer.plan_id===selection.plan_id)?.plan,mode:hasOffers?mode:null,months:hasOffers?months:null}),
+    summary:{model:item.name,storage:selection.storage,carrier:selection.carrier,plan:row?.plan,monthly:result?.monthly,
+      pending:result?.pending,configured:Boolean(row)},
     quoteInput:{productId:item.id,color,selection,offerId:row?.id,version:row?.version,mode,months},
     onQuoteChanged:retry
-  }),[item,color,selection,hasOffers,row,mode,months,retry]);
+  }),[item,color,selection,hasOffers,row,mode,months,result,retry]);
   useEffect(()=>{
     if(!setPhone||!canConsult)return;
     setPhone(phoneRequest);
     return ()=>setPhone(null);
   },[setPhone,canConsult,phoneRequest]);
-  const result=row?estimate(row,mode,months):null;
   const picture=item.colors.find(entry=>entry.name===color)?.image||item.image;
   const joins={기기변경:settings.join_change,신규가입:settings.join_new,번호이동:settings.join_port};
   return <div className="phone-detail"><div className="phone-media">{picture&&<img src={picture} alt={item.name+(color?' '+color:'')}/>}<p className="preserve">{item.description}</p></div>
@@ -152,16 +191,24 @@ function Calculator({item,retry}) {
         </PurchaseOptions>;
       })}
       {hasOffers&&<div className="purchase-payment">
-        <PurchaseOptions label="할인 방식" help={purchaseHelp.discount} options={discountOptions} selected={mode} onSelect={setMode}/>
+        <PurchaseOptions label="할인 방식" help={purchaseHelp.discount} options={discountOptions} comparison={comparison} selected={mode} onSelect={setMode}/>
         <PurchaseOptions label="할부 개월" help={purchaseHelp.months} options={installmentOptions} selected={months} onSelect={setMonths}/>
       </div>}
-      {result?<QuoteSummary row={row} result={result}/>:<p className="message">{hasOffers?'통신사, 가입 유형, 용량, 요금제를 선택해 주세요.':'이 모델의 통신사와 요금제 조건을 준비 중입니다.'}</p>}
+      {result?<QuoteSummary row={row} result={result}/>:<p className="message">{row?'정확한 견적은 상담으로 확인해 주세요.':hasOffers?'통신사, 가입 유형, 용량, 요금제를 선택해 주세요.':'이 모델의 통신사와 요금제 조건을 준비 중입니다.'}</p>}
     </section>
-    {item.sample||item.closed?<p className="message">{item.sample?'전시 예시 상품입니다. 계산 결과를 확인할 수 있습니다.':'이 상품은 상담 접수가 마감되었습니다.'}</p>:
-      canConsult&&<ConsultationLink className="btn primary phone-consultation-button" service="휴대폰" fromPhone>선택한 조건으로 상담 신청</ConsultationLink>}
-    </div></div>;
+    </div>
+    <aside className="quote-dock" aria-label="견적 요약">
+      <div className="dock-model"><b>{item.name}</b><small>{[selection.carrier,selection.storage,row?.plan].filter(Boolean).join(' · ')}</small></div>
+      <div className="dock-amount" aria-live="polite"><span>월 예상 납부액</span>
+        <strong>{row?won(result?.monthly):'조건 선택 전'}</strong>
+        <small>{result?.pending?'공통지원금 확인 전':row?'할부 이자 제외':hasOffers?selectors.filter(([key])=>selection[key]).length+'/4개 조건 선택':'요금제 준비 중'}</small>
+      </div>
+      {canConsult?<ConsultationLink className="btn primary phone-consultation-button" service="휴대폰" fromPhone>{row?'이 조건으로 상담하기':'휴대폰 상담하기'}</ConsultationLink>:
+        <span className="dock-state">{item.sample?'전시 예시 상품':item.closed?'상담 접수 마감':'구매 조건을 선택해 주세요.'}</span>}
+    </aside>
+  </div>;
 }
 export function PhoneDetail() {
   const {id}=useParams(),resource=useResource('/products/'+encodeURIComponent(id),{keepData:true});
-  return <><Breadcrumb title="휴대폰 상세"/><Section title={resource.data?.name||'휴대폰 상세'}><Status resource={resource}/>{resource.data&&<QuoteHelpScope key={resource.data.id}><Calculator item={resource.data} retry={resource.retry}/></QuoteHelpScope>}</Section></>;
+  return <><Breadcrumb title="휴대폰 상세"/><Section title={resource.data?.name||'휴대폰 상세'} className="phone-quote-page" reveal={false}><Status resource={resource} skeleton/>{resource.data&&<QuoteHelpScope key={resource.data.id}><Calculator item={resource.data} retry={resource.retry}/></QuoteHelpScope>}</Section></>;
 }

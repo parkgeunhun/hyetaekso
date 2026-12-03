@@ -1,3 +1,4 @@
+html[data-site-theme=dark] #root:empty {min-height:100dvh;background:#101722}
 .site-shell{min-height:100dvh}
 .consultation-layout {
   --consultation-size:clamp(56px,6vw,66px);
@@ -37,6 +38,7 @@ html:has(dialog[open]) .consultation-launcher {visibility:hidden}
   --accent-text:#ffc16a;
   --site-night:#101722;
   --site-surface:#182332;
+  --surface:var(--site-surface);--control-line:#596a7e;--selected-surface:#3e311e;--selected-ink:#ffcf85;
   --site-hover:#29374b;
   background:var(--site-night);
   color:var(--ink)

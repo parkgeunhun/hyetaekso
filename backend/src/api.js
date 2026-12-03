@@ -1,4 +1,4 @@
-import {phoneHighlights,recordProductEvent,productAnalytics,operationInbox} from './storefront-operations.js';
+import {phoneHighlights,popularPhones,recordProductEvent,productAnalytics,operationInbox} from './storefront-operations.js';
 import {staffFeedback} from './staff-feedback.js';
 import {listServiceModels,editServiceModels} from './service-models.js';
 import {mailAdmin,recoveryApi} from './mail-workflow.js';
@@ -100,6 +100,7 @@ export async function handleApi(request,env,db,dependencies={}) {
       return response;
     }
     if(area==='site'&&method==='GET') return json({settings:publicSiteSettings(await settings(db)),appearance:await appearance(db),navigation:await navigation(db),banners:await listBanners(db,true)});
+    if(area==='popular-phones'&&!action&&method==='GET')return json(await popularPhones(db));
     if(area==='highlights'&&!action&&method==='GET')return json(await phoneHighlights(request,db));
     if(area==='product-events'&&action&&!id&&method==='POST')return json(await recordProductEvent(request,db,action));
     if(area==='service-models'&&!id&&action&&method==='GET')return json(await listServiceModels(db,action));

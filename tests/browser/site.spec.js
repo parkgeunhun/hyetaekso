@@ -521,7 +521,7 @@ test('administrator changes the public banner and registers a phone with pricing
   await purchase.getByRole('combobox',{name:'요금제',exact:true}).selectOption('skt-5g');
   await purchase.getByRole('button',{name:'선택약정 25%',exact:true}).click();
   await purchase.getByRole('button',{name:'30개월',exact:true}).click();
-  await page.getByRole('link',{name:'선택한 조건으로 상담 신청',exact:true}).click();
+  await page.getByRole('link',{name:'이 조건으로 상담하기',exact:true}).click();
   const inquiry=page.getByRole('dialog',{name:'상담 신청',exact:true});
   const inquiryText='등록 확인 휴대폰, SKT 기기변경, 선택약정 25%, 256GB, 블랙, 5G 예시 요금제, 30개월 할부';
   await expect(inquiry.getByRole('textbox',{name:'문의 내용',exact:true})).toHaveValue(inquiryText);

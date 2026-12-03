@@ -1,0 +1,160 @@
+import {test,expect} from '@playwright/test';
+
+const receipt='HT-A20261201120000-1234567890ABCDEF';
+const phone={id:'ux-phone',name:'견적 확인 모델',colors:[],sample:0,closed:0};
+const offer={id:'ux-offer',carrier:'SKT',join_type:'기기변경',storage:'256GB',plan_id:'standard',plan:'기본 요금제',
+  price:1200000,fee:69000,extra:120000,support:240000,support_known:true,version:'initial'};
+
+test('a sticky quote refreshes in the consultation without losing the draft, and a new request gets a new receipt key',async({page})=>{
+  await page.addInitScript(()=>Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>{window.copiedReceipt=text;}}}));
+  let revised=false;
+  const sent=[];
+  await page.route('**/api/products/ux-phone',route=>route.fulfill({json:{...phone,offers:[revised?{...offer,extra:144000,version:'updated'}:offer]}}));
+  await page.route('**/api/product-events/ux-phone',route=>route.fulfill({status:204}));
+  await page.route('**/api/consultations',route=>{
+    sent.push(route.request().postDataJSON());
+    if(!revised){revised=true;return route.fulfill({status:409,json:{error:{code:'quote_changed',message:'가격 조건 변경'}}});}
+    return route.fulfill({status:201,json:{receipt,message:'상담 접수 완료'}});
+  });
+  await page.setViewportSize({width:1280,height:850});
+  await page.goto('/phones/ux-phone');
+  const dock=page.getByRole('complementary',{name:'견적 요약'});
+  await expect(dock).toHaveCSS('position','sticky');
+  await expect(dock).toContainText('조건 선택 전');
+  for(const name of ['SKT','기기변경','256GB'])await page.getByRole('button',{name,exact:true}).click();
+  await page.getByRole('combobox',{name:'요금제',exact:true}).selectOption('standard');
+  await expect(dock).toContainText('104,000원');
+  await page.setViewportSize({width:390,height:844});
+  await expect(dock).toHaveCSS('position','fixed');
+  await expect(dock).toBeInViewport({ratio:1});
+  const open=()=>dock.getByRole('link').click();
+  await open();
+  const dialog=page.getByRole('dialog',{name:'상담 신청'}),summary=dialog.getByRole('region',{name:'선택한 휴대폰 견적'});
+  for(const text of ['견적 확인 모델','SKT','256GB','기본 요금제','104,000원'])await expect(summary).toContainText(text);
+  async function fillForm(){
+    await dialog.getByLabel('이름',{exact:true}).fill('테스트 직원');
+    await dialog.getByLabel('연락처',{exact:true}).fill('01000000000');
+    await dialog.getByLabel('생년월일',{exact:true}).fill('1990-01-01');
+    await dialog.getByLabel('남은 위약금',{exact:true}).selectOption('no');
+    await dialog.getByLabel('남은 할부금',{exact:true}).selectOption('no');
+    await dialog.getByRole('checkbox').check();
+  }
+  const submit=dialog.getByRole('button',{name:'상담 신청',exact:true});
+  await fillForm();await submit.click();
+  await expect(dialog.getByRole('alert')).toContainText('가격 정책');
+  await expect(submit).toBeDisabled();
+  await dialog.getByRole('button',{name:'상품 정보 다시 불러오기'}).click();
+  await expect(summary).toContainText('103,000원');
+  await expect(dialog.getByLabel('이름',{exact:true})).toHaveValue('테스트 직원');
+  await submit.click();
+  await dialog.getByRole('button',{name:'접수번호 복사'}).click();
+  expect(await page.evaluate(()=>window.copiedReceipt)).toBe(receipt);
+  await dialog.getByRole('button',{name:'새 상담 신청'}).click();
+  await expect(dialog.getByLabel('이름',{exact:true})).toHaveValue('');
+  await fillForm();await submit.click();
+  expect(sent.map(q=>q.version)).toEqual(['initial','updated','updated']);
+  expect(sent[1].requestKey).toBe(sent[0].requestKey);
+  expect(sent[2].requestKey).not.toBe(sent[1].requestKey);
+  await dialog.getByRole('link',{name:'신청 내역 조회'}).click();
+  await expect(page.getByLabel('신청번호',{exact:true})).toHaveValue(receipt);
+  await page.getByRole('button',{name:'상담하기',exact:true}).click();
+  await expect(dialog.getByRole('region',{name:'선택한 휴대폰 견적'})).toHaveCount(0);
+  await expect(dialog.getByRole('textbox',{name:'문의 내용',exact:true})).toHaveValue('');
+});
+
+test('catalog chips clear individually and empty search offers ranked models',async({page})=>{
+  await page.route('**/api/products',route=>route.fulfill({json:{items:[
+    {id:'p1',name:'모델 하나',manufacturer_id:'a',manufacturer:'테스트',price:'N/A'},
+    {id:'p2',name:'모델 둘',manufacturer_id:'b',manufacturer:'다른 제조사',price:0}
+  ],links:[],categories:[]}}));
+  await page.route('**/api/popular-phones',route=>route.fulfill({json:[{id:'p2',name:'모델 둘'}]}));
+  await page.goto('/phones?manufacturer=a&sort=name&name=missing');
+  const chips=page.getByRole('list',{name:'적용한 검색 조건'});
+  await expect(chips.getByRole('button')).toHaveCount(3);
+  await expect(page.getByText('최근 30일간 많이 본 모델')).toBeVisible();
+  await expect(page.locator('.catalog-empty a')).toHaveAttribute('href','/phones/p2');
+  await chips.getByRole('button',{name:'검색어 missing 해제'}).click();
+  await expect(chips.getByRole('button')).toHaveCount(2);
+  await expect(page.locator('.catalog-card')).toContainText('상담 문의');
+  await page.getByRole('button',{name:'검색 조건 초기화'}).click();
+  await expect(page.locator('.catalog-card').nth(1)).toContainText('0원부터');
+  await expect(page.getByRole('main')).not.toContainText('NaN원');
+});
+
+test('system theme, navigation backdrop and the page shell persist correctly across categories',async({page})=>{
+  await page.emulateMedia({colorScheme:'dark'});await page.setViewportSize({width:390,height:770});
+  await page.goto('/rental');
+  const root=page.locator('html');
+  await expect(root).toHaveAttribute('data-site-theme','dark');
+  const nav=page.getByRole('navigation',{name:'주 메뉴'}),toggle=nav.getByRole('button',{name:/전체 메뉴/});
+  await toggle.click();await expect(root).toHaveCSS('overflow-y','hidden');
+  await expect(page.locator('.category-backdrop')).toBeVisible();await page.keyboard.press('Escape');
+  await expect(toggle).toBeFocused();await expect(root).not.toHaveCSS('overflow-y','hidden');
+  await toggle.click();await page.locator('.category-backdrop').click({position:{x:15,y:520}});
+  await expect(toggle).toHaveAttribute('aria-expanded','false');
+  await page.evaluate(()=>{window.oldMain=document.querySelector('main');window.oldNav=document.querySelector('.category-nav');});
+  await toggle.click();await nav.getByRole('link',{name:'보험',exact:true}).click();
+  await expect(page).toHaveURL('/insurance');await expect(root).not.toHaveCSS('overflow-y','hidden');
+  expect(await page.evaluate(()=>window.oldMain===document.querySelector('main')&&window.oldNav===document.querySelector('.category-nav'))).toBe(true);
+  await page.getByRole('button',{name:'다크 모드'}).click();await page.reload();
+  await expect(root).toHaveAttribute('data-site-theme','light');
+});
+
+test('the home carousel and phone rail expose their position and controls only where needed',async({page})=>{
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.setViewportSize({width:390,height:844});
+  const banners=[1,2,3].map(id=>({id,kind:'image',image:'/media/phone-0.svg',title:'배너 '+id,intro:true}));
+  await page.route('**/api/site',route=>route.fulfill({json:{settings:{motion:'subtle',banner_autoplay:1,banner_interval:60},appearance:{},banners}}));
+  const items=Array.from({length:12},(_,i)=>({id:'phone-'+i,name:'모델 '+i,manufacturer_id:'m',manufacturer:'제조사'}));
+  await page.route('**/api/products',route=>route.fulfill({json:{items,categories:[],links:[]}}));
+  await page.goto('/');
+  const banner=page.getByRole('region',{name:'홈 배너'});
+  await expect(banner).not.toHaveClass(/will-reveal/);
+  await banner.getByRole('button',{name:'자동 넘김 정지'}).click();
+  await expect(banner.getByRole('button',{name:'자동 넘김 재생'})).toBeVisible();
+  await banner.getByRole('button',{name:'3번째 배너 보기'}).click();
+  await expect(banner.getByRole('button',{name:'3번째 배너 보기'})).toHaveAttribute('aria-current','true');
+  await banner.getByRole('button',{name:'다음 배너'}).click();
+  await expect(banner.getByRole('button',{name:'1번째 배너 보기'})).toHaveAttribute('aria-current','true');
+  const rail=page.getByRole('region',{name:'휴대폰 모델 목록'});
+  await page.getByRole('button',{name:'다음 상품'}).click();
+  await expect.poll(()=>rail.evaluate(node=>node.scrollLeft)).toBeGreaterThan(0);
+  await expect(page.getByRole('button',{name:'이전 상품'})).toBeEnabled();
+});
+
+test('public navigation and footer stay visible while the lazy catalog loads',async({page})=>{
+  let release;
+  const gate=new Promise(resolve=>{release=resolve;});
+  await page.route(/\/assets\/Phones-[^/]+\.js$/,async route=>{await gate;await route.continue();});
+  try {
+    await page.goto('/phones',{waitUntil:'domcontentloaded'});
+    await expect(page.getByRole('banner')).toBeVisible();
+    await expect(page.getByRole('contentinfo')).toBeVisible();
+    await expect(page.getByRole('main').getByRole('status',{name:'화면 불러오는 중'})).toBeVisible();
+  } finally {release();}
+  await expect(page.getByRole('heading',{name:'휴대폰 전체 모델'})).toBeVisible();
+});
+
+test('going back from a phone restores the filtered catalog scroll position',async({page})=>{
+  await page.setViewportSize({width:900,height:700});
+  const items=Array.from({length:48},(_,index)=>({id:'item-'+index,name:'단말기 '+index,manufacturer:'제조사',sample:1,price:1000}));
+  let listRequests=0,releaseList;
+  const nextList=new Promise(resolve=>{releaseList=resolve;});
+  await page.route('**/api/products',async route=>{
+    if(++listRequests>1)await nextList;
+    await route.fulfill({json:{items,categories:[],links:[]}});
+  });
+  await page.route('**/api/products/item-*',route=>route.fulfill({json:{...items[30],colors:[],offers:[]}}));
+  await page.route('**/api/product-events/*',route=>route.fulfill({status:204}));
+  await page.goto('/phones?name='+encodeURIComponent('단말기'));
+  const card=page.locator('.catalog-card').nth(30);
+  await card.scrollIntoViewIfNeeded();
+  const previous=await page.evaluate(()=>window.scrollY);expect(previous).toBeGreaterThan(200);
+  await card.click();await expect(page.getByRole('heading',{name:'구매 조건 선택'})).toBeVisible();
+  try{
+    await page.goBack();await expect(page.locator('.page-skeleton')).toBeVisible();
+  }finally{releaseList();}
+  await expect(card).toBeVisible();
+  await expect.poll(async()=>Math.abs(await page.evaluate(()=>window.scrollY)-previous)).toBeLessThan(60);
+  await expect(page.getByRole('searchbox',{name:'모델 검색'})).toHaveValue('단말기');
+});

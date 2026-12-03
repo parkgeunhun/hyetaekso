@@ -61,6 +61,7 @@ test('quote help explains the selected discount, unknown support and live monthl
   const help=label=>panel.getByRole('button',{name:label+' 도움말',exact:true});
   const extraHelp=help('추가 지원금'),extraAmount=panel.locator('.quote-extra > b');
   await expect(extraAmount).toHaveText('120,000원');
+  await expect(panel.locator('.price-advantage')).toHaveText('월 7,250원 유리');
   await expect(extraAmount).toHaveCSS('animation-name','quote-extra-shine');
   await extraHelp.hover();
   await expect(tip).toHaveText('혜택소 단독 추가 지원금');
@@ -85,6 +86,7 @@ test('quote help explains the selected discount, unknown support and live monthl
   await expect(total).toHaveText('81,750원');
   await panel.getByRole('button',{name:'공통지원금',exact:true}).click();
   await select.selectOption('pending');
+  await expect(panel.locator('.price-advantage')).toHaveCount(0);
   const supportRow=panel.locator('.quote-line').filter({has:page.getByRole('button',{name:'공통지원금 도움말',exact:true})});
   await expect(supportRow.locator('b')).toHaveText('확인 중');
   await help('공통지원금').hover();
