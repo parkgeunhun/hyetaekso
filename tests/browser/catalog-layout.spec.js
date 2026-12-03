@@ -82,6 +82,8 @@ test('left filters combine manufacturers, price ranges and categories and surviv
   await page.getByRole('button', { name: '필터 접기' }).click();
   await expect(filters).toBeHidden();
   await page.getByRole('button', { name: '검색 조건 초기화' }).click();
+  await expect(cards).toHaveCount(4);
+  await expect(page).toHaveURL(/\/phones$/);
   await page.getByRole('combobox', { name: '정렬' }).selectOption('highest');
   await expect(cards.first()).toContainText('갤럭시 C');
   await expect(cards.last()).toContainText('상담 문의');

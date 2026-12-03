@@ -358,15 +358,17 @@ export default function Catalog() {
   const selected = (key) => [...new Set(params.getAll(key).filter(Boolean))];
   const chosen = (key, value) => params.getAll(key).includes(value);
   function change(key, value, multiple = true) {
-    const next = new URLSearchParams(params);
+    // A second input can arrive before the previous router transition renders.
+    const next = new URLSearchParams(window.location.search);
+    const current = next.getAll(key).filter(Boolean);
     next.delete(key);
     if (multiple) {
-      for (const entry of toggle(selected(key), value)) next.append(key, entry);
+      for (const entry of toggle(current, value)) next.append(key, entry);
     } else if (value && (key !== 'sort' || value !== 'display')) next.set(key, value);
     setParams(next, { replace: true, preventScrollReset: true });
   }
   function reset() {
-    const next = new URLSearchParams(params);
+    const next = new URLSearchParams(window.location.search);
     for (const key of ['name', 'sort', 'saved', ...groups.map((group) => group.key)])
       next.delete(key);
     setParams(next, { replace: true, preventScrollReset: true });
