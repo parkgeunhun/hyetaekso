@@ -591,6 +591,24 @@ em {
 .faq-list summary {
   cursor: pointer;
 }
+.faq-title {
+  overflow-wrap: anywhere;
+}
+.faq-category {
+  display: inline-block;
+  max-width: 100%;
+  margin-inline-start: 8px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--selected-surface);
+  color: var(--selected-ink);
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.5;
+  vertical-align: middle;
+  white-space: normal;
+  word-break: keep-all;
+}
 .faq-list summary b {
   display: inline-grid;
   place-items: center;
@@ -1203,6 +1221,15 @@ legend {
   .faq-list,
   .phone-detail {
     grid-template-columns: 1fr;
+  }
+  .faq-list summary {
+    font-size: 15px;
+    text-wrap: pretty;
+  }
+  .faq-list .faq-category {
+    margin-inline-start: 6px;
+    padding-inline: 7px;
+    font-size: 12px;
   }
   .brands {
     grid-template-columns: repeat(4, minmax(0, 1fr));

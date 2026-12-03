@@ -5,7 +5,8 @@ import { useResource } from '../hooks/data.js';
 import { Modal,Status } from '../components/common.jsx';
 import QuoteHelp,{QuoteHelpScope} from '../components/QuoteHelp.jsx';
 import { entities,phoneModel,recordTitle,settingsFields,optionLabels,won } from './fields.js';
-import { boardTitles } from '../pages/content.js';
+import { boardTitles,faqCategories,faqCategory } from '../pages/content.js';
+import FaqTitle from '../components/FaqTitle.jsx';
 import { isVideoUrl } from '../../../shared/media-library.js';
 import { MediaPicker } from './ImageLibrary.jsx';
 import BannerTextEditor from './BannerTextEditor.jsx';
@@ -36,7 +37,7 @@ const retentionHint=<>
   <a href="https://www.law.go.kr/LSW/lsLinkCommonInfo.do?chrClsCd=010202&lsJoLnkSeq=1029335641" target="_blank" rel="noreferrer">개인정보 보호법 제21조</a>
 </>;
 
-export function EditorFields({fields,form,setForm,refs={},mediaCategory='other',hints={}}) {
+export function EditorFields({fields,form,setForm,refs={},mediaCategory='other',hints={},faqOptions}) {
   const prefix=useId();
   const controls=fields.map(([key,label,type,help])=>{
     const value=form[key],update=value=>setForm(prior=>({...prior,[key]:value}));
@@ -50,6 +51,11 @@ export function EditorFields({fields,form,setForm,refs={},mediaCategory='other',
       const checkbox=<label key={key} className="checkbox"><input type="checkbox" checked={Boolean(value)} onChange={e=>update(+e.target.checked)}/>{label}</label>;
       return help?<div key={key} className="editor-help-label">{checkbox}{button}</div>:checkbox;
     }
+    if(key==='category'&&faqOptions)return labeled(
+      <select value={faqCategory(value)} onChange={e=>update(e.target.value)}>
+        {faqOptions.map(name=><option key={name} value={name}>{name}</option>)}
+      </select>
+    );
     if(type==='area')return <label key={key}>{label}<textarea rows="4" value={value??''} onChange={e=>update(e.target.value)}/></label>;
     if(type==='document')return <DocumentEditor key={key} label={label} value={value??''} update={update}/>;
     if(['media','picture','video'].includes(type))return <MediaField key={key} label={label} value={value} update={update} type={type} category={mediaCategory}/>;
@@ -115,11 +121,13 @@ export function Records({entity,refs,onChanged,kind,category,general,title:custo
   const mediaCategory=entity==='banners'?'banner':['products','colors'].includes(entity)?'phone':category==='service:mobility'?'car':'other';
   const [form,setForm]=useState(null),[query,setQuery]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState(''),[remove,setRemove]=useState(null);
   const isPlan=entity==='plans',isProduct=entity==='products';
+  const editingFaq=entity==='content'&&(kind??form?.kind)==='faq';
   const [filters,updateFilters]=useListFilters(isProduct?readProductFilters:readPlanFilters,isProduct?productDefaults:planDefaults);
   const isCapacity=entity==='capacities';
   const isColor=entity==='colors';
   const primaryLabel=fields.find(([key])=>key==='name'||key==='title')?.[1]??'항목';
   const columns=recordColumns[entity]??[[primaryLabel,item=>recordTitle(entity,item)]];
+  const showFaqTitle=(item,label)=>entity==='content'&&item.kind==='faq'&&label===primaryLabel;
   const searchLabel=isColor?'모델명·색상 검색':columns.map(([label])=>label).join('·')+' 검색';
   const itemTitle=item=>isCapacity?recordTitle(entity,item)+' · '+won(item.price):recordTitle(entity,item);
   const search=query.trim().toLowerCase();
@@ -144,6 +152,7 @@ export function Records({entity,refs,onChanged,kind,category,general,title:custo
     setBusy(true);setError('');
     try {
       const body={...form,...(entity==='banners'?{mobile:''}:{}),...(kind?{kind}:{}),...(category?{category}:{})};
+      if(editingFaq)body.category=faqCategory(form.category);
       await api('/admin/'+entity+(form.id?'/'+form.id:''),{method:form.id?'PUT':'POST',body});
       setForm(null);resource.retry();onChanged();
     }
@@ -167,7 +176,7 @@ export function Records({entity,refs,onChanged,kind,category,general,title:custo
             {columns.map(([label])=><th key={label} scope="col">{label}</th>)}<th scope="col">관리</th><CopyCodeHeader/>
           </tr></thead>
           <tbody>{records.map(item=><tr key={item.id}>
-            {columns.map(([label,read])=><td key={label}>{read(item)}</td>)}
+            {columns.map(([label,read])=><td key={label}>{showFaqTitle(item,label)?<FaqTitle item={item}/>:read(item)}</td>)}
             <td>{item.mode==='feed'?<span>자동 갱신</span>:<>
               {isProduct&&item.status==='published'&&<><Link className="btn" to={'/phones/'+encodeURIComponent(item.id)} target="_blank" rel="noopener noreferrer" aria-label={item.name+' 고객 화면 (새 창)'}>고객 화면</Link>{' '}</>}
               <button className="btn" onClick={()=>editItem(item)}>수정</button>{' '}
@@ -181,7 +190,8 @@ export function Records({entity,refs,onChanged,kind,category,general,title:custo
     </div>
     {form&&<Modal title={title+(form.id?' 수정':' 등록')} className={entity==='banners'?'banner-editor-dialog':''} onClose={()=>{if(!busy)setForm(null);}}><form className="form-stack" onSubmit={save}>
       <fieldset className="editor-fieldset" disabled={busy}>
-      <EditorFields fields={recordFields(entity,fields,form)} form={form} setForm={setForm} refs={refs} mediaCategory={mediaCategory}/>
+      <EditorFields fields={recordFields(entity,fields,form)} form={form} setForm={setForm} refs={refs} mediaCategory={mediaCategory}
+        faqOptions={editingFaq?faqCategories(rows.filter(item=>item.kind==='faq')):undefined}/>
       {entity==='banners'&&Boolean(form.intro)&&<BannerTextEditor form={form} onChange={layers=>setForm(current=>({...current,layers}))}/>}
       {error&&<p role="alert" className="message error">{error}</p>}<button className="btn primary" disabled={busy}>{busy?'저장 중…':'저장'}</button></fieldset></form></Modal>}
     {remove&&<Modal title="항목 삭제" onClose={()=>{if(!busy)setRemove(null);}}><p>{itemTitle(remove)} 항목을 삭제합니다.</p>{error&&<p role="alert" className="message error">{error}</p>}<button className="btn danger" onClick={deleteItem} disabled={busy}>삭제</button></Modal>}

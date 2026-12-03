@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { pages, boardTitles } from './content.js';
+import { pages, boardTitles, faqCategories, faqCategory } from './content.js';
+import FaqTitle from '../components/FaqTitle.jsx';
 import {
   Hero,
   Breadcrumb,
@@ -580,26 +581,12 @@ function SupportBody() {
     faq = useResource('/content/faq'),
     [tab, setTab] = useState('전체'),
     [search, setSearch] = useState('');
-  const topics = [
-    ...new Set([
-      '전체',
-      '통신',
-      '렌탈',
-      '이사·홈',
-      '공간',
-      '모빌리티',
-      '보험',
-      '사업자 서비스',
-      '가맹안내',
-      '기타',
-      ...(faq.data ?? []).map((item) => item.category).filter(Boolean)
-    ])
-  ];
+  const topics = ['전체', ...faqCategories(faq.data ?? [])];
   const terms = search.trim().toLocaleLowerCase('ko').split(/\s+/).filter(Boolean);
   const questions =
     faq.data?.filter(
       (item) =>
-        (tab === '전체' || item.category === tab) &&
+        (tab === '전체' || faqCategory(item.category) === tab) &&
         terms.every((term) => (item.title + ' ' + item.body).toLocaleLowerCase('ko').includes(term))
     ) ?? [];
   return (
@@ -697,7 +684,7 @@ function SupportBody() {
             <details key={item.id}>
               <summary>
                 <b>Q</b>
-                {item.title}
+                <FaqTitle item={item} />
               </summary>
               <p>{item.body}</p>
             </details>
