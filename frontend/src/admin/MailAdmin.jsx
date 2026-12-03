@@ -1,3 +1,5 @@
+import {FormEditor} from './DocumentEditor.jsx';
+import {FormattedText} from '../components/RichText.jsx';
 import {useRef,useState} from 'react';
 import {api} from '../services/api.js';
 import {useResource} from '../hooks/data.js';
@@ -10,7 +12,7 @@ export function LeadMail({id,recipient}) {
     setBusy(true);try{await api('/admin/mail-send/'+id,{method:'POST',body:{...fields,requestId:retry.current.id}});setMsg('발송했습니다.');form.reset();retry.current=null;}
     catch(e){setMsg(e.message);}finally{setBusy(false);}}
   return <details><summary>고객에게 이메일 보내기</summary><form className="form-panel" onSubmit={submit}><p>받는 주소 {recipient}</p>
-    <label>메일 제목<input name="subject" maxLength={200} required/></label><label>메일 본문<textarea name="body" required maxLength={8000}/></label>
+    <label>메일 제목<input name="subject" maxLength={200} required/></label><FormEditor label="메일 본문" name="body" required maxLength={8000}/>
     <button className="btn" disabled={busy}>이메일 발송</button>{msg&&<p role="status">{msg}</p>}</form></details>;
 }
 export function MailAdmin() {
@@ -25,7 +27,7 @@ export function MailAdmin() {
     <button type="button" className="btn" disabled={busy} onClick={()=>run('mail-settings/test','POST',{})}>복구 이메일로 테스트 발송</button>
     {message&&<p role="status">{message}</p>}<h2>발송 기록</h2><Status resource={history}/>
     {history.data?.map(row=><details key={row.id}><summary>{row.deleted_at?'[휴지통] ':''}{row.subject} · {row.recipient} · {({sent:'발송 완료',sending:'확인 중',failed:'실패'})[row.state]}</summary>
-      <p style={{whiteSpace:'pre-wrap'}}>{row.body}</p><p>{row.actor} · {new Date(Number(row.created_at)).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})}</p>
+      <FormattedText text={row.body}/><p>{row.actor} · {new Date(Number(row.created_at)).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})}</p>
       <button className="btn" disabled={busy} onClick={()=>run('mail-history/'+row.id,'PATCH',{archived:!row.deleted_at})}>{row.deleted_at?'복원':'휴지통으로'}</button>
       {row.deleted_at&&<button className="btn" disabled={busy} onClick={()=>{if(window.confirm('발송 기록을 영구 삭제할까요?'))void run('mail-history/'+row.id,'DELETE');}}>영구 삭제</button>}</details>)}</>;
 }

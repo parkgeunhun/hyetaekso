@@ -1,3 +1,5 @@
+import {FormattedText} from '../components/RichText.jsx';
+import {plainText} from '../../../shared/rich-document.js';
 import {useState} from 'react';
 import {Link,useNavigate,useParams} from 'react-router-dom';
 import {api} from '../services/api.js';
@@ -40,7 +42,7 @@ export function ReceiptDocument({row}) {
   return <article className="receipt-document">
     <h2>혜택소 상담 신청서</h2><p>신청번호 {row.receipt}</p>
     <dl>{[['접수 시각',new Date(Number(row.created_at)).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})],
-      ['상담 유형',row.service],['진행 상태',row.status],['신청인',row.name],['연락처',row.phone],['이메일',row.email],['신청 내용',row.details],['접수 당시 견적',quote.summary||quote.product]]
+      ['상담 유형',row.service],['진행 상태',row.status],['신청인',row.name],['연락처',row.phone],['이메일',row.email],['신청 내용',plainText(row.details)],['접수 당시 견적',quote.summary||quote.product]]
       .filter(([,value])=>value).map(([label,value])=><div key={label}><dt>{label}</dt><dd style={{whiteSpace:'pre-wrap'}}>{value}</dd></div>)}</dl>
     <button type="button" className="btn" disabled={busy} onClick={download}>신청서 PDF 내려받기</button>
     {error&&<p role="alert">{error}</p>}
@@ -70,7 +72,7 @@ export function MemberAccount() {
         <ul>{apps.data?.map(row=><li key={row.receipt}><Link to={'/application/'+encodeURIComponent(row.receipt)}>{row.service} · {row.receipt}</Link> · {row.status}</li>)}</ul></section>
       <section><h2>받은 메시지</h2><Status resource={messages}/>{messages.data?.length===0&&<p>받은 메시지가 없습니다.</p>}
         {messages.data?.map(msg=><details key={msg.id} onToggle={event=>{if(event.currentTarget.open&&!msg.read_at)void api('/members/messages/'+msg.id,{method:'PATCH'}).then(()=>messages.retry()).catch(e=>setFeedback(e.message));}}>
-          <summary>{msg.subject} {msg.read_at?'':'· 새 메시지'}</summary><p style={{whiteSpace:'pre-wrap'}}>{msg.body}</p></details>)}</section>
+          <summary>{msg.subject} {msg.read_at?'':'· 새 메시지'}</summary><FormattedText text={msg.body}/></details>)}</section>
       <details><summary>회원 정보 수정</summary><form className="form-panel" onSubmit={e=>{e.preventDefault();void act('profile','PATCH',Object.fromEntries(new FormData(e.currentTarget)),'회원 정보를 저장했습니다.');}}>
         <label>이름<input name="name" defaultValue={member.name} required maxLength={80}/></label><label>휴대폰 번호<input name="phone" type="tel" defaultValue={member.phone} required/></label><button className="btn" disabled={busy}>정보 저장</button></form></details>
       <details><summary>이메일 변경</summary><form className="form-panel" onSubmit={async e=>{e.preventDefault();const form=e.currentTarget;if(await act('email','POST',Object.fromEntries(new FormData(form)),'새 주소에서 확인 메일을 열어 주세요.'))form.reset();}}>

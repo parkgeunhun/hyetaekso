@@ -1,0 +1,390 @@
+import { closeHistory } from '@tiptap/pm/history';
+import { useEffect, useRef, useState } from 'react';
+import { EditorContent, useEditor } from '@tiptap/react';
+import StarterKit from '@tiptap/starter-kit';
+import { TextStyleKit } from '@tiptap/extension-text-style';
+import TextAlign from '@tiptap/extension-text-align';
+import Image from '@tiptap/extension-image';
+import { TableKit } from '@tiptap/extension-table';
+import Subscript from '@tiptap/extension-subscript';
+import Superscript from '@tiptap/extension-superscript';
+import {
+  AlignLeft,
+  AlignCenter,
+  AlignRight,
+  AlignJustify,
+  Bold,
+  Italic,
+  Underline,
+  Strikethrough,
+  Subscript as Sub,
+  Superscript as Sup,
+  Undo2,
+  Redo2,
+  List,
+  ListOrdered,
+  Quote,
+  Code2,
+  Minus,
+  Link2,
+  Unlink,
+  ImagePlus,
+  Table2,
+  RemoveFormatting,
+  IndentIncrease,
+  IndentDecrease,
+  Highlighter,
+  Baseline
+} from 'lucide-react';
+import { fontChoices } from '../../../shared/editor-fonts.js';
+import { cleanHtml, safeLink, storedHtml, documentPrefix } from '../../../shared/rich-document.js';
+import { MediaPicker } from './ImageLibrary.jsx';
+
+const sizes = [10, 12, 13, 14, 15, 16, 18, 20, 22, 24, 26, 28, 32, 36, 40, 48, 56, 64, 72];
+const heights = ['1', '1.2', '1.4', '1.6', '1.8', '2', '2.5', '3'];
+const extensions = [
+  StarterKit.configure({
+    link: { openOnClick: false, autolink: false, linkOnPaste: false, isAllowedUri: safeLink }
+  }),
+  TextStyleKit,
+  TextAlign.configure({ types: ['heading', 'paragraph'] }),
+  TableKit,
+  Subscript,
+  Superscript
+];
+const tableTools = [
+  ['행 추가', 'addRowAfter'],
+  ['행 삭제', 'deleteRow'],
+  ['열 추가', 'addColumnAfter'],
+  ['열 삭제', 'deleteColumn'],
+  ['셀 합치기', 'mergeCells'],
+  ['셀 나누기', 'splitCell'],
+  ['제목 행', 'toggleHeaderRow'],
+  ['표 삭제', 'deleteTable']
+];
+
+export default function BlogComposer({ label, html, update, category, allowImage }) {
+  const [picker, setPicker] = useState(false),
+    [link, setLink] = useState(null);
+  const current = useRef(html);
+  const [initial] = useState(() => cleanHtml(html).html);
+  const editor = useEditor({
+    extensions: allowImage ? [...extensions, Image] : extensions,
+    content: initial,
+    shouldRerenderOnTransaction: true,
+    injectCSS: false,
+    editorProps: {
+      attributes: {
+        role: 'textbox',
+        'aria-multiline': 'true',
+        'aria-label': label,
+        class: 'formatted-body blog-canvas'
+      },
+      transformPastedHTML: (source) => cleanHtml(source).html,
+      handleDrop: (_view, event) => Boolean(event.dataTransfer?.files?.length)
+    },
+    onUpdate: ({ editor }) => {
+      const next = storedHtml(editor.getHTML());
+      current.current = next ? next.slice(documentPrefix.length) : '<p></p>';
+      update(next);
+    }
+  });
+  useEffect(() => {
+    if (!editor || current.current === html) return;
+    current.current = html;
+    editor.commands.setContent(cleanHtml(html).html, { emitUpdate: false });
+  }, [html, editor]);
+  if (!editor) return <p>편집기를 준비하고 있습니다.</p>;
+  const chain = () => editor.chain().focus();
+  const active = (name) => editor.isActive(name);
+  const tools = (name, Icon, action, pressed, disabled = false) => (
+    <button
+      type="button"
+      key={name}
+      title={name}
+      aria-label={name}
+      aria-pressed={pressed}
+      disabled={disabled}
+      onMouseDown={(e) => e.preventDefault()}
+      onClick={action}
+    >
+      <Icon size={17} aria-hidden="true" />
+    </button>
+  );
+  const style = editor.getAttributes('textStyle');
+  const format = (name, Icon, mark, command) =>
+    tools(name, Icon, () => chain()[command]().run(), active(mark));
+  const applyLink = () => {
+    const href = link.trim();
+    if (!safeLink(href)) return;
+    if (editor.state.selection.empty && !active('link'))
+      chain()
+        .insertContent({ type: 'text', text: href, marks: [{ type: 'link', attrs: { href } }] })
+        .run();
+    else chain().extendMarkRange('link').setLink({ href }).run();
+    setLink(null);
+  };
+  return (
+    <>
+      <div
+        className="blog-toolbar"
+        role="group"
+        aria-label="문서 서식"
+        onMouseDownCapture={(event) => {
+          if (event.target.closest('button')) editor.view.dispatch(closeHistory(editor.state.tr));
+        }}
+      >
+        <div className="blog-row">
+          <select
+            aria-label="글꼴"
+            value={style.fontFamily || ''}
+            onChange={(e) =>
+              e.target.value
+                ? chain().setFontFamily(e.target.value).run()
+                : chain().unsetFontFamily().run()
+            }
+          >
+            {Object.entries(fontChoices).map(([key, name]) => (
+              <option key={key} value={key} style={{ fontFamily: key }}>
+                {name}
+              </option>
+            ))}
+          </select>
+          <select
+            aria-label="문단 스타일"
+            value={editor.getAttributes('heading').level || ''}
+            onChange={(e) =>
+              e.target.value
+                ? chain()
+                    .setHeading({ level: Number(e.target.value) })
+                    .run()
+                : chain().setParagraph().run()
+            }
+          >
+            <option value="">본문</option>
+            {[1, 2, 3, 4].map((n) => (
+              <option key={n} value={n}>
+                제목 {n}
+              </option>
+            ))}
+          </select>
+          <select
+            aria-label="글자 크기"
+            value={style.fontSize || ''}
+            onChange={(e) =>
+              e.target.value
+                ? chain().setFontSize(e.target.value).run()
+                : chain().unsetFontSize().run()
+            }
+          >
+            <option value="">크기</option>
+            {sizes.map((n) => (
+              <option key={n} value={n + 'px'}>
+                {n}px
+              </option>
+            ))}
+          </select>
+          <select
+            aria-label="줄 간격"
+            value={style.lineHeight || ''}
+            onChange={(e) =>
+              e.target.value
+                ? chain().setLineHeight(e.target.value).run()
+                : chain().unsetLineHeight().run()
+            }
+          >
+            <option value="">줄 간격</option>
+            {heights.map((n) => (
+              <option key={n} value={n}>
+                {Number(n) * 100}%
+              </option>
+            ))}
+          </select>
+          <div className="blog-group">
+            {tools('실행 취소', Undo2, () => chain().undo().run(), undefined, !editor.can().undo())}
+            {tools('다시 실행', Redo2, () => chain().redo().run(), undefined, !editor.can().redo())}
+            {tools('서식 지우기', RemoveFormatting, () =>
+              chain().unsetAllMarks().clearNodes().unsetTextAlign().run()
+            )}
+          </div>
+        </div>
+        <div className="blog-row">
+          <div className="blog-group">
+            {format('굵게', Bold, 'bold', 'toggleBold')}
+            {format('기울임', Italic, 'italic', 'toggleItalic')}
+            {format('밑줄', Underline, 'underline', 'toggleUnderline')}
+            {format('취소선', Strikethrough, 'strike', 'toggleStrike')}
+            {format('위 첨자', Sup, 'superscript', 'toggleSuperscript')}
+            {format('아래 첨자', Sub, 'subscript', 'toggleSubscript')}
+            <label
+              className="blog-color"
+              title="글자 색"
+              style={{ '--swatch': style.color || '#202936' }}
+            >
+              <Baseline size={17} />
+              <input
+                type="color"
+                aria-label="글자 색"
+                defaultValue="#202936"
+                onChange={(e) => chain().setColor(e.target.value).run()}
+              />
+            </label>
+            <label
+              className="blog-color"
+              title="형광펜"
+              style={{ '--swatch': style.backgroundColor || '#ffdf75' }}
+            >
+              <Highlighter size={17} />
+              <input
+                type="color"
+                aria-label="형광펜"
+                defaultValue="#ffdf75"
+                onChange={(e) => chain().setBackgroundColor(e.target.value).run()}
+              />
+            </label>
+          </div>
+          <div className="blog-group">
+            {Object.entries({
+              left: ['왼쪽 정렬', AlignLeft],
+              center: ['가운데 정렬', AlignCenter],
+              right: ['오른쪽 정렬', AlignRight],
+              justify: ['양쪽 정렬', AlignJustify]
+            }).map(([align, [name, Icon]]) =>
+              tools(
+                name,
+                Icon,
+                () => chain().setTextAlign(align).run(),
+                editor.isActive({ textAlign: align })
+              )
+            )}
+          </div>
+          <div className="blog-group">
+            {format('글머리 목록', List, 'bulletList', 'toggleBulletList')}
+            {format('번호 목록', ListOrdered, 'orderedList', 'toggleOrderedList')}
+            {tools(
+              '목록 들여쓰기',
+              IndentIncrease,
+              () => chain().sinkListItem('listItem').run(),
+              undefined,
+              !editor.can().sinkListItem('listItem')
+            )}
+            {tools(
+              '목록 내어쓰기',
+              IndentDecrease,
+              () => chain().liftListItem('listItem').run(),
+              undefined,
+              !editor.can().liftListItem('listItem')
+            )}
+          </div>
+          <div className="blog-group">
+            {format('인용문', Quote, 'blockquote', 'toggleBlockquote')}
+            {format('코드 블록', Code2, 'codeBlock', 'toggleCodeBlock')}
+            {tools('구분선', Minus, () => chain().setHorizontalRule().run())}
+            {tools(
+              '링크 삽입',
+              Link2,
+              () => setLink(link === null ? editor.getAttributes('link').href || '' : null),
+              active('link')
+            )}
+            {tools(
+              '링크 해제',
+              Unlink,
+              () => chain().extendMarkRange('link').unsetLink().run(),
+              undefined,
+              !active('link')
+            )}
+            {allowImage && tools('이미지 보관함', ImagePlus, () => setPicker(true))}
+            {tools(
+              '표 삽입',
+              Table2,
+              () => chain().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run(),
+              active('table'),
+              active('table')
+            )}
+          </div>
+        </div>
+        {link !== null && (
+          <div className="blog-row blog-extra">
+            <input
+              type="text"
+              aria-label="링크 주소"
+              placeholder="https:// 또는 /페이지"
+              value={link}
+              autoFocus
+              onChange={(e) => setLink(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  applyLink();
+                }
+                if (e.key === 'Escape') {
+                  e.preventDefault();
+                  setLink(null);
+                }
+              }}
+            />
+            <button type="button" disabled={!safeLink(link.trim())} onClick={applyLink}>
+              링크 적용
+            </button>
+            <button type="button" onClick={() => setLink(null)}>
+              취소
+            </button>
+          </div>
+        )}
+        {active('table') && (
+          <div className="blog-row blog-extra">
+            {tableTools.map(([name, command]) => (
+              <button
+                type="button"
+                key={name}
+                disabled={!editor.can()[command]()}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => chain()[command]().run()}
+              >
+                {name}
+              </button>
+            ))}
+          </div>
+        )}
+        {active('image') && (
+          <div className="blog-row blog-extra">
+            <input
+              aria-label="이미지 설명"
+              placeholder="이미지 설명"
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') {
+                  event.preventDefault();
+                  editor.commands.focus();
+                }
+              }}
+              value={editor.getAttributes('image').alt || ''}
+              onChange={(e) => editor.commands.updateAttributes('image', { alt: e.target.value })}
+            />
+            {[240, 480, 720, null].map((width) => (
+              <button
+                type="button"
+                key={width || 'auto'}
+                onClick={() => chain().updateAttributes('image', { width }).run()}
+              >
+                {width ? width + 'px' : '원본 크기'}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+      <EditorContent editor={editor} />
+      {picker && (
+        <MediaPicker
+          type="picture"
+          canUpload
+          category={category}
+          onClose={() => setPicker(false)}
+          onSelect={(url) => {
+            setPicker(false);
+            chain().setImage({ src: url, alt: '' }).run();
+          }}
+        />
+      )}
+    </>
+  );
+}

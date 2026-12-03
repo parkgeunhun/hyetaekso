@@ -1,0 +1,115 @@
+@import './editor-fonts.css';
+.formatted-body {
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.75;
+  text-align: start;
+  overflow-x: auto;
+}
+.formatted-body :is(p, h1, h2, h3, h4, h5, h6, blockquote, pre, ul, ol) {
+  margin: 0 0 0.75em;
+}
+.formatted-body :is(p, li) {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.formatted-body p:empty {
+  min-height: 1.5em;
+}
+.formatted-body :is(h1, h2, h3, h4, h5, h6) {
+  line-height: 1.4;
+  letter-spacing: -0.025em;
+}
+.formatted-body h1 {
+  font-size: 2em;
+}
+.formatted-body h2 {
+  font-size: 1.6em;
+}
+.formatted-body h3 {
+  font-size: 1.3em;
+}
+.formatted-body a {
+  color: var(--accent-text, #874800);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.formatted-body ul,
+.formatted-body ol {
+  padding-inline-start: 1.65em;
+}
+.formatted-body ul {
+  list-style: disc;
+}
+.formatted-body ol {
+  list-style: decimal;
+}
+.formatted-body blockquote {
+  border-inline-start: 4px solid #f6ab20;
+  background: color-mix(in srgb, #ffb020 9%, transparent);
+  padding: 12px 16px;
+}
+.formatted-body pre,
+.formatted-body code {
+  background: color-mix(in srgb, currentColor 7%, transparent);
+  border-radius: 5px;
+  white-space: pre-wrap;
+  font-family: monospace;
+}
+.formatted-body pre {
+  padding: 12px;
+}
+.formatted-body code {
+  padding: 1px 4px;
+}
+.formatted-body hr {
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin-block: 20px;
+}
+.formatted-body img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  object-fit: contain;
+  margin: 12px auto;
+}
+.formatted-body table {
+  border-collapse: collapse;
+  table-layout: fixed;
+  min-width: 0;
+  width: 100%;
+  margin: 12px 0;
+}
+.formatted-body :is(td, th) {
+  padding: 8px;
+  border: 1px solid var(--control-line, #cbd3df);
+  vertical-align: top;
+  text-align: inherit;
+  min-width: 2em;
+  position: relative;
+}
+.formatted-body th {
+  background: color-mix(in srgb, currentColor 6%, transparent);
+}
+.formatted-body :is(li, td, th, blockquote) > :last-child,
+.formatted-body > :last-child {
+  margin-bottom: 0;
+}
+.formatted-body .selectedCell {
+  background: #fff0c2;
+}
+.formatted-body .ProseMirror-selectednode {
+  outline: 2px solid #cf8000;
+}
+.formatted-body .tableWrapper {
+  overflow-x: auto;
+}
+.formatted-body pre code {
+  background: none;
+}
+.formatted-body mark {
+  color: #141e2b;
+}

@@ -1,3 +1,5 @@
+import {FormEditor} from './DocumentEditor.jsx';
+import {FormattedText} from '../components/RichText.jsx';
 import {LeadMail} from './MailAdmin.jsx';
 import {downloadReceipt} from '../services/receipt.js';
 import { useEffect, useRef, useState } from 'react';
@@ -37,7 +39,7 @@ function ManualLeadForm({onClose,onCreated}) {
       <label>휴대폰 번호<input name="phone" type="tel" required maxLength={20}/></label>
       <label>이메일 (선택)<input name="email" type="email" maxLength={254}/></label>
       <label>진행 상태<select name="status">{leadStates.map(state=><option key={state}>{state}</option>)}</select></label>
-      <label>상담 내용<textarea name="details" rows={4} maxLength={3000}/></label>
+      <FormEditor label="상담 내용" name="details" maxLength={3000}/>
       {error&&<p className="message error" role="alert">{error}</p>}
       <button className="btn primary" disabled={busy}>{busy?'등록 중…':'등록'}</button>
     </form>
@@ -74,13 +76,13 @@ function LeadDetails({id,onClose,onSaved}) {
       }}>휴지통으로 이동</button></div>
       <p>{[row.name,row.phone,row.birth].filter(Boolean).join(' · ')}</p>
       {row.email&&<p>이메일 {row.email}</p>}
-      <p className="preserve">{row.details}</p>
+      {consent?.source==='manual'?<FormattedText text={row.details}/>:<p className="preserve">{row.details}</p>}
       {consent?.source==='manual'?<p>수동 등록 · {consent.registeredBy}</p>:<details>
         <summary>신청 당시 견적·동의 기록</summary>
         <pre>{JSON.stringify({quote:JSON.parse(row.quote),consent},null,2)}</pre>
       </details>}
       <label>진행 상태<select name="status" defaultValue={row.status}>{leadStates.map(state=><option key={state}>{state}</option>)}</select></label>
-      <label>관리 메모<textarea name="notes" rows={4} defaultValue={row.notes}/></label>
+      <FormEditor label="관리 메모" name="notes" defaultValue={row.notes??""} maxLength={5000}/>
       <button className="btn primary" disabled={busy}>저장</button>
       {result&&<p className={'message'+(result.error?' error':'')} role={result.error?'alert':'status'}>{result.message}</p>}
     </form>}

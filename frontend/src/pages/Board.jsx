@@ -1,3 +1,4 @@
+import {FormattedText} from '../components/RichText.jsx';
 import { useEffect,useState } from 'react';
 import { useConsultation } from '../components/ConsultationLink.jsx';
 import { serviceByPage,serviceInquiry } from '../../../shared/consultation.js';
@@ -21,7 +22,7 @@ export default function Board() {
   if(!title)return <Section title="게시판을 찾을 수 없습니다."/>;
   const articleTitle=row=>kind==='faq'?<FaqTitle item={row}/>:row.title;
   return <><Breadcrumb title={title}/><Section title={item?articleTitle(item):title}><Status resource={data} skeleton/>
-    {item?<article className="form-panel">{item.image&&<img loading="lazy" src={item.image} alt=""/>}<p className="preserve">{item.body}</p><Link className="btn" to={'/board/'+kind}>목록 보기</Link></article>:
+    {item?<article className="form-panel">{item.image&&<img loading="lazy" src={item.image} alt=""/>}<FormattedText text={item.body}/><Link className="btn" to={'/board/'+kind}>목록 보기</Link></article>:
       !id&&<div className="board-list">{data.data?.map(row=><Link to={'/board/'+kind+'/'+row.id} key={row.id}><strong>{articleTitle(row)}</strong><span>›</span></Link>)}{data.data&&!data.data.length&&<p className="message">등록된 게시물이 없습니다.</p>}</div>}
     {!id&&['review','qna'].includes(kind)&&<BoardSubmission key={kind} kind={kind}/>}
   </Section></>;

@@ -397,6 +397,7 @@ test('administrator changes the public banner and registers a phone with pricing
   await textEditor.getByLabel('문구 내용',{exact:true}).fill('관리자에서 바꾼 홈 배너\\r\\n두 번째 줄');
   await textEditor.getByLabel('글자 색상',{exact:true}).fill('#2457a8');
   await textEditor.getByLabel('글자 크기 (px)',{exact:true}).fill('46');
+  await textEditor.getByRole('combobox',{name:'글꼴',exact:true}).selectOption('Jua');
   await textEditor.getByLabel('X 좌표 (%)',{exact:true}).fill('15');
   await textEditor.getByLabel('Y 좌표 (%)',{exact:true}).fill('25');
   const previewText=textEditor.getByRole('button',{name:/미리보기 문구 관리자에서 바꾼 홈 배너/});
@@ -452,6 +453,7 @@ test('administrator changes the public banner and registers a phone with pricing
   await expect(page.getByRole('heading',{level:1,name:/관리자에서 바꾼 홈 배너/})).toBeVisible();
   const heading=page.locator('.hero-home .banner-text-item').filter({hasText:'관리자에서 바꾼 홈 배너'});
   await expect(heading).toHaveCSS('color','rgb(36, 87, 168)');
+  await expect(heading).toHaveCSS('font-family',/Jua/);
   await expect(heading).toHaveCSS('text-align','center');
   const publicIcon=page.locator('.hero-home .banner-icon-item');
   await expect(publicIcon).toHaveAttribute('data-icon-shape','rounded');

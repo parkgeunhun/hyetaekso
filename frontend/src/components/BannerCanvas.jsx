@@ -1,3 +1,5 @@
+import {fontChoices} from '../../../shared/editor-fonts.js';
+import './editor-fonts.css';
 import { BadgeCheck, BriefcaseBusiness, CarFront, Check, Clock, Gift, Handshake, Headset, Heart, House,
   KeyRound, MessageCircle, Percent, Phone, ShieldCheck, Smartphone, Truck, Tv, Wifi, Wrench } from 'lucide-react';
 import { bannerIconLabels, bannerLineBreaks } from '../../../shared/banner-text.js';
@@ -35,7 +37,7 @@ export function BannerTextPlane({layers,className='',editor,headingFallback}) {
         width:`clamp(${Math.min(22,layer.size)}px, ${Number(layer.size)/7}cqw, ${layer.size}px)`,
         '--banner-icon-background':layer.background
       }:{
-        ...position,textAlign:layer.align,
+        ...position,textAlign:layer.align,fontFamily: Object.hasOwn(fontChoices,layer.font)?layer.font:undefined,
         maxWidth:`min(740px, ${100-layer.x}%)`,
         fontSize:`clamp(10px, ${Number(layer.size)/11}cqw, ${layer.size}px)`,
         fontWeight:layer.bold?800:500, margin:0, lineHeight:1.22
