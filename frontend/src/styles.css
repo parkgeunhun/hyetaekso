@@ -864,21 +864,97 @@ legend {
   margin: 18px auto;
   text-align: left;
 }
+.section.phone-quote-page {
+  padding-top: 10px;
+}
 .phone-detail {
   display: grid;
-  grid-template-columns: 1fr 1.12fr;
+  grid-template-columns: minmax(0, 1fr) minmax(320px, 1fr);
   align-items: start;
-  gap: 22px;
+  gap: clamp(14px, 1.5vw, 22px);
+}
+.phone-quote-page:has(.no-photo) {
+  max-width: 920px;
+}
+.phone-detail.no-photo {
+  grid-template-columns: minmax(0, 1fr);
 }
 .phone-media {
-  padding: 16px;
+  position: sticky;
+  top: 104px;
+  padding: 12px;
   background: #f7f8fa;
   border-radius: var(--radius);
 }
-.phone-media img {
+.phone-media > p {
+  margin: 8px 6px 4px;
+  color: var(--muted);
+  font-size: var(--type-small);
+}
+.phone-photo {
+  display: block;
+  position: relative;
   width: 100%;
-  max-height: 420px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  cursor: zoom-in;
+}
+.phone-photo img {
+  width: 100%;
+  aspect-ratio: 5 / 6;
+  max-height: clamp(340px, 100svh - 210px, 610px);
   object-fit: contain;
+}
+.phone-photo > span {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  color: var(--ink);
+  background: var(--surface);
+  box-shadow: 0 3px 10px #1720310d;
+}
+.phone-photo:is(:hover, :focus-visible) > span {
+  border-color: var(--accent);
+  background: var(--selected-surface);
+}
+.dialog.phone-viewer {
+  width: min(900px, calc(100% - 20px));
+  padding: 12px;
+}
+.phone-viewer header h2 {
+  font-size: 18px;
+  overflow-wrap: anywhere;
+}
+.phone-viewer-scroll {
+  overflow: auto;
+  max-height: 72dvh;
+  overscroll-behavior: contain;
+}
+.phone-viewer .phone-photo {
+  position: static;
+  outline-offset: -3px;
+}
+.phone-viewer .phone-photo > span {
+  right: 20px;
+  bottom: 20px;
+}
+.phone-viewer .phone-photo img {
+  max-height: 72dvh;
+}
+.phone-viewer .phone-photo[aria-pressed='true'] {
+  width: 200%;
+  cursor: zoom-out;
+}
+.phone-viewer .phone-photo[aria-pressed='true'] img {
+  max-height: 144dvh;
 }
 .form-panel,
 .form-stack {
@@ -905,16 +981,21 @@ legend {
   min-width: 0;
 }
 .purchase-panel {
-  gap: 16px;
+  container-type: inline-size;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  padding: clamp(14px, 1.3vw, 18px);
 }
 .purchase-panel h2 {
-  padding-bottom: 14px;
+  font-size: 21px;
+  padding-bottom: 10px;
   border-bottom: 1px solid var(--line);
 }
 .purchase-panel > .message {
   margin: 0;
 }
 .purchase-group {
+  min-width: 0;
   margin: 0;
   padding: 0;
   border: 0;
@@ -930,7 +1011,7 @@ legend {
 }
 .purchase-buttons button {
   min-width: 0;
-  min-height: 46px;
+  min-height: 44px;
   padding: 8px 6px;
   border: 1px solid var(--line);
   border-radius: 8px;
@@ -955,15 +1036,22 @@ legend {
   color: #15120b;
 }
 .purchase-panel select {
-  min-height: 46px;
+  min-width: 0;
+  min-height: 44px;
 }
 .purchase-payment {
   display: grid;
-  gap: 16px;
+  gap: 12px;
 }
-@media (min-width: 1100px) {
+@container (min-width: 430px) {
   .purchase-payment {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  }
+  .purchase-payment .purchase-buttons {
+    gap: 6px;
+  }
+  .purchase-payment button {
+    padding-inline: 4px;
   }
 }
 .join-help {
@@ -1218,8 +1306,7 @@ legend {
     width: 22px;
   }
   .about-panel,
-  .faq-list,
-  .phone-detail {
+  .faq-list {
     grid-template-columns: 1fr;
   }
   .faq-list summary {
@@ -1512,8 +1599,25 @@ legend {
 }
 @media (min-width: 1001px) {
   .phone-detail {
-    grid-template-columns: minmax(160px, 0.73fr) minmax(310px, 1.22fr) minmax(190px, 0.62fr);
-    gap: clamp(12px, 1.7vw, 22px);
+    grid-template-columns: minmax(0, 1.04fr) minmax(340px, 1fr) minmax(224px, 0.55fr);
+  }
+  .phone-detail.no-photo {
+    grid-template-columns: minmax(0, 1fr) minmax(240px, 0.52fr);
+  }
+}
+@media (max-width: 700px) {
+  .phone-quote-page .section-head {
+    margin-bottom: 10px;
+  }
+  .phone-detail {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .phone-media {
+    position: static;
+    padding: 10px;
+  }
+  .phone-media > .phone-photo img {
+    max-height: clamp(270px, 49svh, 440px);
   }
 }
 @media (max-width: 1000px) {

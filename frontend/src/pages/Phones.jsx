@@ -5,7 +5,8 @@ import { Link,useParams,useSearchParams } from 'react-router-dom';
 import {api} from '../services/api.js';
 import { useResource } from '../hooks/data.js';
 import { useSite } from '../layouts/SiteLayout.jsx';
-import { Breadcrumb,Section,Status } from '../components/common.jsx';
+import { ZoomIn,ZoomOut } from 'lucide-react';
+import { Breadcrumb,Modal,Section,Status } from '../components/common.jsx';
 import { estimate } from '../../../shared/quote.js';
 import QuoteHelp,{QuoteHelpScope} from '../components/QuoteHelp.jsx';
 import { ConsultationLink,useConsultation } from '../components/ConsultationLink.jsx';
@@ -169,6 +170,41 @@ function PurchaseOptions({label,options,selected,onSelect,hints,help,comparison,
     {children}
   </fieldset>;
 }
+/** @param {{src:string,label:string,description?:string}} props */
+function PhonePhoto({src,label,description}) {
+  const [view,setView]=useState('closed');
+  const trigger=useRef(/** @type {HTMLButtonElement|null} */ (null));
+  const viewport=useRef(/** @type {HTMLDivElement|null} */ (null));
+  const zoomed=view==='zoom';
+  useEffect(()=>{
+    const area=viewport.current;
+    if(zoomed&&area)area.scrollTo((area.scrollWidth-area.clientWidth)/2,(area.scrollHeight-area.clientHeight)/2);
+  },[zoomed]);
+  function open() {
+    setView(window.matchMedia('(max-width: 700px)').matches?'zoom':'fit');
+  }
+  function close() {
+    setView('closed');
+    requestAnimationFrame(()=>trigger.current?.focus({preventScroll:true}));
+  }
+  return <div className="phone-media">
+    <button type="button" className="phone-photo" ref={trigger} aria-label={label+' 사진 확대'} aria-haspopup="dialog" onClick={open}>
+      <img src={src} alt={label}/>
+      <span aria-hidden="true"><ZoomIn size={20}/></span>
+    </button>
+    {description&&<p className="preserve">{description}</p>}
+    {view!=='closed'&&<Modal className="phone-viewer" title={label} onClose={close}>
+      <div className="phone-viewer-scroll" ref={viewport}>
+        <button type="button" className="phone-photo" aria-label={zoomed?'사진 전체 보기':'사진 두 배 확대'}
+          aria-pressed={zoomed} onClick={()=>setView(zoomed?'fit':'zoom')}>
+          <img src={src} alt={label}/>
+          <span aria-hidden="true">{zoomed?<ZoomOut size={20}/>:<ZoomIn size={20}/>}</span>
+        </button>
+      </div>
+    </Modal>}
+  </div>;
+}
+
 /** @param {{item: import('../../../shared/quote.js').PhoneProduct, retry: () => void}} props */
 function Calculator({item,retry}) {
   const {settings}=useSite();
@@ -225,8 +261,11 @@ function Calculator({item,retry}) {
   },[setPhone,canConsult,phoneRequest]);
   const picture=item.colors.find(entry=>entry.name===color)?.image||item.image;
   const joins={기기변경:settings.join_change,신규가입:settings.join_new,번호이동:settings.join_port};
-  return <div className="phone-detail"><div className="phone-media">{picture&&<img src={picture} alt={item.name+(color?' '+color:'')}/>}<p className="preserve">{item.description}</p></div>
-    <div><section className="form-panel purchase-panel" aria-labelledby="purchase-heading"><h2 id="purchase-heading">구매 조건 선택</h2>
+  return <div className={picture?'phone-detail':'phone-detail no-photo'}>
+    {picture&&<PhonePhoto src={picture} label={[item.name,color].filter(Boolean).join(' ')} description={item.description}/>}
+    <div>
+      {!picture&&item.description&&<p className="preserve">{item.description}</p>}
+      <section className="form-panel purchase-panel" aria-labelledby="purchase-heading"><h2 id="purchase-heading">구매 조건 선택</h2>
       {item.colors.length>0&&<PurchaseOptions label="색상" options={item.colors.map(({name})=>[name,name])} selected={color} onSelect={setColor}/>}
       {hasOffers&&selectors.map(([key,label],level)=>{
         const available=[...new Map(options(level,selection).map(option=>[option[key],key==='plan_id'?option.plan+' · '+won(option.fee):option[key]]))];

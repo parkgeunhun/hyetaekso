@@ -5,6 +5,45 @@ const phone={id:'ux-phone',name:'견적 확인 모델',colors:[],sample:0,closed
 const offer={id:'ux-offer',carrier:'SKT',join_type:'기기변경',storage:'256GB',plan_id:'standard',plan:'기본 요금제',
   price:1200000,fee:69000,extra:120000,support:240000,support_known:true,version:'initial'};
 
+test('phone photos share desktop space with options and zoom without resetting the quote',async({page})=>{
+  const colors=[{name:'블랙',image:'/media/phone-0.svg'},{name:'실버',image:'/media/phone-1.svg'}];
+  await page.route('**/api/products/ux-phone',route=>route.fulfill({json:{...phone,colors,offers:[offer]}}));
+  await page.route('**/api/product-events/ux-phone',route=>route.fulfill({status:204}));
+  await page.setViewportSize({width:1440,height:900});
+  await page.goto('/phones/ux-phone');
+  const media=page.locator('.phone-media'),panel=page.getByRole('region',{name:'구매 조건 선택'});
+  await expect(media).toBeVisible();
+  const photo=media.locator('img'),trigger=media.getByRole('button',{name:/실버 사진 확대$/});
+  await expect(photo).toHaveAttribute('src',colors[0].image);
+  const left=await media.boundingBox(),right=await panel.boundingBox();
+  expect(left.width/right.width).toBeGreaterThan(0.94);
+  expect(left.width/right.width).toBeLessThan(1.15);
+  expect((await photo.boundingBox()).height).toBeGreaterThan(480);
+  for(const name of ['실버','SKT','기기변경','256GB'])await panel.getByRole('button',{name,exact:true}).click();
+  await panel.getByRole('combobox',{name:'요금제',exact:true}).selectOption('standard');
+  await expect(panel.locator('.quote-total strong')).toHaveText('104,000원');
+  await trigger.click();
+  const dialog=page.getByRole('dialog',{name:/실버/});
+  await expect(dialog.getByRole('img')).toHaveAttribute('src',colors[1].image);
+  await dialog.getByRole('button',{name:'사진 두 배 확대'}).click();
+  await expect(dialog.getByRole('button',{name:'사진 전체 보기'})).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(trigger).toBeFocused();
+  for(const width of [1280,1024,768,390,320]) {
+    await page.setViewportSize({width,height:800});
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(width);
+    await expect(panel.locator('.quote-total strong')).toHaveText('104,000원');
+  }
+  await trigger.click();
+  const enlarged=dialog.getByRole('button',{name:'사진 전체 보기'});
+  await expect(enlarged).toBeVisible();
+  expect((await enlarged.boundingBox()).width).toBeGreaterThan(320);
+  await enlarged.click();
+  await expect(dialog.getByRole('button',{name:'사진 두 배 확대'})).toBeInViewport({ratio:1});
+  await dialog.getByRole('button',{name:'닫기'}).click();
+  await expect(page.locator('.quote-dock')).toContainText('104,000원');
+});
+
 test('a sticky quote refreshes in the consultation without losing the draft, and a new request gets a new receipt key',async({page})=>{
   await page.addInitScript(()=>Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>{window.copiedReceipt=text;}}}));
   let revised=false;
@@ -19,6 +58,7 @@ test('a sticky quote refreshes in the consultation without losing the draft, and
   await page.setViewportSize({width:1280,height:850});
   await page.goto('/phones/ux-phone');
   const dock=page.getByRole('complementary',{name:'견적 요약'});
+  await expect(page.locator('.phone-media')).toHaveCount(0);
   await expect(dock).toHaveCSS('position','sticky');
   await expect(dock).toContainText('조건 선택 전');
   for(const name of ['SKT','기기변경','256GB'])await page.getByRole('button',{name,exact:true}).click();
