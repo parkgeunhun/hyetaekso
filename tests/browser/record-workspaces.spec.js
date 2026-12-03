@@ -22,6 +22,14 @@ test('mobile directory, application cards, unread messages and board excerpts',a
   await page.goto('/rental');
   await page.locator('.model-directory-empty a').click();
   await expect(page.getByRole('dialog').getByRole('combobox',{name:'상담 유형',exact:true})).toHaveValue('렌탈');
+  await mock(page,'consultations/lookup',{receipt:lead.receipt,service:lead.service,status:'상담완료',created_at});
+  await page.goto('/lookup');
+  await page.getByLabel('신청번호',{exact:true}).fill(lead.receipt);
+  await page.getByLabel('신청 당시 휴대폰 번호').fill(member.phone);
+  await page.getByRole('button',{name:'조회',exact:true}).click();
+  await expect(page.locator('.lookup-card .tone-green')).toHaveText('상담완료');
+  await expect(page.locator('.lookup-card')).toContainText('상담이 완료됐습니다.');
+  await fits(page);
   await mock(page,'members/session',{member});
   await mock(page,'members/applications',[lead]);
   await mock(page,'members/messages',[{id:'m1',subject:'신청 안내',body:'확인',created_at}]);
