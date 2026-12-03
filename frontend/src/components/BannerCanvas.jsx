@@ -2,7 +2,8 @@ import {fontChoices} from '../../../shared/editor-fonts.js';
 import './editor-fonts.css';
 import { BadgeCheck, BriefcaseBusiness, CarFront, Check, Clock, Gift, Handshake, Headset, Heart, House,
   KeyRound, MessageCircle, Percent, Phone, ShieldCheck, Smartphone, Truck, Tv, Wifi, Wrench } from 'lucide-react';
-import { bannerIconLabels, bannerLineBreaks } from '../../../shared/banner-text.js';
+import { bannerIconLabels, bannerLineBreaks, bannerSize } from '../../../shared/banner-text.js';
+import { bannerDocument } from '../../../shared/rich-document.js';
 import './banner-canvas.css';
 
 const icons={
@@ -34,26 +35,29 @@ export function BannerTextPlane({layers,className='',editor,headingFallback}) {
       if (!editor&&!icon&&!layer.text.trim()) return null;
       const position={left:layer.x+'%',top:layer.y+'%',color:layer.color};
       const style = icon?{...position,
-        width:`clamp(${Math.min(22,layer.size)}px, ${Number(layer.size)/7}cqw, ${layer.size}px)`,
+        width:bannerSize(layer.size,true),
         '--banner-icon-background':layer.background
       }:{
         ...position,textAlign:layer.align,fontFamily: Object.hasOwn(fontChoices,layer.font)?layer.font:undefined,
         maxWidth:`min(740px, ${100-layer.x}%)`,
-        fontSize:`clamp(10px, ${Number(layer.size)/11}cqw, ${layer.size}px)`,
+        fontSize:bannerSize(layer.size),
         fontWeight:layer.bold?800:500, margin:0, lineHeight:1.22
       };
       const className=icon?'banner-icon-item':'banner-text-item';
-      const value=icon?<BannerIcon name={layer.icon}/>:bannerLineBreaks(layer.text);
+      const effects=icon?{}:{'data-shadow':layer.shadow,'data-backdrop':layer.backdrop};
+      const value=icon?<BannerIcon name={layer.icon}/>:layer.rich&&layer.text.trim()
+        ?<span dangerouslySetInnerHTML={{__html:bannerDocument(layer.rich).inline}}/>
+        :bannerLineBreaks(layer.text);
       const description=icon?'아이콘 '+bannerIconLabels[layer.icon]:'문구 '+(layer.text.trim()||'빈 문구');
       if (editor) return <button key={layer.id} type="button" className={className+' banner-text-handle'}
-        data-icon-shape={icon?layer.shape:undefined} aria-label={'미리보기 '+description} aria-pressed={editor.selected===layer.id}
+        {...effects} data-icon-shape={icon?layer.shape:undefined} aria-label={'미리보기 '+description} aria-pressed={editor.selected===layer.id}
         style={style} onClick={()=>editor.select(layer.id)} onPointerDown={event=>editor.start(event,layer)}
         onPointerMove={editor.move} onPointerUp={editor.stop} onPointerCancel={editor.stop} onKeyDown={event=>editor.keyDown?.(event,layer)}>
         {value||'빈 문구'}
       </button>;
       if(icon)return <span key={layer.id} className={className} style={style} data-icon-shape={layer.shape} aria-hidden="true">{value}</span>;
       const Tag = layer===heading?'h1':'div';
-      return <Tag key={layer.id} className={className} style={style}>{value}</Tag>;
+      return <Tag key={layer.id} className={className} style={style} {...effects}>{value}</Tag>;
     })}
   </div>;
 }

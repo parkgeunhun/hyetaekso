@@ -63,16 +63,14 @@ test('blog editor keeps fonts, tables, images and safe source across editing, pr
     const upload = page.waitForResponse(
       (r) => new URL(r.url()).pathname === '/api/admin/media' && r.request().method() === 'POST'
     );
-    await page
-      .getByLabel('이미지 업로드 후 본문에 넣기')
-      .setInputFiles({
-        name: 'editor-inline.png',
-        mimeType: 'image/png',
-        buffer: Buffer.from(
-          'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+X2ZsAAAAASUVORK5CYII=',
-          'base64'
-        )
-      });
+    await page.getByLabel('이미지 업로드 후 본문에 넣기').setInputFiles({
+      name: 'editor-inline.png',
+      mimeType: 'image/png',
+      buffer: Buffer.from(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+X2ZsAAAAASUVORK5CYII=',
+        'base64'
+      )
+    });
     const { url } = await (await upload).json();
     uploadId = url.split('/').at(-1);
     await expect(content.locator('img')).toHaveCount(2);
@@ -118,7 +116,7 @@ test('blog editor keeps fonts, tables, images and safe source across editing, pr
   }
 });
 
-test('notes and existing documents can switch from their original text into the visual editor', async ({
+test('notes and existing documents open directly in the visual editor', async ({
   page,
   staffCookies
 }) => {
@@ -126,7 +124,10 @@ test('notes and existing documents can switch from their original text into the 
   await page.goto('/admin/feedback');
   const form = page.getByRole('form', { name: '제보 추가' });
   await form.getByLabel('내용', { exact: true }).fill('중요한 메모');
-  await form.getByRole('button', { name: '서식 편집' }).click();
+  await expect(form.getByRole('button', { name: '꾸미기' })).toHaveAttribute(
+    'aria-pressed',
+    'true'
+  );
   const note = form.getByRole('textbox', { name: '내용', exact: true });
   await note.press('Control+a');
   await form.getByLabel('글꼴', { exact: true }).selectOption('Jua');
@@ -135,7 +136,10 @@ test('notes and existing documents can switch from their original text into the 
   await expect(form.locator('.blog-preview')).toHaveText('중요한 메모');
   await page.goto('/admin/terms');
   const terms = page.getByRole('region', { name: '이용약관 편집기', exact: true });
-  await terms.getByRole('button', { name: '꾸미기' }).click();
+  await expect(terms.getByRole('button', { name: '꾸미기' })).toHaveAttribute(
+    'aria-pressed',
+    'true'
+  );
   await expect(terms.locator('.blog-canvas h2').first()).toBeVisible();
   await terms.getByRole('button', { name: 'HTML', exact: true }).click();
   await expect(terms.locator('.blog-source')).toHaveValue(/<h2>/);

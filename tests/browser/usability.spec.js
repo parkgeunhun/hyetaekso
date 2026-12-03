@@ -72,15 +72,16 @@ test('banner edits support grouped undo, keyboard placement and drafts across na
   await expect(undo).toBeDisabled();
   await editor.getByRole('combobox',{name:'편집할 요소',exact:true}).selectOption('headline');
   const text=editor.getByRole('textbox',{name:/문구 내용/});
-  const original=await text.inputValue();
+  const original=await text.textContent();
   await text.fill('임시 보관 배너');
   await text.pressSequentially(' 수정');
   await undo.click();
-  await expect(text).toHaveValue(original);
+  await expect(text).toHaveText(original);
   await redo.click();
-  await expect(text).toHaveValue('임시 보관 배너 수정');
+  await expect(text).toHaveText('임시 보관 배너 수정');
 
   const preview=editor.getByRole('button',{name:'미리보기 문구 임시 보관 배너 수정',exact:true});
+  await expect(preview).toBeVisible();
   await preview.focus();
   const x=editor.getByLabel('X 좌표 (%)',{exact:true});
   const initialX=Number(await x.inputValue());
@@ -108,29 +109,51 @@ test('banner edits support grouped undo, keyboard placement and drafts across na
   await expect(editor).toHaveCount(0);
   await positions.selectOption(slot);
   await editor.getByRole('combobox',{name:'편집할 요소',exact:true}).selectOption('headline');
-  await expect(text).toHaveValue('임시 보관 배너 수정');
+  await expect(text).toHaveText('임시 보관 배너 수정');
   await page.goto('/admin');
   await page.goto('/admin/page-rental');
   await editor.getByRole('combobox',{name:'편집할 요소',exact:true}).selectOption('headline');
-  await expect(text).toHaveValue('임시 보관 배너 수정');
+  await expect(text).toHaveText('임시 보관 배너 수정');
   await expect(page.getByText(/이 탭에 임시 보관한 편집 내용을 복원했습니다/)).toBeVisible();
   expect((await (await page.request.get('/api/admin/appearance')).json())[slot]).toEqual(saved[slot]);
 
   await page.getByRole('button',{name:'미저장 변경 취소',exact:true}).click();
   await editor.getByRole('combobox',{name:'편집할 요소',exact:true}).selectOption('headline');
-  await expect(text).toHaveValue(original);
+  await expect(text).toHaveText(original);
   await expect(undo).toBeDisabled();
   await page.getByRole('button',{name:'기본값 복원',exact:true}).click();
   await page.getByRole('dialog').getByRole('button',{name:'취소',exact:true}).click();
   expect((await (await page.request.get('/api/admin/appearance')).json())[slot]).toEqual(saved[slot]);
 
   await text.fill('저장되는 배너');
+  const composer=editor.getByRole('region',{name:'문구 내용 편집기'});
+  const mode=name=>composer.getByRole('button',{name,exact:true});
+  await expect(mode('꾸미기')).toHaveAttribute('aria-pressed','true');
+  await text.press('Control+a');
+  await mode('햇살 강조').click();
+  await composer.getByLabel('글꼴',{exact:true}).selectOption('Gaegu');
+  await composer.getByLabel('자간',{exact:true}).selectOption('1px');
+  await mode('HTML').click();
+  await expect(composer.getByLabel('문구 내용 HTML')).toHaveValue(/letter-spacing: 1px/);
+  await mode('미리보기').click();
+  await expect(composer.locator('.blog-preview span[style]')).toHaveCSS('font-family',/Gaegu/);
+  await mode('꾸미기').click();
+  const panel=editor.locator('.banner-editor-controls');
+  for (const width of [1366,390]) {
+    await page.setViewportSize({width,height:960});
+    await expect(editor.locator('.hero-text-plane')).toBeVisible();
+    expect(await panel.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
+  }
+  await page.setViewportSize({width:1366,height:960});
   await page.getByRole('button',{name:'화면 설정 저장',exact:true}).click();
   await expect(page.getByText('공개 화면에 반영했습니다.',{exact:true})).toBeVisible();
   expect(await page.evaluate(key=>sessionStorage.getItem(key),'hyetaekso-appearance-draft:v1:'+slot)).toBeNull();
   await page.reload();
   await editor.getByRole('combobox',{name:'편집할 요소',exact:true}).selectOption('headline');
-  await expect(text).toHaveValue('저장되는 배너');
+  await expect(text).toHaveText('저장되는 배너');
+  await expect(text.locator('span')).toHaveCSS('letter-spacing','1px');
+  await expect(text.locator('span')).toHaveCSS('font-family',/Gaegu/);
+  await expect(editor.locator('.banner-text-item span[style]').filter({hasText:'저장되는 배너'})).toHaveCSS('background-color','rgb(255, 227, 153)');
   await page.getByRole('button',{name:'기본값 복원',exact:true}).click();
   await page.getByRole('dialog').getByRole('button',{name:'기본값으로 복원',exact:true}).click();
   await expect(page.getByText('기본 이미지와 문구를 복원했습니다.',{exact:true})).toBeVisible();

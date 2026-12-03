@@ -1,7 +1,8 @@
 import {fontChoices} from '../../../shared/editor-fonts.js';
-import { useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { ArrowDown, ArrowUp, Copy, ImagePlus, Monitor, Redo2, Smartphone, Trash2, Type, Undo2 } from 'lucide-react';
-import { bannerIconLabels, bannerIconShapes, bannerTextAlignments, defaultHeroLayers, defaultSlideLayers,
+import DocumentEditor from './DocumentEditor.jsx';
+import { bannerBackdrops, bannerShadows, bannerIconLabels, bannerIconShapes, bannerTextAlignments, defaultHeroLayers, defaultSlideLayers,
   maxBannerLayers, maxBannerText, newBannerIcon, newBannerLayer } from '../../../shared/banner-text.js';
 import { BannerIcon, BannerMedia, BannerTextPlane } from '../components/BannerCanvas.jsx';
 import { Hero } from '../components/common.jsx';
@@ -16,6 +17,20 @@ export default function BannerTextEditor({hero,form,onChange,home=false}) {
   const [selectedId,setSelected]=useState('');
   const [narrow,setNarrow]=useState(false);
   const [showIcons,setShowIcons]=useState(false);
+  const preview=useRef(null);
+  // In Chromium editing a contenteditable can collapse a nearby query container.
+  // Give the editor canvas an explicit unit while keeping the public banner container-based.
+  useLayoutEffect(()=>{
+    const frame=preview.current;
+    const resize=()=>{
+      frame.style.setProperty('--banner-unit',frame.clientWidth/100+'px');
+      frame.toggleAttribute('data-small',frame.clientWidth<=600);
+    };
+    resize();
+    const observer=new ResizeObserver(resize);
+    observer.observe(frame);
+    return ()=>observer.disconnect();
+  },[form.image]);
   const drag=useRef(null);
   const editGroup=useRef(null);
   const history=useEditHistory(form.layers??null,onChange);
@@ -107,14 +122,14 @@ export default function BannerTextEditor({hero,form,onChange,home=false}) {
         <button className="btn" type="button" aria-pressed={narrow} onClick={()=>setNarrow(true)}><Smartphone size={17} aria-hidden="true"/>휴대폰</button>
       </div>
     </div>
-    <div className="banner-editor-stage"><div key={form.image||'default'} className={'banner-editor-preview '+(narrow?'banner-editor-preview-narrow':'')}>
+    <div className="banner-editor-stage"><div ref={preview} key={form.image||'default'} className={'banner-editor-preview '+(narrow?'banner-editor-preview-narrow':'')}>
       {hero?<Hero data={{...hero,layers}} home={home} image={form.image} editor={editor}/>:<div className="banner banner-layered banner-editor-slide">
         <BannerMedia image={form.image} kind={form.kind} fit={form.fit} alt={form.alt}/>
         <BannerTextPlane className="banner-slide-plane" layers={layers} editor={editor}/>
       </div>}
     </div></div>
     <div className="banner-editor-controls" onFocusCapture={event=>{
-      if(event.target.matches('input,textarea'))editGroup.current={};
+      if(event.target.matches('input,textarea,[contenteditable=true]'))editGroup.current={};
     }} onBlurCapture={()=>{editGroup.current=null;}}>
       <div className="banner-editor-command-bar"><div className="actions" role="group" aria-label="요소 추가">
         <button className="btn" type="button" onClick={addText} disabled={full}><Type size={17} aria-hidden="true"/>텍스트 추가</button>
@@ -140,11 +155,15 @@ export default function BannerTextEditor({hero,form,onChange,home=false}) {
         {Object.entries(bannerIconLabels).map(([key,label])=><button type="button" key={key} disabled={full}
           onClick={()=>addIcon(key)} aria-label={label+' 아이콘 추가'}><span><BannerIcon name={key}/></span>{label}</button>)}
       </div>}
-      {selected&&!isIcon&&<label>문구 내용 <small>{'\\r\\n 입력 시 줄바꿈 지원'}</small>
-        <textarea aria-label="문구 내용" rows="3" maxLength={maxBannerText} value={selected.text}
-          onChange={event=>update(selected.id,{text:event.target.value})}/>
-      </label>}
-      {selected&&<div className="banner-editor-properties">
+      {selected&&!isIcon&&<>
+        <DocumentEditor key={selected.id} label="문구 내용" banner value={selected.text}
+          bannerHtml={selected.rich} maxLength={maxBannerText} allowImage={false}
+          update={({html,text})=>update(selected.id,{text,rich:html})}/>
+        <div className="banner-defaults"><strong>문구 전체 설정</strong>
+          <label className="checkbox"><input type="checkbox" checked={selected.bold} onChange={event=>update(selected.id,{bold:event.target.checked})}/>전체 굵게</label>
+        </div>
+      </>}
+      {selected&&<div className={'banner-editor-properties'+(isIcon?'':' banner-text-properties')}>
         {isIcon&&<>
           <label>아이콘 모양<select value={selected.icon} onChange={event=>update(selected.id,{icon:event.target.value})}>
             {Object.entries(bannerIconLabels).map(([key,label])=><option key={key} value={key}>{label}</option>)}
@@ -160,13 +179,18 @@ export default function BannerTextEditor({hero,form,onChange,home=false}) {
         <label>X 좌표 (%)<input type="number" min="0" max="100" required value={selected.x} onChange={event=>update(selected.id,{x:event.target.value})}/></label>
         <label>Y 좌표 (%)<input type="number" min="0" max="100" required value={selected.y} onChange={event=>update(selected.id,{y:event.target.value})}/></label>
         {!isIcon&&<>
-          <label>글꼴<select value={selected.font??''} onChange={event=>update(selected.id,{font:event.target.value})}>
+          <label>기본 글꼴<select value={selected.font??''} onChange={event=>update(selected.id,{font:event.target.value})}>
             {Object.entries(fontChoices).map(([font,name])=><option key={font} value={font} style={{fontFamily:font}}>{name}</option>)}
           </select></label>
           <label>문구 정렬<select value={selected.align??'left'} onChange={event=>update(selected.id,{align:event.target.value})}>
             {Object.entries(bannerTextAlignments).map(([key,label])=><option key={key} value={key}>{label}</option>)}
           </select></label>
-          <label className="checkbox"><input type="checkbox" checked={selected.bold} onChange={event=>update(selected.id,{bold:event.target.checked})}/>굵게</label>
+          <label>글자 그림자<select value={selected.shadow??'auto'} onChange={event=>update(selected.id,{shadow:event.target.value})}>
+            {Object.entries(bannerShadows).map(([key,label])=><option key={key} value={key}>{label}</option>)}
+          </select></label>
+          <label>문구 배경<select value={selected.backdrop??'none'} onChange={event=>update(selected.id,{backdrop:event.target.value})}>
+            {Object.entries(bannerBackdrops).map(([key,label])=><option key={key} value={key}>{label}</option>)}
+          </select></label>
         </>}
       </div>}
     </div>

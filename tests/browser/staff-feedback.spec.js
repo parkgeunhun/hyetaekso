@@ -15,7 +15,7 @@ test('staff add a report inline and complete it with a comment visible on the bo
   const item = name => group(name).getByRole('link', {name: title, exact: true});
   await expect(page.getByRole('link', {name: '제보 작성'})).toHaveCount(0);
   expect(await form.evaluate(el => Boolean(el.compareDocumentPosition(document.querySelector('.feedback-groups')) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
-  await expect(form.getByRole('textbox')).toHaveCount(2);
+  await expect(form.getByRole('textbox',{name:/^(제목|내용)$/})).toHaveCount(2);
   await form.getByLabel('제목').fill(title);
   await form.getByLabel('내용').fill(content);
   await form.getByRole('button', {name: '추가', exact: true}).click();
@@ -36,7 +36,7 @@ test('staff add a report inline and complete it with a comment visible on the bo
   await item('처리중').click();
   await dialog.getByLabel('처리 상태 변경').selectOption('done');
   const note = dialog.getByLabel('완료 코멘트');
-  await expect(note).toHaveAttribute('required', '');
+  await expect(note).toHaveAttribute('aria-required', 'true');
   await note.fill('   ');
   await dialog.getByRole('button', {name: '처리완료로 변경'}).click();
   await expect(dialog.getByRole('alert')).toContainText('완료 코멘트');
@@ -81,7 +81,7 @@ test('staff add a report inline and complete it with a comment visible on the bo
   await page.getByRole('link', {name: '휴지통', exact: true}).click();
   const trash = group('휴지통');
   await expect(trash).toBeVisible();
-  await expect(draftBody).toHaveValue('추가로 확인할 내용입니다.');
+  await expect(draftBody).toHaveText('추가로 확인할 내용입니다.');
   await trash.getByRole('button', {name: title + ' 복구'}).click();
   await page.getByRole('dialog', {name: '제보 복구'}).getByRole('button', {name: '복구', exact: true}).click();
   await expect(page.getByText('처리완료 상태로 복구했습니다.', {exact: true})).toBeVisible();
@@ -89,7 +89,7 @@ test('staff add a report inline and complete it with a comment visible on the bo
   await page.getByRole('link', {name: '제보 목록으로'}).click();
   await expect(group('처리완료').getByText(comment, {exact: true})).toBeVisible();
   await expect(draft).toHaveValue('다른 제보 작성 중');
-  await expect(draftBody).toHaveValue('추가로 확인할 내용입니다.');
+  await expect(draftBody).toHaveText('추가로 확인할 내용입니다.');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 

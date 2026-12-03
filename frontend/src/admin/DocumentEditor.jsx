@@ -1,21 +1,17 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { RichText, FormattedText } from '../components/RichText.jsx';
 import {
+  bannerDocument,
   cleanHtml,
   documentPrefix,
-  escapeHtml,
+  plainHtml,
   isDocument,
   readDocument,
   storedHtml
 } from '../../../shared/rich-document.js';
+import { maxBannerHtml } from '../../../shared/banner-text.js';
 import BlogComposer from './BlogComposer.jsx';
 import './document-editor.css';
-
-const plainHtml = (text) =>
-  text
-    .split(/\r?\n/)
-    .map((line) => '<p>' + escapeHtml(line) + '</p>')
-    .join('');
 
 export default function DocumentEditor({
   label,
@@ -26,28 +22,37 @@ export default function DocumentEditor({
   markdown = false,
   required = false,
   compact = false,
+  banner = false,
+  bannerHtml,
   category = 'other',
   allowImage = true
 }) {
-  const [mode, setMode] = useState(
-    (compact || markdown) && !isDocument(value) ? 'plain' : 'visual'
-  );
+  const [mode, setMode] = useState('visual');
+  const [legacyHtml, setLegacyHtml] = useState(null);
   const [source, setSource] = useState('');
   const [expanded, setExpanded] = useState(false);
   const [last, setLast] = useState(mode);
   const root = useRef(null),
     legacy = useRef(null);
-  const rich = isDocument(value);
-  const html = rich ? value.slice(documentPrefix.length) : plainHtml(value);
-  const tooLong = value.length > maxLength;
+  const rich = !banner && isDocument(value);
+  const legacyMode = markdown && !rich;
+  useLayoutEffect(() => {
+    if (legacyMode)
+      setLegacyHtml(legacy.current?.firstElementChild?.innerHTML.replaceAll('\n', '<br>') ?? '');
+  }, [legacyMode, value]);
+  const html =
+    bannerHtml ??
+    (rich ? value.slice(documentPrefix.length) : legacyMode ? legacyHtml : plainHtml(value));
+  // The banner's layer history can also change the value while the HTML tab is open.
+  useEffect(() => {
+    if (banner && (mode === 'html' || (mode === 'preview' && last === 'html'))) {
+      setSource((raw) => (bannerDocument(raw).html === html ? raw : html));
+    }
+  }, [banner, html, mode, last]);
+  const tooLong = value.length > maxLength || (bannerHtml?.length ?? 0) > maxBannerHtml;
   const empty = required && !value.trim();
   const [validation, setValidation] = useState(false);
   const visual = mode === 'visual' || (mode === 'preview' && last === 'visual');
-  function fromText() {
-    if (rich) return readDocument(value).html;
-    if (!markdown) return plainHtml(value);
-    return legacy.current?.firstElementChild?.innerHTML.replaceAll('\n', '<br>') ?? '';
-  }
   function changeMode(next) {
     if (next === mode) return;
     if (next === 'preview') {
@@ -59,9 +64,7 @@ export default function DocumentEditor({
       setMode(last);
       return;
     }
-    const content = fromText();
-    if (next === 'html') setSource(content);
-    if (next === 'visual' && !rich && markdown && value) update(storedHtml(content));
+    if (next === 'html') setSource(rich ? readDocument(value).html : html);
     setMode(next);
   }
   useEffect(() => {
@@ -92,11 +95,17 @@ export default function DocumentEditor({
   }, [expanded]);
   const plain = mode === 'plain';
   const preview = mode === 'preview';
-  const clean = mode === 'html' ? cleanHtml(source, 1, allowImage) : null;
+  const clean =
+    mode === 'html' ? (banner ? bannerDocument(source) : cleanHtml(source, 1, allowImage)) : null;
   return (
     <div
       ref={root}
-      className={'blog-editor' + (expanded ? ' is-expanded' : '') + (compact ? ' is-compact' : '')}
+      className={
+        'blog-editor' +
+        (expanded ? ' is-expanded' : '') +
+        (compact ? ' is-compact' : '') +
+        (banner ? ' is-banner' : '')
+      }
       role={compact ? undefined : 'region'}
       aria-label={compact ? undefined : label + ' 편집기'}
     >
@@ -104,14 +113,18 @@ export default function DocumentEditor({
       <div className="blog-top">
         <strong>{label}</strong>
         <div className="blog-modes">
-          {plain && <span className="blog-hint">{markdown ? '기존 문법' : '일반 텍스트'}</span>}
           <button
             type="button"
             aria-pressed={mode === 'visual'}
             onClick={() => changeMode('visual')}
           >
-            {compact && plain ? '서식 편집' : '꾸미기'}
+            꾸미기
           </button>
+          {legacyMode && (
+            <button type="button" aria-pressed={plain} onClick={() => changeMode('plain')}>
+              기존 문법
+            </button>
+          )}
           <button type="button" aria-pressed={mode === 'html'} onClick={() => changeMode('html')}>
             HTML
           </button>
@@ -142,10 +155,13 @@ export default function DocumentEditor({
           onChange={(e) => update(e.target.value)}
         />
       )}
-      {visual && (
+      {visual && html !== null && (
         <div hidden={preview}>
           <BlogComposer
             label={label}
+            required={required}
+            banner={banner}
+            compact={compact}
             html={html}
             update={update}
             category={category}
@@ -163,14 +179,17 @@ export default function DocumentEditor({
             value={source}
             onChange={(e) => {
               setSource(e.target.value);
-              update(storedHtml(e.target.value, allowImage));
+              update(
+                banner ? bannerDocument(e.target.value) : storedHtml(e.target.value, allowImage)
+              );
             }}
           />
           <small>
-            본문에 사용할 HTML을 입력하세요.{' '}
-            {allowImage
-              ? '지원하는 서식과 보관함 이미지만 저장됩니다.'
-              : '텍스트와 표 서식만 저장됩니다.'}
+            {banner
+              ? '배너에는 글자 서식과 줄바꿈만 적용됩니다.'
+              : allowImage
+                ? '지원하는 서식과 보관함 이미지만 저장됩니다.'
+                : '텍스트와 표 서식만 저장됩니다.'}
           </small>
           {clean.removed && (
             <small role="status">지원하지 않는 태그나 주소는 미리보기와 저장 시 제외됩니다.</small>
@@ -179,7 +198,13 @@ export default function DocumentEditor({
       )}
       {preview && (
         <div className="blog-preview">
-          {markdown ? <RichText minHeading={1} text={value} /> : <FormattedText text={value} />}
+          {banner ? (
+            <span dangerouslySetInnerHTML={{ __html: bannerDocument(html).inline }} />
+          ) : markdown ? (
+            <RichText minHeading={1} text={value} />
+          ) : (
+            <FormattedText text={value} />
+          )}
         </div>
       )}
       {(!plain || !compact) && (
@@ -187,9 +212,11 @@ export default function DocumentEditor({
           <span>
             {preview
               ? '저장 전 미리보기'
-              : plain
-                ? '꾸미기에서 글꼴과 문단 서식을 적용할 수 있습니다.'
-                : '서식을 포함한 저장 길이'}
+              : banner
+                ? '꾸밀 글자를 드래그해 선택하세요. Enter로 줄을 바꿀 수 있습니다.'
+                : plain
+                  ? '꾸미기에서 글꼴과 문단 서식을 적용할 수 있습니다.'
+                  : '서식을 포함한 저장 길이'}
           </span>
           <span>
             {value.length.toLocaleString('ko-KR')} / {maxLength.toLocaleString('ko-KR')}
@@ -198,7 +225,11 @@ export default function DocumentEditor({
       )}
       {(tooLong || (validation && empty)) && (
         <p role="alert" className="message error">
-          {tooLong ? '서식을 포함한 저장 길이를 줄여 주세요.' : label + '을 입력해 주세요.'}
+          {tooLong
+            ? banner
+              ? '문구 또는 서식을 줄여 주세요.'
+              : '서식을 포함한 저장 길이를 줄여 주세요.'
+            : label + ' 입력이 필요합니다.'}
         </p>
       )}
     </div>

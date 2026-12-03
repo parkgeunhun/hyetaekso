@@ -116,9 +116,12 @@
 .banner-editor .banner-editor-toolbar{align-items:center}
 .banner-editor-toolbar .btn,.banner-editor-controls .actions .btn{min-height:38px;padding:7px 10px}
 .banner-editor-stage{display:grid;min-width:0;padding:clamp(5px,1vw,14px);border-radius:10px;background:#eef0f3}
-.banner-editor-preview{width:100%;max-width:1000px;justify-self:center;container-type:inline-size;overflow:hidden;border:1px solid var(--line);border-radius:8px;background:#182332}
+.banner-editor-preview{display:grid;grid-template-columns:minmax(0,1fr);width:100%;max-width:1000px;justify-self:center;overflow:hidden;border:1px solid var(--line);border-radius:8px;background:#182332}
+.banner-editor-preview>.hero.hero-layered,.banner-editor-preview>.banner-layered{container-type:normal;container-name:none}
+.banner-editor-preview[data-small] .hero-layered>.service-art{left:0;opacity:.35}
+.banner-editor-preview[data-small] .hero-layered .hero-shade{background:var(--hero-small-shade)}
 .banner-editor-preview-narrow{max-width:390px}
-.banner-editor-slide{height:clamp(320px,38cqw,600px)}
+.banner-editor-slide{height:clamp(320px,38 * var(--banner-unit,1cqw),600px)}
 .banner-editor-controls{display:grid;gap:10px;min-width:0;padding:10px;border:1px solid var(--line);border-radius:10px}
 .banner-editor-controls .actions{align-items:end}
 .banner-editor-command-bar{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:8px}
@@ -132,6 +135,10 @@
 .banner-icon-picker button>span{display:grid;place-items:center;width:37px;aspect-ratio:1;border-radius:50%;background:white;box-shadow:0 3px 10px #131f2c14}
 .banner-icon-picker svg{width:18px;height:18px}
 .banner-editor-properties{display:grid;grid-template-columns:repeat(auto-fit,minmax(108px,1fr));gap:8px;align-items:end}
+.banner-editor-properties.banner-text-properties{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.banner-text-properties label,.banner-text-properties select,.banner-text-properties input{min-width:0}
+.banner-defaults{display:flex;align-items:center;justify-content:space-between;gap:12px}
+@media(max-width:900px){.banner-editor-properties.banner-text-properties{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .banner-editor-properties input[type=color]{min-height:39px;padding:4px;cursor:pointer}
 .banner-editor .actions [aria-pressed=true]{background:#182332;color:#fff}
 .banner-editor>.btn{justify-self:start}
