@@ -1,5 +1,7 @@
 // @ts-check
 
+import { won } from './quote.js';
+
 /**
  * @typedef {import('./quote.js').DiscountMode} DiscountMode
  * @typedef {import('./quote.js').InstallmentMonths} InstallmentMonths
@@ -52,21 +54,60 @@ export const discountOptions = [
 ];
 export const consultationEmailNotice = '이메일 회신을 원하는 경우 입력해 주세요.';
 
+/** @param {[string, string | undefined | null][]} fields */
+function inquiryLines(fields) {
+  return fields
+    .filter(([, value]) => value?.trim())
+    .map(([label, value]) => label + ' : ' + value?.trim().replace(/[\r\n]+/g, ' '))
+    .join('\n');
+}
+
 /**
- * @param {{model: string, color: string, carrier?: string, join?: string, storage?: string,
- *   plan?: string, mode: DiscountMode | null, months: InstallmentMonths | null}} options
+ * @param {string} service
+ * @param {{title?: string, manufacturer?: string, model?: string, model_year?: string,
+ *   category?: string}} [item]
  */
-export function phoneInquiry({ model, color, carrier, join, storage, plan, mode, months }) {
+export function serviceInquiry(service, item = {}) {
+  const telecom = service === '인터넷' || service === 'TV';
+  return inquiryLines([
+    ['상담 유형', telecom ? '통신' : service],
+    [service === '렌탈' ? '상품명' : '관심 서비스', item.title || (telecom ? service : '')],
+    ['분류', item.category],
+    ['제조사', item.manufacturer],
+    ['모델', item.model],
+    ['연식', item.model_year]
+  ]);
+}
+
+/**
+ * @param {{model: string, color: string, selection: PhoneSelection,
+ *   mode: DiscountMode | null, months: InstallmentMonths | null,
+ *   row?: import('./quote.js').PhoneOffer | null,
+ *   result?: ReturnType<typeof import('./quote.js').estimate>}} options
+ */
+export function phoneInquiry({ model, color, selection, mode, months, row, result }) {
   const discount = discountOptions.find(([value]) => value === mode)?.[1];
-  return [
-    model,
-    [carrier, join].filter(Boolean).join(' '),
-    discount,
-    storage,
-    color,
-    plan,
-    months ? months + '개월 할부' : ''
-  ]
-    .filter(Boolean)
-    .join(', ');
+  const beforeSupport = result?.pending ? ' (공통지원금 차감 전)' : '';
+  return inquiryLines([
+    ['모델', model],
+    ['통신사', selection.carrier],
+    ['가입 유형', selection.join_type],
+    ['용량', selection.storage],
+    ['색상', color],
+    ['요금제', row?.plan],
+    ['요금제 월정액', row && won(row.fee)],
+    ['할인 방식', discount],
+    ['할부 기간', months ? months + '개월' : ''],
+    ['출고가', row && won(row.price)],
+    [
+      '공통지원금',
+      mode === 'support' && row ? (row.support_known ? won(row.support) : '확인 중') : ''
+    ],
+    ['추가 지원금', row && won(row.extra)],
+    ['기기 할인 합계', row && result ? won(row.price - result.principal) + beforeSupport : ''],
+    ['단말기 원금', result && won(result.principal) + beforeSupport],
+    ['선택약정 월 할인', mode === 'contract' && result ? won(result.discount) : ''],
+    ['월 기기 할부금', result && won(result.installment)],
+    ['월 예상 납부액', result && won(result.monthly) + beforeSupport + ' (할부 이자 제외)']
+  ]);
 }

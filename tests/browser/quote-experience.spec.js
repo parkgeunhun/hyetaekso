@@ -31,6 +31,9 @@ test('a sticky quote refreshes in the consultation without losing the draft, and
   await open();
   const dialog=page.getByRole('dialog',{name:'상담 신청'}),summary=dialog.getByRole('region',{name:'선택한 휴대폰 견적'});
   for(const text of ['견적 확인 모델','SKT','256GB','기본 요금제','104,000원'])await expect(summary).toContainText(text);
+  const details=dialog.getByRole('textbox',{name:'문의 내용',exact:true});
+  await expect(details).toHaveValue(/출고가 : 1,200,000원\n공통지원금 : 240,000원\n추가 지원금 : 120,000원\n기기 할인 합계 : 360,000원\n단말기 원금 : 840,000원/);
+  await details.fill(await details.inputValue()+'\n오후에 연락 주세요.');
   async function fillForm(){
     await dialog.getByLabel('이름',{exact:true}).fill('테스트 직원');
     await dialog.getByLabel('연락처',{exact:true}).fill('01000000000');
@@ -45,6 +48,7 @@ test('a sticky quote refreshes in the consultation without losing the draft, and
   await expect(submit).toBeDisabled();
   await dialog.getByRole('button',{name:'상품 정보 다시 불러오기'}).click();
   await expect(summary).toContainText('103,000원');
+  await expect(details).toHaveValue(/추가 지원금 : 144,000원\n기기 할인 합계 : 384,000원.*월 예상 납부액 : 103,000원.*\n오후에 연락 주세요\.$/s);
   await expect(dialog.getByLabel('이름',{exact:true})).toHaveValue('테스트 직원');
   await submit.click();
   await dialog.getByRole('button',{name:'접수번호 복사'}).click();
@@ -55,11 +59,39 @@ test('a sticky quote refreshes in the consultation without losing the draft, and
   expect(sent.map(q=>q.version)).toEqual(['initial','updated','updated']);
   expect(sent[1].requestKey).toBe(sent[0].requestKey);
   expect(sent[2].requestKey).not.toBe(sent[1].requestKey);
+  expect(sent[1].details).toContain('오후에 연락 주세요.');
+  expect(sent[2].details).not.toContain('오후에 연락 주세요.');
   await dialog.getByRole('link',{name:'신청 내역 조회'}).click();
   await expect(page.getByLabel('신청번호',{exact:true})).toHaveValue(receipt);
   await page.getByRole('button',{name:'상담하기',exact:true}).click();
   await expect(dialog.getByRole('region',{name:'선택한 휴대폰 견적'})).toHaveCount(0);
   await expect(dialog.getByRole('textbox',{name:'문의 내용',exact:true})).toHaveValue('');
+});
+
+test('service cards, vehicle models and rental articles prefill separate inquiry lines',async({page})=>{
+  const dialog=page.getByRole('dialog',{name:'상담 신청',exact:true});
+  const details=dialog.getByRole('textbox',{name:'문의 내용',exact:true});
+  await page.goto('/rental');
+  await page.locator('article.service-card').filter({hasText:'정수기'}).first().getByRole('link',{name:/상담 신청/}).click();
+  await expect(details).toHaveValue('상담 유형 : 렌탈\n상품명 : 정수기');
+  await details.fill(await details.inputValue()+'\n설치 문의');
+  await dialog.getByLabel('상담 유형',{exact:true}).selectOption('인터넷');
+  await expect(details).toHaveValue('상담 유형 : 통신\n관심 서비스 : 인터넷\n설치 문의');
+  await page.route('**/api/service-models/mobility',route=>route.fulfill({json:[
+    {id:'car',manufacturer:'현대',category:'SUV',tags:[],model:'테스트 차량',model_year:'2026'}
+  ]}));
+  await page.goto('/mobility');
+  await page.getByRole('link',{name:'현대 테스트 차량 2026'}).click();
+  await expect(details).toHaveValue('상담 유형 : 모빌리티\n분류 : SUV\n제조사 : 현대\n모델 : 테스트 차량\n연식 : 2026');
+  await page.route('**/api/content/rental/test-item',route=>route.fulfill({json:{title:'냉온 정수기',body:'제품 안내'}}));
+  await page.goto('/board/rental/test-item');
+  await expect(page.getByRole('heading',{name:'냉온 정수기'})).toBeVisible();
+  await page.locator('.consultation-launcher').click();
+  await expect(details).toHaveValue('상담 유형 : 렌탈\n상품명 : 냉온 정수기');
+  await page.goto('/insurance');
+  await page.locator('article.service-card').first().getByRole('button',{name:/자세히 보기/}).click();
+  await page.getByRole('link',{name:'이 보험 상담하기'}).click();
+  await expect(details).toHaveValue('상담 유형 : 보험\n관심 서비스 : 실손의료보험');
 });
 
 test('a delayed second phone cannot inherit the previous consultation quote',async({page})=>{

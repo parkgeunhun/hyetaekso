@@ -10,12 +10,16 @@ const ConsultationForm=lazy(()=>import('../pages/Consultation.jsx').then(module=
 
 /**
  * @typedef {import('../../../shared/consultation.js').PhoneConsultation} PhoneConsultation
- * @typedef {import('./ConsultationLink.jsx').ConsultationOptions & {pathname: string, phone: PhoneConsultation | null}} DialogRequest
+ * @typedef {import('./ConsultationLink.jsx').ConsultationOptions} ConsultationOptions
+ * @typedef {ConsultationOptions & {pathname: string, phone: PhoneConsultation | null}} DialogRequest
  */
 export default function ConsultationDialog({children,service,fromPhone}) {
   const {pathname}=useLocation();
   const [request,setRequest]=useState(/** @type {DialogRequest | null} */ (null));
   const [registration,setRegistration]=useState(/** @type {{pathname: string, quote: PhoneConsultation} | null} */ (null));
+  const [article,setCurrentArticle]=useState(/** @type {{pathname: string, options: ConsultationOptions} | null} */ (null));
+  /** @type {import('./ConsultationLink.jsx').ConsultationActions['setArticle']} */
+  const setArticle=useCallback(options=>setCurrentArticle(options?{pathname,options}:null),[pathname]);
   const [busy,setBusy]=useState(false);
   const opener=useRef(/** @type {HTMLElement | null} */ (null));
   const productId=useMatch('/phones/:id')?.params.id;
@@ -29,7 +33,8 @@ export default function ConsultationDialog({children,service,fromPhone}) {
   /** @param {import('./ConsultationLink.jsx').ConsultationOptions} options @param {HTMLElement} trigger */
   function open(options,trigger) {
     opener.current=trigger;
-    setRequest({...options,pathname,phone:options.fromPhone?currentPhone:null});
+    const linkedArticle=article?.pathname===pathname&&!options.detail?article.options:null;
+    setRequest({...options,...linkedArticle,pathname,phone:options.fromPhone?currentPhone:null});
   }
   function close() {
     if(busy)return;
@@ -45,7 +50,7 @@ export default function ConsultationDialog({children,service,fromPhone}) {
     linkedPhone?.resetConditions();
     setRequest(previous=>previous&&{...previous,phone:null,detail:'',initialService:'휴대폰'});
   }
-  return <ConsultationContext.Provider value={{open,setPhone}}>
+  return <ConsultationContext.Provider value={{open,setPhone,setArticle}}>
     {children}
     <button type="button" className="consultation-launcher" aria-haspopup="dialog"
       onClick={event=>open({initialService:service,fromPhone},event.currentTarget)}>

@@ -1,4 +1,6 @@
-import { useState } from 'react';
+import { useEffect,useState } from 'react';
+import { useConsultation } from '../components/ConsultationLink.jsx';
+import { serviceByPage,serviceInquiry } from '../../../shared/consultation.js';
 import { Link,useParams } from 'react-router-dom';
 import { useResource } from '../hooks/data.js';
 import { api } from '../services/api.js';
@@ -6,8 +8,16 @@ import { Breadcrumb,Section,Status } from '../components/common.jsx';
 import { boardTitles } from './content.js';
 export default function Board() {
   const {kind,id}=useParams(), title=boardTitles[kind],data=useResource(title?'/content/'+kind+(id?'/'+encodeURIComponent(id):''):null);
-  if(!title)return <Section title="게시판을 찾을 수 없습니다."/>;
   const item=id?data.data:null;
+  const setArticle=useConsultation()?.setArticle;
+  useEffect(()=>{
+    if(!setArticle||!item||!['rental','page'].includes(kind))return;
+    const slug=item.category?.startsWith('service:')?item.category.slice(8):'';
+    const service=kind==='rental'?'렌탈':Object.hasOwn(serviceByPage,slug)?serviceByPage[slug]:'고객문의';
+    setArticle({initialService:service,detail:serviceInquiry(service,{title:item.title})});
+    return ()=>setArticle(null);
+  },[kind,item,setArticle]);
+  if(!title)return <Section title="게시판을 찾을 수 없습니다."/>;
   return <><Breadcrumb title={title}/><Section title={item?.title||title}><Status resource={data} skeleton/>
     {item?<article className="form-panel">{item.image&&<img loading="lazy" src={item.image} alt=""/>}<p className="preserve">{item.body}</p><Link className="btn" to={'/board/'+kind}>목록 보기</Link></article>:
       !id&&<div className="board-list">{data.data?.map(row=><Link to={'/board/'+kind+'/'+row.id} key={row.id}><strong>{row.title}</strong><span>›</span></Link>)}{data.data&&!data.data.length&&<p className="message">등록된 게시물이 없습니다.</p>}</div>}

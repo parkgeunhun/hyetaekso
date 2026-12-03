@@ -1343,6 +1343,9 @@ legend {
 }
 .consultation-form textarea {
   resize: vertical;
+  line-height: 1.55;
+  font-weight: 400;
+  max-height: 55dvh;
 }
 .consultation-phone-fields {
   border-top: 1px solid var(--line);
