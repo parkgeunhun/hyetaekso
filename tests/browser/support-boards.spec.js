@@ -42,7 +42,8 @@ test('support posts are visible in their own locations only after staff publish 
       expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(width);
     }
     await page.getByRole('link',{name:'센터 추가 글'}).click();
-    await expect(page.locator('main article')).toContainText('안내 본문');
+    await expect(page).toHaveURL('/board/page/'+ids[0]);
+    await expect(page.locator('main article.form-panel')).toContainText('안내 본문');
     await page.getByRole('link',{name:'고객센터 바로가기',exact:true}).click();
     for(const [title,heading] of [['이용후기','후기 남기기'],['질문답변','질문 남기기'],['일반 안내 게시판','일반 안내 게시판']]){
       await boards.getByRole('link',{name:title,exact:true}).click();
