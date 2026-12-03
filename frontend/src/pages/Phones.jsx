@@ -1,3 +1,5 @@
+// @ts-check
+
 import { useEffect,useId,useMemo,useRef,useState } from 'react';
 import { Link,useParams,useSearchParams } from 'react-router-dom';
 import {api} from '../services/api.js';
@@ -14,6 +16,7 @@ import { hasPrice, won } from '../services/money.js';
 const sortLabels={display:'기본 순서',price:'출고가 낮은 순',name:'모델명 순'};
 
 function EmptyCatalog({items,filtered,onReset}) {
+  /** @type {import('../hooks/data.js').Resource<{id: string, name: string}[]>} */
   const popular=useResource(filtered&&items.length?'/popular-phones':null);
   const ranked=popular.data??[];
   const alternatives=ranked.length?ranked:popular.loading?[]:items.filter(item=>!item.closed&&!item.sample).slice(0,3);
@@ -26,7 +29,9 @@ function EmptyCatalog({items,filtered,onReset}) {
   </div>;
 }
 export function Catalog() {
-  const resource=useResource('/products'),[params,setParams]=useSearchParams();
+  /** @type {import('../hooks/data.js').Resource<import('../../../shared/quote.js').PhoneCatalog>} */
+  const resource=useResource('/products');
+  const [params,setParams]=useSearchParams();
   const filter={name:params.get('name')||'',manufacturer:params.get('manufacturer')||'',category:params.get('category')||'',sort:params.get('sort')||'display'};
   const update=(key,value)=>setParams(previous=>{
     const next=new URLSearchParams(previous);
@@ -78,7 +83,10 @@ export function Catalog() {
 }
 const selectors=[['carrier','구매할 통신사'],['join_type','가입 유형'],['storage','용량'],['plan_id','요금제']];
 const preferredOptions={carrier:['SKT','KT','LG U+','LGU+'],join_type:['기기변경','신규가입','번호이동']};
-const installmentOptions=[24,30,36].map(value=>[value,value+'개월']);
+/** @type {import('../../../shared/quote.js').InstallmentMonths[]} */
+const installmentMonths=[24,30,36];
+/** @type {[import('../../../shared/quote.js').InstallmentMonths, string][]} */
+const installmentOptions=installmentMonths.map(value=>[value,value+'개월']);
 function optionOrder(key,value) {
   const order=preferredOptions[key];
   const index=order.indexOf(value);
@@ -90,7 +98,7 @@ const purchaseHelp={
   months:'단말기 원금을 몇 달에 나눠 낼지 정합니다. 할부 기간을 바꿔도 요금제 월정액은 그대로입니다.'
 };
 
-function QuoteLine({label,help,amount,variant}) {
+function QuoteLine({label,help,amount,variant=''}) {
   return <div className={variant?'quote-line quote-'+variant:'quote-line'}>
     <span className="quote-field-title">{label}<QuoteHelp label={label}>{help}</QuoteHelp></span>
     {variant==='total'?<strong>{amount}</strong>:<b key={variant==='extra'?amount:undefined}>{amount}</b>}
@@ -117,30 +125,53 @@ function QuoteSummary({row,result}) {
   </div>;
 }
 
+/** @typedef {{support: ReturnType<typeof estimate>, contract: ReturnType<typeof estimate>, saving: number | null}} Comparison */
+
+/** @param {{comparison: Comparison, mode: import('../../../shared/quote.js').DiscountMode, id: string}} props */
+function OptionCost({comparison,mode,id}) {
+  const current=comparison[mode];
+  const other=comparison[mode==='contract'?'support':'contract'];
+  return <span className="option-cost" id={id}>
+    <span>월 {won(current.monthly)}</span>
+    {current.pending&&<small>공통지원금 확인 전</small>}
+    {comparison.saving!==null&&current.monthly<other.monthly&&
+      <small className="price-advantage">월 {won(comparison.saving)} 유리</small>}
+  </span>;
+}
+
+/**
+ * @template {string | number} T
+ * @param {{label: string, options: [T, string][], selected?: T, onSelect: (value: T) => void,
+ *   hints?: Record<string,string>, help?: string, children?: import('react').ReactNode,
+ *   comparison?: Comparison | null}} props
+ */
 function PurchaseOptions({label,options,selected,onSelect,hints,help,comparison,children}) {
   const comparisonId=useId();
   const columns=Math.max(2,Math.min(options.length,3));
+  /** @type {import('react').CSSProperties & {'--option-columns': number}} */
+  const gridStyle={'--option-columns':columns};
   return <fieldset className="purchase-group" aria-label={help?label:undefined}>
     <legend>{help?<span className="quote-field-title">{label}<QuoteHelp label={label}>{help}</QuoteHelp></span>:label}</legend>
-    <div className="purchase-buttons" style={{'--option-columns':columns}}>
+    <div className="purchase-buttons" style={gridStyle}>
       {options.map(([value,name])=><button key={value} type="button" title={hints?.[name]} aria-pressed={selected===value}
         aria-label={comparison?name:undefined} aria-describedby={comparison?comparisonId+value:undefined}
         onClick={()=>onSelect(value)}>{name}
-        {comparison&&<span className="option-cost" id={comparisonId+value}>
-          <span>월 {won(comparison[value].monthly)}</span>
-          {comparison[value].pending&&<small>공통지원금 확인 전</small>}
-          {comparison.saving>0&&comparison[value].monthly<comparison[value==='contract'?'support':'contract'].monthly&&
-            <small className="price-advantage">월 {won(comparison.saving)} 유리</small>}
-        </span>}</button>)}
+        {comparison&&(value==='support'||value==='contract')&&
+          <OptionCost comparison={comparison} mode={value==='support'?'support':'contract'} id={comparisonId+value}/>}</button>)}
     </div>
     {comparison?.saving===0&&<small>두 방식의 월 예상 납부액이 같습니다.</small>}
     {children}
   </fieldset>;
 }
+/** @param {{item: import('../../../shared/quote.js').PhoneProduct, retry: () => void}} props */
 function Calculator({item,retry}) {
-  const {settings}=useSite(),[selection,setSelection]=useState({}),[color,setColor]=useState(item.colors[0]?.name||''),[mode,setMode]=useState('support'),[months,setMonths]=useState(24);
+  const {settings}=useSite();
+  const [selection,setSelection]=useState(/** @type {import('../../../shared/quote.js').PhoneSelection} */ ({}));
+  const [color,setColor]=useState(item.colors[0]?.name||'');
+  const [mode,setMode]=useState(/** @type {import('../../../shared/quote.js').DiscountMode} */ ('support'));
+  const [months,setMonths]=useState(/** @type {import('../../../shared/quote.js').InstallmentMonths} */ (24));
   const planId=useId();
-  const tracked=useRef({product:null,configured:false});
+  const tracked=useRef({product:'',configured:false});
   useEffect(()=>{
     if(tracked.current.product===item.id)return;
     tracked.current={product:item.id,configured:false};
@@ -172,6 +203,7 @@ function Calculator({item,retry}) {
   },[row,validPrices,months]);
   const result=comparison?.[mode];
   const setPhone=useConsultation()?.setPhone;
+  /** @type {import('../../../shared/consultation.js').PhoneConsultation} */
   const phoneRequest=useMemo(()=>({
     detail:phoneInquiry({model:item.name,color,carrier:selection.carrier,join:selection.join_type,storage:selection.storage,
       plan:item.offers.find(offer=>offer.plan_id===selection.plan_id)?.plan,mode:hasOffers?mode:null,months:hasOffers?months:null}),
@@ -224,6 +256,8 @@ function Calculator({item,retry}) {
   </div>;
 }
 export function PhoneDetail() {
-  const {id}=useParams(),resource=useResource('/products/'+encodeURIComponent(id),{keepData:true});
+  const {id}=useParams();
+  /** @type {import('../hooks/data.js').Resource<import('../../../shared/quote.js').PhoneProduct>} */
+  const resource=useResource(id?'/products/'+encodeURIComponent(id):null,{keepData:true});
   return <><Breadcrumb title="휴대폰 상세"/><Section title={resource.data?.name||'휴대폰 상세'} className="phone-quote-page" reveal={false}><Status resource={resource} skeleton/>{resource.data&&<QuoteHelpScope key={resource.data.id}><Calculator item={resource.data} retry={resource.retry}/></QuoteHelpScope>}</Section></>;
 }

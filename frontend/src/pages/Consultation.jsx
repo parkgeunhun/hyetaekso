@@ -37,6 +37,12 @@ function RequestComplete({result,onRestart}) {
   </div>;
 }
 
+/**
+ * @param {Partial<import('../../../shared/consultation.js').PhoneConsultation> & {
+ *   initialService?: string, quoteUnavailable?: boolean, onClearQuote?: () => void,
+ *   onBusyChange?: (busy: boolean) => void
+ * }} props
+ */
 export function ConsultationForm({initialService,detail='',quoteInput,summary,quoteUnavailable=false,onQuoteChanged,onClearQuote,onBusyChange}) {
   const {settings}=useSite();
   const [selectedService,setService]=useState(serviceTypes.includes(initialService)?initialService:'');

@@ -2,6 +2,10 @@
 
 WordPress에 있던 휴대폰 견적·상담과 운영 관리 기능을 React로 옮기는 프로젝트입니다. 기존 WordPress 운영 파일과 별도로 개발합니다.
 
+## 브랜치와 배포
+
+서비스 소스와 Cloudflare Pages·Worker 배포 기준은 `develop/react-migration`입니다. 기능 변경은 이 브랜치로 PR을 올리고 GitHub Actions의 `verify`와 Cloudflare Pages 미리보기 검사가 통과한 뒤 병합합니다. 기본 브랜치 `main`은 통신사 수집 예약 워크플로를 실행하는 용도로 유지합니다.
+
 ## 로컬 실행
 
 Node.js 24 이상과 pnpm 11.25.0을 사용합니다.
@@ -23,9 +27,13 @@ pnpm exec playwright install chromium
 pnpm run test:browser
 pnpm run worker:check
 pnpm run lint
+pnpm run format:check
+pnpm run typecheck
 ```
 
 수정한 파일만 정렬하려면 `pnpm run format 경로/파일.jsx`를 사용합니다.
+
+CI는 앱 라우팅, 서비스 화면, 기본 스타일과 공유 견적·상담 모듈의 포맷을 검사합니다. 타입 검사는 `// @ts-check`를 붙인 파일부터 적용합니다. 휴대폰 목록, 상세 견적과 상담 데이터의 공통 타입은 `shared/quote.js`와 `shared/consultation.js`에 정의합니다.
 
 LEGACY_PHP 환경변수에 PHP 실행 파일을 지정하면 PHP 기준식과 JavaScript 결과를 비교합니다. MYSQL_TEST_URL은 자동 검증 전용 빈 DB에만 지정하세요. 자동 검증은 이 URL로 연결한 테스트 데이터를 변경합니다.
 

@@ -62,6 +62,47 @@ test('a sticky quote refreshes in the consultation without losing the draft, and
   await expect(dialog.getByRole('textbox',{name:'문의 내용',exact:true})).toHaveValue('');
 });
 
+test('a delayed second phone cannot inherit the previous consultation quote',async({page})=>{
+  const second={...phone,id:'second-phone',name:'다음 모델',offers:[offer]};
+  const gate=Promise.withResolvers();
+  await page.route('**/api/products/ux-phone',route=>route.fulfill({json:{...phone,offers:[offer]}}));
+  await page.route('**/api/products/second-phone',async route=>{
+    await gate.promise;
+    await route.fulfill({json:second});
+  });
+  await page.route('**/api/product-events/*',route=>route.fulfill({status:204}));
+  await page.goto('/phones/ux-phone');
+  for(const name of ['SKT','기기변경','256GB'])await page.getByRole('button',{name,exact:true}).click();
+  await page.getByRole('combobox',{name:'요금제',exact:true}).selectOption('standard');
+  const launcher=page.locator('.consultation-launcher');
+  const dialog=page.getByRole('dialog',{name:'상담 신청'});
+  const summary=dialog.getByRole('region',{name:'선택한 휴대폰 견적'});
+  await launcher.click();
+  await expect(summary).toContainText('104,000원');
+  await dialog.getByRole('button',{name:'닫기'}).click();
+  try {
+    const requested=page.waitForRequest('**/api/products/second-phone');
+    // Keep the router and dialog provider mounted during a direct model change.
+    await page.evaluate(()=>{
+      history.pushState({},'','/phones/second-phone');
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    });
+    await requested;
+    await launcher.click();
+    await expect(dialog.getByLabel('문의 내용',{exact:true})).toHaveValue('');
+    await expect(summary).toHaveCount(0);
+    await expect(dialog).not.toContainText(phone.name);
+  } finally {
+    gate.resolve();
+  }
+  await expect(page.locator('.dock-model')).toContainText(second.name);
+  await expect(summary).toHaveCount(0);
+  await dialog.getByRole('button',{name:'닫기'}).click();
+  await launcher.click();
+  await expect(summary).toContainText(second.name);
+  await expect(summary).not.toContainText('104,000원');
+});
+
 test('clearing a linked quote keeps the contact draft and removes the purchase conditions',async({page})=>{
   await page.route('**/api/products/ux-phone',r=>r.fulfill({json:{...phone,offers:[offer]}}));
   await page.route('**/api/product-events/ux-phone',r=>r.fulfill({status:204}));

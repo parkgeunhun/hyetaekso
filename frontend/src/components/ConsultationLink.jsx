@@ -1,9 +1,18 @@
+// @ts-check
+
 import { createContext,useContext } from 'react';
 import { Link } from 'react-router-dom';
 
-export const ConsultationContext=createContext(null);
+/**
+ * @typedef {{initialService?: string, detail?: string, fromPhone?: boolean}} ConsultationOptions
+ * @typedef {import('../../../shared/consultation.js').PhoneConsultation} PhoneConsultation
+ * @typedef {{open: (options: ConsultationOptions, trigger: HTMLElement) => void,
+ *   setPhone: (quote: PhoneConsultation | null) => void}} ConsultationActions
+ */
+export const ConsultationContext=createContext(/** @type {ConsultationActions | null} */ (null));
 export const useConsultation=()=>useContext(ConsultationContext);
 
+/** @param {Omit<import('react-router-dom').LinkProps, 'to'> & {service?: string, detail?: string, fromPhone?: boolean}} props */
 export function ConsultationLink({service,detail,fromPhone=false,children,...props}) {
   const context=useConsultation();
   const query=new URLSearchParams();

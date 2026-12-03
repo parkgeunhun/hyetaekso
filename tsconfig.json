@@ -1,0 +1,16 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "Preserve",
+    "moduleResolution": "Bundler",
+    "jsx": "react-jsx",
+    "allowJs": true,
+    "checkJs": false,
+    "noEmit": true,
+    "strict": true,
+    "noImplicitAny": false,
+    "types": ["node", "react"],
+    "skipLibCheck": true
+  },
+  "include": ["shared/**/*.js", "frontend/src/**/*.js", "frontend/src/**/*.jsx", "backend/src/**/*.js"]
+}

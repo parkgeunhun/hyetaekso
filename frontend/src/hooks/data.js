@@ -3,6 +3,17 @@ import { api } from '../services/api.js';
 
 const pending={loading:true,data:null,error:null};
 
+/**
+ * @template T
+ * @typedef {{loading: boolean, data: T | null, error: Error | null, retry: () => void}} Resource
+ */
+
+/**
+ * @template T
+ * @param {string | null} path
+ * @param {{keepData?: boolean}} [options]
+ * @returns {Resource<T>}
+ */
 export function useResource(path,{keepData=false}={}) {
   const [attempt,retry]=useState(0);
   const [state,setState]=useState(null);
