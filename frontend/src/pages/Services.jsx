@@ -17,7 +17,8 @@ import {
 } from '../components/common.jsx';
 import ServiceModelList from './ServiceModelList.jsx';
 import { useSite } from '../layouts/SiteLayout.jsx';
-import { useResource } from '../hooks/data.js';
+import { usePublicContent, useResource } from '../hooks/data.js';
+import { BookOpen, ChevronRight, Megaphone, MessagesSquare, Star } from 'lucide-react';
 import {
   homeHero,
   homePromises,
@@ -624,17 +625,17 @@ export function ServicePage({ slug }) {
           )}
         </>
       )}
-      <ServiceArticles slug={slug} />
+      {slug !== 'support' && <ServiceArticles slug={slug} />}
     </>
   );
 }
 function ServiceArticles({ slug }) {
-  const { data } = useResource(
+  const { data } = usePublicContent(
     '/content/page?' + new URLSearchParams({ category: 'service:' + slug })
   );
   if (!data?.length) return null;
   return (
-    <Section title="추가 서비스 안내">
+    <Section title={slug === 'support' ? '고객센터 추가 안내' : '추가 서비스 안내'}>
       <div className="card-grid columns-4">
         {data.map((item) => (
           <Link className="service-card card-body" key={item.id} to={'/board/page/' + item.id}>
@@ -661,9 +662,44 @@ function RentalItems() {
     </Section>
   ) : null;
 }
+const supportBoards = [
+  ['notice', Megaphone, '새 소식과 변경 사항'],
+  ['review', Star, '이용후기 남기기'],
+  ['qna', MessagesSquare, '질문 남기기'],
+  ['page', BookOpen, '서비스 이용 안내']
+];
+
+function SupportBoards() {
+  const recent = usePublicContent('/content?scope=support');
+  return (
+    <nav className="support-boards wrap" aria-label="고객센터 게시판">
+      {supportBoards.map(([kind, Symbol, hint]) => {
+        const post = recent.data?.find((item) => item.kind === kind);
+        const path = '/board/' + kind;
+        return (
+          <div key={kind}>
+            <Link to={path} className="support-board-link">
+              <Symbol size={19} aria-hidden="true" />
+              {boardTitles[kind]}
+              <ChevronRight size={16} aria-hidden="true" />
+            </Link>
+            {post ? (
+              <Link className="support-latest" to={path + '/' + encodeURIComponent(post.id)}>
+                {post.title}
+              </Link>
+            ) : (
+              <span>{hint}</span>
+            )}
+          </div>
+        );
+      })}
+    </nav>
+  );
+}
+
 function SupportBody() {
   const { settings } = useSite(),
-    faq = useResource('/content/faq'),
+    faq = usePublicContent('/content/faq'),
     [tab, setTab] = useState('전체'),
     [search, setSearch] = useState('');
   const topics = ['전체', ...faqCategories(faq.data ?? [])];
@@ -678,6 +714,8 @@ function SupportBody() {
     ) ?? [];
   return (
     <>
+      <SupportBoards />
+      <ServiceArticles slug="support" />
       <Section title="고객센터 문의 채널">
         <div className="card-grid columns-4">
           {[

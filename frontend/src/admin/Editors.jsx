@@ -92,6 +92,13 @@ const recordColumns={
   supports:[['휴대폰·요금제 조건',item=>recordTitle('supports',item)],['지원금',item=>won(item.amount)],['출처',item=>item.source]]
 };
 
+function contentLocation(kind,category) {
+  if(category==='service:support')return {path:'/support',location:'고객센터 → 게시판 바로 아래 ‘고객센터 추가 안내’'};
+  if(category||kind==='rental')return null;
+  if(kind==='faq')return {path:'/support',location:'고객센터 → 자주 묻는 질문'};
+  return {path:'/board/'+kind,location:'고객센터 → '+boardTitles[kind]};
+}
+
 function ColorCard({item,onEdit,onDelete}) {
   const [failedImage,setFailedImage]=useState('');
   const title=recordTitle('colors',item);
@@ -128,10 +135,14 @@ export function Records({entity,refs,onChanged,kind,category,general,title:custo
   const [filters,updateFilters]=useListFilters(isProduct?readProductFilters:readPlanFilters,isProduct?productDefaults:planDefaults);
   const isCapacity=entity==='capacities';
   const isColor=entity==='colors';
+  const destination=entity==='content'&&kind?contentLocation(kind,category):null;
   const primaryLabel=fields.find(([key])=>key==='name'||key==='title')?.[1]??'항목';
-  const columns=recordColumns[entity]??[[primaryLabel,item=>recordTitle(entity,item)]];
+  const columns=recordColumns[entity]??[
+    [primaryLabel,item=>recordTitle(entity,item)],
+    ...(destination&&!faqBoard?[['공개 상태',item=>optionLabels[item.status]??item.status]]:[])
+  ];
   const showFaqTitle=(item,label)=>entity==='content'&&item.kind==='faq'&&label===primaryLabel;
-  const searchLabel=isColor?'모델명·색상 검색':columns.map(([label])=>label).join('·')+' 검색';
+  const searchLabel=isColor?'모델명·색상 검색':destination?primaryLabel+' 검색':columns.map(([label])=>label).join('·')+' 검색';
   const itemTitle=item=>isCapacity?recordTitle(entity,item)+' · '+won(item.price):recordTitle(entity,item);
   const search=query.trim().toLowerCase();
   const rows=resource.data??[];
@@ -166,7 +177,15 @@ export function Records({entity,refs,onChanged,kind,category,general,title:custo
     try {await api('/admin/'+entity+'/'+remove.id,{method:'DELETE'});setRemove(null);resource.retry();onChanged();}
     catch(error){setError(error.message);}finally{setBusy(false);}
   }
-  return <><div className="admin-head"><div><h1>{title}</h1><p>{faqBoard?'고객센터에는 공개된 질문만 1번부터 순서대로 표시됩니다. 새 질문은 맨 아래에 추가됩니다.':'등록된 항목을 검색하고 변경할 수 있습니다.'}</p></div>{entity==='products'?<Link className="btn primary" to="/admin/phone-registration">휴대폰 등록</Link>:<button className="btn primary" disabled={faqBoard&&busy} onClick={()=>{setError('');setForm(blankFields(fields));}}>+ 새 항목</button>}</div>
+  return <><div className="admin-head"><div><h1>{title}</h1>
+    {destination?<><p>표시 위치 · {destination.location}</p>
+      <p>{faqBoard?'고객센터에는 공개된 질문만 1번부터 순서대로 표시됩니다. 새 질문은 맨 아래에 추가됩니다.':
+        ['review','qna'].includes(kind)?'고객이 쓴 글은 비공개로 접수됩니다. 내용을 확인한 뒤 수정에서 공개로 변경해 주세요.':
+        '공개로 저장한 글만 고객에게 보입니다.'}</p></>:<p>등록된 항목을 검색하고 변경할 수 있습니다.</p>}
+    </div><div className="actions">
+      {destination&&<Link className="btn" to={destination.path} target="_blank" rel="noopener noreferrer">고객 화면 보기 ↗</Link>}
+      {entity==='products'?<Link className="btn primary" to="/admin/phone-registration">휴대폰 등록</Link>:<button className="btn primary" disabled={faqBoard&&busy} onClick={()=>{setError('');setForm(blankFields(fields));}}>+ 새 항목</button>}
+    </div></div>
     <div className="admin-panel">
       {isPlan?<PlanFilters filters={filters} update={updateFilters} carriers={refs?.carriers} rows={resource.data??[]} count={records.length} loaded={Boolean(resource.data)}/>:
         isProduct?<ProductFilters filters={filters} update={updateFilters} rows={rows} count={records.length} loaded={Boolean(resource.data)}/>:<label>{searchLabel}<input type="search" value={query} onChange={e=>setQuery(e.target.value)}/></label>}
@@ -180,9 +199,12 @@ export function Records({entity,refs,onChanged,kind,category,general,title:custo
             {columns.map(([label])=><th key={label} scope="col">{label}</th>)}<th scope="col">관리</th><CopyCodeHeader/>
           </tr></thead>
           <tbody>{records.map(item=><tr key={item.id}>
-            {columns.map(([label,read])=><td key={label}>{showFaqTitle(item,label)?<FaqTitle item={item}/>:read(item)}</td>)}
+            {columns.map(([label,read])=><td key={label}>{entity==='content'&&label==='공개 상태'?
+              <span className={'plan-state '+(item.status==='published'?'enabled':'disabled')}>{read(item)}</span>:
+              showFaqTitle(item,label)?<FaqTitle item={item}/>:read(item)}</td>)}
             <td>{item.mode==='feed'?<span>자동 갱신</span>:<>
               {isProduct&&item.status==='published'&&<><Link className="btn" to={'/phones/'+encodeURIComponent(item.id)} target="_blank" rel="noopener noreferrer" aria-label={item.name+' 고객 화면 (새 창)'}>고객 화면</Link>{' '}</>}
+              {destination&&item.status==='published'&&<><Link className="btn" to={'/board/'+item.kind+'/'+encodeURIComponent(item.id)} target="_blank" rel="noopener noreferrer" aria-label={item.title+' 고객 화면 (새 창)'}>고객 화면</Link>{' '}</>}
               <button className="btn" onClick={()=>editItem(item)}>수정</button>{' '}
               <button className="btn" onClick={()=>confirmDelete(item)}>삭제</button>
             </>}</td>
@@ -196,6 +218,7 @@ export function Records({entity,refs,onChanged,kind,category,general,title:custo
       <fieldset className="editor-fieldset" disabled={busy}>
       <EditorFields fields={recordFields(entity,fields,form)} form={form} setForm={setForm} refs={refs} mediaCategory={mediaCategory}
         faqOptions={editingFaq?faqCategories(rows.filter(item=>item.kind==='faq')):undefined}/>
+      {destination&&form.status==='draft'&&<p className="message">현재 비공개입니다. 고객 화면에 표시하려면 공개 상태를 ‘공개’로 선택하고 저장해 주세요.</p>}
       {entity==='banners'&&Boolean(form.intro)&&<BannerTextEditor form={form} onChange={layers=>setForm(current=>({...current,layers}))}/>}
       {error&&<p role="alert" className="message error">{error}</p>}<button className="btn primary" disabled={busy}>{busy?'저장 중…':'저장'}</button></fieldset></form></Modal>}
     {remove&&<Modal title="항목 삭제" onClose={()=>{if(!busy)setRemove(null);}}><p>{itemTitle(remove)} 항목을 삭제합니다.</p>{error&&<p role="alert" className="message error">{error}</p>}<button className="btn danger" onClick={deleteItem} disabled={busy}>삭제</button></Modal>}
