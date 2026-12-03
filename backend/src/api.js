@@ -274,7 +274,7 @@ export async function handleApi(request,env,db,dependencies={}) {
       if(action==='capacities'||action==='colors') {
         return json(await db.all('SELECT c.*, p.name AS product_name FROM '+action+' c LEFT JOIN products p ON p.id=c.product_id ORDER BY p.name, c.name, c.id LIMIT 2000'));
       }
-      if(action==='plans') return json(await db.all('SELECT p.*, c.name AS carrier FROM plans p JOIN carriers c ON c.id=p.carrier_id ORDER BY c.name,p.name,p.fee,p.id LIMIT 2000'));
+      if(action==='plans') return json(await db.all('SELECT p.*,c.name AS carrier,d.networks,d.allowance FROM plans p JOIN carriers c ON c.id=p.carrier_id LEFT JOIN carrier_plan_details d ON d.id=p.id ORDER BY c.name,p.name,p.fee,p.id LIMIT 2000'));
       if(action==='supports') return json(await listAdminSupports(db));
       return json(await db.all('SELECT * FROM '+action+' ORDER BY id LIMIT 2000'));
     }

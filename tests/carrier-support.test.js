@@ -56,16 +56,16 @@ test('reports missing mappings and plan codes without requesting public prices',
   } finally {db.close();}
 });
 
-test('preview scheduled support sync uses its private route only',async()=>{
+test('the public Worker rejects unsigned collection and leaves preview scheduling to Actions',async()=>{
   const requests=[];
   const env={HYETAEKSO_LOCAL_API:{async fetch(request){requests.push(request);return new Response(null,{status:200});}}};
   const blocked=await worker.fetch(new Request('https://preview.example'+privateSupportSyncPath,{method:'POST'}),env);
   assert.equal(blocked.status,404);
   assert.equal(requests.length,0);
+  const denied=await worker.fetch(new Request('https://preview.example/api/carrier-sync',{method:'POST',body:'{}'}),{APP_ORIGIN:'https://preview.example'});
+  assert.equal(denied.status,401);
   await worker.scheduled({},env);
-  assert.equal(requests.length,1);
-  assert.equal(new URL(requests[0].url).pathname,privateSupportSyncPath);
-  assert.equal(requests[0].method,'POST');
+  assert.equal(requests.length,0);
 });
 test('rejects oversized or unsuccessful upstream responses',async()=>{
   assert.equal(await limitedText(new Response('hello'),5),'hello');

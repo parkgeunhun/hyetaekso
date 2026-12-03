@@ -5,7 +5,7 @@
 1. 격리된 스테이징 MySQL DB 및 접속 계정을 생성합니다. DB 이름, 계정, 데이터 및 백업을 운영과 분리합니다.
 2. DATABASE_URL을 관리 환경에만 넣고 npm run db:migrate를 실행합니다. 초기 관리자 설정은 npm run admin:set으로 진행합니다. 예제 환경변수의 빈 값을 실제 저장소 파일에 채우지 않습니다.
 3. Cloudflare Hyperdrive로 스테이징 MySQL을 연결합니다. backend/wrangler.jsonc의 예제 설정을 바탕으로 Hyperdrive 바인딩 HYPERDRIVE를 추가하고 스테이징 Worker를 별도 이름으로 배포합니다. 기존 R2 업로드를 계속 조회해야 하는 환경에서는 기존 MEDIA 바인딩도 유지합니다. 새 업로드는 MySQL에 저장됩니다. Worker를 공개 인터넷에서 직접 열 수 없도록 workers.dev와 previews 사용 여부를 확인하고 Pages Service Binding으로만 연결합니다.
-4. APP_ORIGIN에 지정된 미리보기 HTTPS 도메인을 설정합니다. 상담 접수, 관리 로그인, 엑셀 적용은 출처 검증을 거칩니다. 지원금 외부 공급처를 사용하는 경우 Worker 설정에서 필요한 주소와 키를 분리하고 실패/만료 로그를 확인합니다. 오전 9시 KST 실행은 Worker cron에서 UTC 00:00으로 구성합니다.
+4. APP_ORIGIN에 지정된 미리보기 HTTPS 도메인을 설정합니다. 상담 접수, 관리 로그인, 엑셀 적용은 출처 검증을 거칩니다. 운영 Hyperdrive의 보존 기간 정리는 Worker cron에서 실행합니다.
 
 [Cloudflare Hyperdrive MySQL 예제](https://developers.cloudflare.com/hyperdrive/examples/connect-to-mysql/) · [Pages 미리보기 접근 제한](https://developers.cloudflare.com/pages/configuration/preview-deployments/)
 
@@ -13,7 +13,15 @@
 
 미리보기 Worker의 `HYETAEKSO_LOCAL_API`는 기존 Cloudflare Tunnel을 통해 이 PC의 `127.0.0.1:8789`에 있는 HTTP VPC 서비스만 호출합니다. 방문자는 관리자 로그인 없이 공개 휴대폰 목록·상세·색상·요금제·견적, 공개 배너와 게시물을 조회하고 상담을 접수할 수 있습니다. 공개 상품·배너·게시물·화면 설정에 사용 중인 사진과 영상도 방문자에게 제공됩니다. 관리자 기능, 상담 개인정보, 비공개 상품과 미사용 업로드는 공개하지 않습니다. Pages 대표 주소에서 이메일 인증을 제외하는 경우에도 배포별 주소의 Cloudflare Access 정책은 유지합니다. Worker에 MySQL 암호를 저장할 필요가 없습니다.
 
-PC 재시작 후에는 혜택소 프로젝트 폴더에서 `node --env-file=.env scripts/private-preview-api.mjs`를 실행하고 Cloudflare Tunnel 및 MySQL이 실행 중인지 확인합니다. `.env`에는 기존 로컬 MySQL 연결을 사용합니다. PC가 잠자기 상태이거나 세 프로세스 중 하나가 멈추면 API와 예약 갱신을 사용할 수 없습니다. 미리보기의 Worker는 오전 9시(한국시간)에 사설 API를 통해 지원금만 갱신합니다. DB 보존 기간 정리는 운영에서 별도로 실행합니다.
+PC 재시작 후에는 혜택소 프로젝트 폴더에서 `node --env-file=.env scripts/private-preview-api.mjs`를 실행하고 Cloudflare Tunnel 및 MySQL이 실행 중인지 확인합니다. `.env`에는 기존 로컬 MySQL 연결을 사용합니다. PC가 잠자기 상태이거나 세 프로세스 중 하나가 멈추면 API와 예약 갱신을 사용할 수 없습니다.
+
+### 통신사별 요금제와 지원금 예약 갱신
+
+1. 기존 DB를 백업하고 `pnpm run db:migrate`로 `014-carrier-collection.sql`을 적용합니다. 같은 버전의 사설 API와 Worker를 배포합니다.
+2. 기본 브랜치 `main`의 `.github/workflows/carrier-sync.yml`이 `develop/react-migration`에서 수집 코드를 체크아웃합니다. Actions의 `contents: read`, `id-token: write`와 정식 HTTPS 주소(Worker의 `APP_ORIGIN` 또는 사설 API의 `PREVIEW_APP_ORIGIN`)가 필요합니다. 백엔드는 `POST /api/carrier-sync` 본문의 `client_assertion`에 담긴 GitHub OIDC 서명을 DB 연결 전에 검증합니다. 별도 동기화 토큰이나 DB 비밀번호를 GitHub에 등록할 필요가 없습니다.
+3. 매일 한국시간 10시 15분, 13시에 실행합니다. 기본 브랜치에서 예약 파일을 처음 설치하거나 수정해도 한 번 실행해 연결을 검증합니다. 각 통신사는 DB의 한국 날짜별 성공 기록을 확인합니다. 오전에 실패했거나 기록을 남기지 못한 통신사가 오후에 재시도합니다. GitHub 예약 시작은 실행 대기열에 따라 늦어질 수 있습니다.
+4. 5G·LTE의 통합 요금제는 두 망을 함께 표시합니다. 공식 단말·용량·가입유형·요금제 연결을 확인한 가격만 갱신합니다. 스마트초이스의 부가세 포함 월정액을 사용하고 판매점 추가금과 통신사 공통지원금을 구분합니다. 필수 자료 누락, 공식 출고가 불일치, 직전 정상 요금제 또는 지원금 건수의 50% 이상 감소 시 해당 통신사의 트랜잭션을 취소합니다.
+5. 관리자 **휴대폰 관리 → 지원금 갱신**에서 최근 실행 기록을 확인합니다. API 자체가 응답하지 못하면 GitHub Actions 실행 기록에 남습니다. 엑셀과 수동 지원금은 기존 메뉴에서 보정할 수 있습니다. `node scripts/collect-carrier.mjs KT --dry-run`은 DB 저장 없이 공개 요금제 목록을 검사합니다.
 
 이 구성에서 API 소스를 변경했으면 PC의 API 프로세스도 재시작해야 합니다. Pages나 Worker만 배포하면 실행 중인 PC 서버에는 변경이 반영되지 않습니다. 검증은 관리자와 쿠키를 공유하지 않는 새 브라우저에서 상품 상세·사진·견적·상담 접수까지 진행하고, 별도로 관리자 API의 비로그인 차단을 확인합니다.
 

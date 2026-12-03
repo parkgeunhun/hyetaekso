@@ -68,7 +68,7 @@ function recordFields(entity, fields, form) {
 const recordColumns={
   products:[['모델명',item=>item.name],['제조사',item=>item.manufacturer],['공개 상태',item=>optionLabels[item.status]??item.status],['판매 상태',productSalesState]],
   capacities:[['휴대폰 모델',phoneModel],['용량',item=>item.name],['출고가',item=>won(item.price)]],
-  plans:[['통신사',item=>item.carrier],['요금제',item=>item.name],['월정액',item=>won(item.fee)],['사용 상태',item=><span className={'plan-state '+(Number(item.enabled)?'enabled':'disabled')}>{Number(item.enabled)?'사용 중':'사용 안 함'}</span>]],
+  plans:[['통신사',item=>item.carrier],['요금제',item=>item.name],['월정액',item=>won(item.fee)],['통신망',item=>item.networks||'—'],['기본 데이터',item=>item.allowance||'—'],['사용 상태',item=><span className={'plan-state '+(Number(item.enabled)?'enabled':'disabled')}>{Number(item.enabled)?'사용 중':'사용 안 함'}</span>]],
   supports:[['휴대폰·요금제 조건',item=>recordTitle('supports',item)],['지원금',item=>won(item.amount)],['출처',item=>item.source]]
 };
 

@@ -1,7 +1,7 @@
 import {defineConfig} from 'eslint/config';
 
 export default defineConfig([
-  {ignores:['**/dist/**','.local/**','.worker-build/**','.wrangler/**','test-results/**','playwright-report/**']},
+  {ignores:['**/dist/**','**/.local/**','**/.worker-build/**','**/.wrangler/**','.pages-preview/**','test-results/**','playwright-report/**']},
   {
     files:['**/*.{js,jsx,mjs}'],
     languageOptions:{ecmaVersion:'latest',sourceType:'module',parserOptions:{ecmaFeatures:{jsx:true}}},

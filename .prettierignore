@@ -3,6 +3,7 @@ node_modules
 .local
 .worker-build
 .wrangler
+.pages-preview
 test-results
 playwright-report
 pnpm-lock.yaml
