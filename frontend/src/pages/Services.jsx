@@ -1,4 +1,4 @@
-import { useEffect,useRef,useState } from 'react';
+import { useEffect,useId,useRef,useState } from 'react';
 import { Link,useParams } from 'react-router-dom';
 import { pages,boardTitles } from './content.js';
 import { Hero,Breadcrumb,Section,Steps,Callout,Art,Icon,Status,Modal } from '../components/common.jsx';
@@ -14,14 +14,15 @@ import { serviceByPage } from '../../../shared/consultation.js';
 import { bannerLineBreaks } from '../../../shared/banner-text.js';
 
 export function Banner() {
-  const {banners,settings,appearance}=useSite(),[index,setIndex]=useState(0),[paused,pause]=useState(false),[hover,hovering]=useState(false);
+  const {banners,settings,appearance}=useSite(),[index,setIndex]=useState(0),[paused,pause]=useState(false),[hover,hovering]=useState(false),[focused,setFocused]=useState(false);
   const reduced=typeof window!=='undefined'&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const active=banners[index%banners.length];
+  const slide=banners.length?index%banners.length:0,active=banners[slide];
+  const autoplay=Boolean(settings.banner_autoplay)&&settings.motion!=='off'&&!reduced;
   useEffect(()=>{
-    if(!settings.banner_autoplay||paused||hover||reduced||banners.length<2)return;
+    if(!autoplay||paused||hover||focused||banners.length<2)return;
     const timer=setInterval(()=>setIndex(i=>(i+1)%banners.length),1000*(settings.banner_interval||6));
     return ()=>clearInterval(timer);
-  },[settings.banner_autoplay,settings.banner_interval,paused,hover,reduced,banners.length]);
+  },[autoplay,settings.banner_interval,paused,hover,focused,banners.length]);
   if(!active) {
     const visual=appearance?.[heroSlot('home')];
     const fallback=heroAppearance(homeHero,visual);
@@ -29,10 +30,18 @@ export function Banner() {
   }
   const media=<BannerMedia image={active.image || (active.kind==='image'?active.mobile:'')} kind={active.kind} fit={active.fit} alt={active.alt} playing={!reduced}/>;
   const layered=Array.isArray(active.layers);
-  return <section className={'banner '+(layered?'banner-layered':'')} aria-label="홈 배너" onMouseEnter={()=>hovering(true)} onMouseLeave={()=>hovering(false)} onFocus={()=>hovering(true)} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))hovering(false);}}>
+  return <section className={'banner '+(layered?'banner-layered':'')} aria-label="홈 배너" onMouseEnter={()=>hovering(true)} onMouseLeave={()=>hovering(false)} onFocus={()=>setFocused(true)} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))setFocused(false);}}>
     {active.link&&active.kind!=='video'?<a href={active.link}>{media}</a>:media}
-    {active.intro&&(layered?<BannerTextPlane layers={active.layers} className="banner-slide-plane" headingFallback={active.title}/>:<div className="banner-intro"><h1 className="preserve">{bannerLineBreaks(active.title)}</h1><p className="preserve">{bannerLineBreaks(active.body)}</p></div>)}
-    {banners.length>1&&<div className="banner-controls"><button aria-label="이전 배너" onClick={()=>setIndex((index+banners.length-1)%banners.length)}>‹</button><span>{index+1} / {banners.length}</span><button aria-label="다음 배너" onClick={()=>setIndex((index+1)%banners.length)}>›</button>{settings.banner_autoplay&&!reduced&&<button aria-label={paused?'자동 넘김 재생':'자동 넘김 정지'} onClick={()=>pause(!paused)}>{paused?'▶':'Ⅱ'}</button>}</div>}
+    {active.intro&&(layered?<BannerTextPlane layers={active.layers} className="banner-slide-plane" headingFallback={active.title}/>:<div className="banner-intro"><h1 className="preserve">{bannerLineBreaks(active.title||'')}</h1>{active.body&&<p className="preserve">{bannerLineBreaks(active.body)}</p>}</div>)}
+    {banners.length>1&&<div className="banner-controls" role="group" aria-label="배너 재생 제어">
+      <button type="button" aria-label="이전 배너" onClick={()=>setIndex((slide+banners.length-1)%banners.length)}>‹</button>
+      {banners.length<=6?<div className="slide-indicators">{banners.map((banner,i)=><button key={banner.id??i} type="button"
+        aria-label={(i+1)+'번째 배너 보기'} aria-current={slide===i?'true':undefined} onClick={()=>setIndex(i)}><span/></button>)}</div>:
+        <select aria-label="배너 선택" value={slide} onChange={event=>setIndex(Number(event.target.value))}>
+          {banners.map((banner,i)=><option key={banner.id??i} value={i}>{i+1} / {banners.length}</option>)}</select>}
+      <button type="button" aria-label="다음 배너" onClick={()=>setIndex((slide+1)%banners.length)}>›</button>
+      {autoplay&&<button type="button" aria-label={paused?'자동 넘김 재생':'자동 넘김 정지'} onClick={()=>pause(!paused)}>{paused?'▶':'Ⅱ'}</button>}
+    </div>}
   </section>;
 }
 function ServiceDirectory({services, illustrated = false}) {
@@ -61,9 +70,40 @@ function ServiceDirectory({services, illustrated = false}) {
   </ul>;
 }
 
+function PhoneRail({phones,motion}) {
+  const rail=useRef(null),id=useId();
+  const [edges,setEdges]=useState({left:false,right:false});
+  useEffect(()=>{
+    const node=rail.current;
+    function measure(){
+      const left=node.scrollLeft>1,right=node.scrollWidth-node.clientWidth-node.scrollLeft>1;
+      setEdges(previous=>previous.left===left&&previous.right===right?previous:{left,right});
+    }
+    const observer=new ResizeObserver(measure);
+    observer.observe(node);node.addEventListener('scroll',measure,{passive:true});measure();
+    return ()=>{observer.disconnect();node.removeEventListener('scroll',measure);};
+  },[phones.length]);
+  function scroll(direction){
+    const node=rail.current,smooth=motion!=='off'&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+    node.scrollBy({left:direction*node.clientWidth*.85,behavior:smooth?'smooth':'instant'});
+  }
+  return <div className={'rail-wrap'+(edges.right?' rail-more':'')}>
+    <div className="product-rail" id={id} ref={rail} role="region" aria-label="휴대폰 모델 목록">
+      {phones.map(phone=><Link className="rail-item" to={'/phones/'+phone.id} key={phone.id}>
+        <small>{phone.sample?'전시 예시':phone.closed?'상담 마감':phone.manufacturer}</small>
+        {phone.image&&<img src={phone.image} alt="" loading="lazy"/>}<strong>{phone.name}</strong>
+      </Link>)}
+    </div>
+    {(edges.left||edges.right)&&<>
+      <button type="button" className="rail-arrow prev" aria-label="이전 상품" aria-controls={id} disabled={!edges.left} onClick={()=>scroll(-1)}>‹</button>
+      <button type="button" className="rail-arrow next" aria-label="다음 상품" aria-controls={id} disabled={!edges.right} onClick={()=>scroll(1)}>›</button>
+    </>}
+  </div>;
+}
+
 export function Home() {
-  const {appearance,navigation}=useSite();
-  const data=useResource('/products'),featured=useResource('/highlights'),rail=useRef(null);
+  const {appearance,navigation,settings}=useSite();
+  const data=useResource('/products'),featured=useResource('/highlights');
   const phones=data.data?.items??[];
   const manufacturers=new Map(phones.filter(phone=>!phone.sample&&!phone.closed&&phone.manufacturer_id&&phone.manufacturer)
     .map(phone=>[phone.manufacturer_id,phone.manufacturer]));
@@ -76,14 +116,8 @@ export function Home() {
       {manufacturers.size>0&&<nav className="catalog-brands" aria-label="제조사별 휴대폰">
         {[...manufacturers].map(([id,name])=><Link key={id} to={'/phones?'+new URLSearchParams({manufacturer:id})}>{name}</Link>)}
       </nav>}
-      <Status resource={data}/>
-      {phones.length>0&&<div className="rail-wrap">
-        <button className="rail-arrow prev" aria-label="이전 상품" onClick={()=>rail.current.scrollBy({left:-420,behavior:'smooth'})}>‹</button>
-        <div className="product-rail" ref={rail}>{phones.map(phone=><Link className="rail-item" to={'/phones/'+phone.id} key={phone.id}>
-          <small>{phone.sample?'전시 예시':phone.closed?'상담 마감':phone.manufacturer}</small>{phone.image&&<img src={phone.image} alt="" loading="lazy"/>}<strong>{phone.name}</strong>
-        </Link>)}</div>
-        <button className="rail-arrow next" aria-label="다음 상품" onClick={()=>rail.current.scrollBy({left:420,behavior:'smooth'})}>›</button>
-      </div>}
+      <Status resource={data} skeleton/>
+      {phones.length>0&&<PhoneRail phones={phones} motion={settings.motion}/>}
       {data.data&&!phones.length&&<p className="message">공개된 휴대폰을 준비하고 있습니다.</p>}
     </section>
     {featured.data?.length>0&&<Section title="추천 휴대폰"><div className="card-grid columns-2">{featured.data.map(phone=><Link className="service-card card-body" key={phone.slot} to={'/phones/'+phone.id}>

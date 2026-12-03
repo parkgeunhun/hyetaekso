@@ -23,7 +23,7 @@ export default function App() {
     </Route>
     <Route element={<SiteLayout/>}>
       <Route index element={<Home/>}/>
-      <Route path="forgot-password" element={<Recovery/>}/><Route path="verify" element={<Recovery confirm/>}/>
+      <Route path="forgot-password" element={<Recovery key="recover"/>}/><Route path="verify" element={<Recovery key="confirm" confirm/>}/>
       <Route path="login" element={<MemberAuth key="login"/>}/><Route path="register" element={<MemberAuth register key="register"/>}/>
       <Route path="account" element={<MemberAccount/>}/><Route path="application/:receipt" element={<ApplicationPage/>}/>
       {Object.keys(pages).map(slug=><Route key={slug} path={slug} element={<ServicePage key={slug} slug={slug}/>}/>)}

@@ -100,6 +100,7 @@ test('staff policy, catalog revisions, service publications and mail confirmatio
     assert.equal((await call('admin/highlights','PUT',{limited:'demo-0',recommended:''},admin)).status,200);
     assert.deepEqual((await (await call('highlights')).json()).map(p=>p.id),['demo-0']);
     for(const kind of ['view','configure'])assert.equal((await call('product-events/demo-0','POST',{kind})).status,200);
+    assert.deepEqual(await (await call('popular-phones')).json(),[{id:'demo-0',name:preview.name}]);
     await db.run('UPDATE leads SET quote=? WHERE receipt=?',[JSON.stringify({productId:'demo-0'}),receipt]);
     const report=await (await call('admin/product-analytics?days=7','GET',undefined,admin)).json();
     const count=report.products.find(row=>row.id==='demo-0');
@@ -108,5 +109,6 @@ test('staff policy, catalog revisions, service publications and mail confirmatio
     assert.ok(inbox.leads.some(row=>row.receipt===receipt));
     await db.run("UPDATE products SET status='draft' WHERE id='demo-0'");
     assert.deepEqual(await (await call('highlights')).json(),[]);
+    assert.deepEqual(await (await call('popular-phones')).json(),[]);
   } finally {await db.close();}
 });

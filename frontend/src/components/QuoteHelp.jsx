@@ -34,7 +34,9 @@ export default function QuoteHelp({label,children}) {
     function dismiss() {setActive(current=>current?.id===id?null:current);}
     function position() {
       const anchor=button.getBoundingClientRect();
-      const width=document.documentElement.clientWidth,height=window.innerHeight;
+      const dock=button.closest('.phone-detail')?.querySelector('.quote-dock');
+      const width=document.documentElement.clientWidth;
+      const height=dock&&getComputedStyle(dock).position==='fixed'?dock.getBoundingClientRect().top:window.innerHeight;
       if(anchor.bottom<=0||anchor.top>=height){dismiss();return;}
       const row=button.closest('.quote-line')?.getBoundingClientRect()??anchor;
       const box=tip.getBoundingClientRect();

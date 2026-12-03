@@ -1,27 +1,30 @@
 import { useEffect, useRef, useState } from 'react';
-import { NavLink } from 'react-router-dom';
+import { NavLink,useLocation } from 'react-router-dom';
 import { Menu, Smartphone, X } from 'lucide-react';
 import { visibleServices } from '../../../shared/navigation.js';
 
 export default function CategoryNav({navigation}) {
   const services = visibleServices(navigation);
-  const [open, setOpen] = useState(false);
+  const {pathname}=useLocation();
+  const [openPath,setOpenPath]=useState(null);
+  const open=openPath===pathname;
+  useEffect(()=>{setOpenPath(null);},[pathname]);
   const nav = useRef(null);
   const toggle = useRef(null);
 
   useEffect(() => {
     if (!open) return;
     function dismiss(event) {
-      if (!nav.current?.contains(event.target)) setOpen(false);
+      if (!nav.current?.contains(event.target)) setOpenPath(null);
     }
     function escape(event) {
-      if (event.key === 'Escape' && nav.current?.contains(document.activeElement)) {
-        setOpen(false);
+      if (event.key === 'Escape') {
+        setOpenPath(null);
         toggle.current?.focus();
       }
     }
     const mobile = window.matchMedia('(max-width: 900px)');
-    const close = () => setOpen(false);
+    const close = () => setOpenPath(null);
     document.addEventListener('pointerdown', dismiss);
     document.addEventListener('keydown', escape);
     mobile.addEventListener('change', close);
@@ -33,18 +36,21 @@ export default function CategoryNav({navigation}) {
   }, [open]);
 
   return <nav ref={nav} className="category-nav" aria-label="주 메뉴"
-    onBlur={event => {if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);}}>
-    <NavLink className="phone-nav-link" to="/phones" onClick={() => setOpen(false)}>
+    onBlur={event => {if (!event.currentTarget.contains(event.relatedTarget)) setOpenPath(null);}}>
+    <NavLink className="phone-nav-link" to="/phones" onClick={() => setOpenPath(null)}>
       <Smartphone size={18} aria-hidden="true"/>휴대폰
     </NavLink>
     {services.length > 0 && <>
       <button ref={toggle} className="category-toggle" type="button" aria-label={open ? '전체 메뉴 닫기' : '전체 메뉴 열기'}
-        aria-expanded={open} aria-controls="service-links" onClick={() => setOpen(current => !current)}>
+        aria-expanded={open} aria-controls="service-links" onClick={() => setOpenPath(open?null:pathname)}>
         {open ? <X size={20} aria-hidden="true"/> : <Menu size={20} aria-hidden="true"/>}
       </button>
+      {open&&<div className="category-backdrop" aria-hidden="true" onPointerDown={event=>{
+        event.preventDefault();setOpenPath(null);toggle.current?.focus({preventScroll:true});
+      }}/>}
       <ul id="service-links" className={'category-links' + (open ? ' mobile-open' : '')}>
         {services.map(({slug, label}) => <li key={slug}>
-          <NavLink to={'/' + slug} title={label} onClick={() => setOpen(false)}>{label}</NavLink>
+          <NavLink to={'/' + slug} title={label} onClick={() => setOpenPath(null)}>{label}</NavLink>
         </li>)}
       </ul>
     </>}

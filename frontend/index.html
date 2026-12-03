@@ -1,3 +1,10 @@
 <!doctype html><html lang="ko"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<script>try { if (localStorage.getItem('hyetaekso-site-theme') === 'dark') document.documentElement.dataset.siteTheme = 'dark'; } catch {}</script>
+<script>
+  (() => {
+    let saved;
+    try { saved = localStorage.getItem('hyetaekso-site-theme'); } catch {}
+    document.documentElement.dataset.siteTheme = saved === 'dark' || saved === 'light'
+      ? saved : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  })();
+</script>
 <title>혜택소 | 생활에 필요한 혜택</title><meta name="description" content="휴대폰부터 인터넷·TV, 렌탈과 생활 서비스까지 혜택소에서 살펴보세요."><meta property="og:title" content="혜택소"><link rel="icon" href="/media/logo.svg" type="image/svg+xml"></head><body><div id="root"></div><script type="module" src="/src/main.jsx"></script></body></html>
