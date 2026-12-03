@@ -1,3 +1,5 @@
+// @ts-check
+
 import { estimate } from '../../shared/quote.js';
 import { digest, ApiError, invalid, choice, money, text } from './security.js';
 
@@ -10,11 +12,16 @@ export function pickSupport(row,snapshots,now=Date.now()) {
     item.updated_at>0&&item.updated_at<=now+300000&&item.expires_at>now);
   return {support:snapshot?.amount??0,support_known:!!snapshot,support_source:snapshot?.source??''};
 }
+/**
+ * @param {import('../../shared/quote.js').QuotePrices} row
+ * @param {import('../../shared/quote.js').DiscountMode} [mode]
+ * @param {import('../../shared/quote.js').InstallmentMonths} [months]
+ */
 export function calculate(row,mode='support',months=24) {
   choice(mode,['support','contract'],'할인 유형');
-  months=money(months,'할부 기간',24,36);
-  if (![24,30,36].includes(months)) throw invalid('할부 기간을 확인해 주세요.');
-  return estimate(row,mode,months);
+  const duration=money(months,'할부 기간',24,36);
+  if (duration!==24&&duration!==30&&duration!==36) throw invalid('할부 기간을 확인해 주세요.');
+  return estimate(row,mode,duration);
 }
 const offerSql=`SELECT o.*, cap.product_id,cap.name AS storage,cap.price,pr.name AS product_name,pr.sample,pr.closed,p.name AS plan,p.fee,p.carrier_id,
  p.source_key AS plan_source,p.enabled,c.name AS carrier FROM offers o JOIN capacities cap ON cap.id=o.capacity_id
@@ -25,6 +32,7 @@ export async function offer(db,id) {
 export function activeOffers(db) {
   return db.all(offerSql+' WHERE p.enabled=1 AND o.extra<=cap.price ORDER BY o.id');
 }
+/** @returns {Promise<import('../../shared/quote.js').PhoneProduct>} */
 export async function product(db,id) {
   id=text(id,'휴대폰',64);
   const [item]=await db.all(`SELECT p.*,m.name AS manufacturer FROM products p
@@ -37,6 +45,7 @@ export async function product(db,id) {
     return {...result,version:digest(JSON.stringify([supportSignature(row),row.plan,row.extra,result.support,result.support_known]))};
   })};
 }
+/** @param {import('../../shared/quote.js').QuoteInput} input */
 export async function quote(db,input) {
   const offerId=text(input.offerId,'가격 조건',64);
   const item=await product(db,input.productId);
@@ -45,6 +54,7 @@ export async function quote(db,input) {
   if (input.version && input.version!==row.version) throw new ApiError(409,'quote_changed','가격 조건이 바뀌었습니다. 상품 화면을 다시 열어 확인해 주세요.');
   return {product:item.name,productId:item.id,row,...calculate(row,input.mode,input.months)};
 }
+/** @returns {Promise<import('../../shared/quote.js').CatalogItem[]>} */
 export async function listProducts(db) {
   return db.all(`SELECT p.id,p.name,p.image,p.sample,p.closed,p.manufacturer_id,m.name AS manufacturer,
     (SELECT MIN(price) FROM capacities WHERE product_id=p.id) AS price

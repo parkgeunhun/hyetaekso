@@ -1,3 +1,5 @@
+// @ts-check
+
 import { lazy,Suspense,useCallback,useEffect,useRef,useState } from 'react';
 import { useLocation,useMatch } from 'react-router-dom';
 import { MessageCircle } from 'lucide-react';
@@ -6,17 +8,25 @@ import { Modal,PageSkeleton } from './common.jsx';
 
 const ConsultationForm=lazy(()=>import('../pages/Consultation.jsx').then(module=>({default:module.ConsultationForm})));
 
+/**
+ * @typedef {import('../../../shared/consultation.js').PhoneConsultation} PhoneConsultation
+ * @typedef {import('./ConsultationLink.jsx').ConsultationOptions & {pathname: string, phone: PhoneConsultation | null}} DialogRequest
+ */
 export default function ConsultationDialog({children,service,fromPhone}) {
   const {pathname}=useLocation();
-  const [request,setRequest]=useState(null),[registration,setRegistration]=useState(null),[busy,setBusy]=useState(false);
-  const opener=useRef(null);
+  const [request,setRequest]=useState(/** @type {DialogRequest | null} */ (null));
+  const [registration,setRegistration]=useState(/** @type {{pathname: string, quote: PhoneConsultation} | null} */ (null));
+  const [busy,setBusy]=useState(false);
+  const opener=useRef(/** @type {HTMLElement | null} */ (null));
   const productId=useMatch('/phones/:id')?.params.id;
+  /** @type {import('./ConsultationLink.jsx').ConsultationActions['setPhone']} */
   const setPhone=useCallback(quote=>setRegistration(quote?{pathname,quote}:null),[pathname]);
   const currentPhone=registration?.pathname===pathname&&registration.quote.quoteInput.productId===productId?registration.quote:null;
   useEffect(()=>{
     setRegistration(previous=>previous?.pathname===pathname?previous:null);
     setRequest(null);setBusy(false);opener.current=null;
   },[pathname]);
+  /** @param {import('./ConsultationLink.jsx').ConsultationOptions} options @param {HTMLElement} trigger */
   function open(options,trigger) {
     opener.current=trigger;
     setRequest({...options,pathname,phone:options.fromPhone?currentPhone:null});

@@ -1,3 +1,16 @@
+// @ts-check
+
+/**
+ * @typedef {import('./quote.js').DiscountMode} DiscountMode
+ * @typedef {import('./quote.js').InstallmentMonths} InstallmentMonths
+ * @typedef {import('./quote.js').PhoneSelection} PhoneSelection
+ * @typedef {import('./quote.js').QuoteInput & {color: string, selection: PhoneSelection}} PhoneQuoteInput
+ * @typedef {{model: string, storage?: string, carrier?: string, plan?: string, monthly?: number,
+ *   pending?: boolean, configured: boolean}} QuoteSummary
+ * @typedef {{detail: string, quoteInput: PhoneQuoteInput, summary: QuoteSummary,
+ *   resetConditions: () => void, onQuoteChanged: () => void}} PhoneConsultation
+ */
+
 export const serviceReceiptCodes = {
   휴대폰: 'A',
   통신: 'E',
@@ -32,12 +45,17 @@ export const serviceByPage = {
   support: '고객문의'
 };
 
+/** @type {[DiscountMode, string][]} */
 export const discountOptions = [
   ['support', '공통지원금'],
   ['contract', '선택약정 25%']
 ];
 export const consultationEmailNotice = '이메일 회신을 원하는 경우 입력해 주세요.';
 
+/**
+ * @param {{model: string, color: string, carrier?: string, join?: string, storage?: string,
+ *   plan?: string, mode: DiscountMode | null, months: InstallmentMonths | null}} options
+ */
 export function phoneInquiry({ model, color, carrier, join, storage, plan, mode, months }) {
   const discount = discountOptions.find(([value]) => value === mode)?.[1];
   return [
