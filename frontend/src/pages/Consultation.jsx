@@ -6,7 +6,19 @@ import { serviceTypes } from './content.js';
 import { Breadcrumb,Section } from '../components/common.jsx';
 import { RichText } from '../components/RichText.jsx';
 import { won } from '../services/money.js';
-import { consultationEmailNotice } from '../../../shared/consultation.js';
+import { consultationEmailNotice,serviceInquiry } from '../../../shared/consultation.js';
+
+// Keep customer notes when the linked offer refreshes or the service changes.
+function inquiryDraft(draft,template) {
+  if(!draft)return template;
+  const {text,original}=draft;
+  if(original===template||!original)return text;
+  if(text.includes(original))return text.replace(original,()=>template).replace(/^\n+/,'');
+  const originalLines=new Set(original.split('\n'));
+  const updates=new Map(template.split('\n').map(line=>[line.split(' : ')[0],line]));
+  return text.split('\n').map(line=>originalLines.has(line)?updates.get(line.split(' : ')[0]):line)
+    .filter(line=>line!==undefined).join('\n');
+}
 
 function Remaining({name,label}) {
   const [value,setValue]=useState('');
@@ -48,6 +60,9 @@ export function ConsultationForm({initialService,detail='',quoteInput,summary,qu
   const [selectedService,setService]=useState(serviceTypes.includes(initialService)?initialService:'');
   const [editedDetails,setDetails]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState(null),[result,setResult]=useState(null);
   const service=quoteInput?'휴대폰':selectedService;
+  const template=detail&&(quoteInput||service===initialService||(!initialService&&!service))
+    ?detail:service&&service!=='휴대폰'?serviceInquiry(service):'';
+  const details=inquiryDraft(editedDetails,template);
   const key=useRef(null);
   const [conflict,setConflict]=useState(null);
   const stale=conflict!==null&&(quoteUnavailable||conflict===(quoteInput?.version??''));
@@ -88,8 +103,8 @@ export function ConsultationForm({initialService,detail='',quoteInput,summary,qu
     <label>상담 유형<select aria-label="상담 유형" required disabled={Boolean(quoteInput)} value={service} onChange={e=>setService(e.target.value)}>
       <option value="" disabled>선택해 주세요</option>{serviceTypes.map(type=><option key={type}>{type}</option>)}
     </select></label>
-    <label>문의 내용<textarea name="details" rows={3} maxLength={3000} placeholder="내용을 적어 주세요."
-      value={editedDetails??detail} onChange={e=>setDetails(e.target.value)}/></label>
+    <label>문의 내용<textarea name="details" aria-label="문의 내용" rows={Math.max(3,Math.min(18,details.split('\n').length+1))} maxLength={3000} placeholder="내용을 적어 주세요."
+      value={details} onChange={e=>setDetails({text:e.target.value,original:template})}/></label>
     {quoteInput&&<div className="consultation-phone-fields">
       {!quoteInput.offerId&&<p className="message">{settings.help_text}</p>}
       <label>생년월일<input name="birth" type="date" autoComplete="bday" required/></label>

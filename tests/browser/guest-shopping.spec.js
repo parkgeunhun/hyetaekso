@@ -50,7 +50,7 @@ test('a fresh visitor can view a published phone, choose a quote and submit and 
     await expect(page.getByRole('link',{name:'이 조건으로 상담하기',exact:true})).toBeVisible();
     await page.getByRole('button',{name:'상담하기',exact:true}).click();
     const dialog=page.getByRole('dialog',{name:'상담 신청',exact:true});
-    await expect(dialog.getByRole('textbox',{name:'문의 내용',exact:true})).toHaveValue(/비로그인 검증 휴대폰.*SKT 기기변경.*256GB.*블랙/s);
+    await expect(dialog.getByRole('textbox',{name:'문의 내용',exact:true})).toHaveValue(/모델 : 비로그인 검증 휴대폰\n통신사 : SKT\n가입 유형 : 기기변경\n용량 : 256GB\n색상 : 블랙/);
     await expect(dialog.getByRole('textbox',{name:'문의 내용',exact:true})).toHaveValue(/선택약정/);
     await dialog.getByLabel('이름',{exact:true}).fill('방문자 검증');
     await dialog.getByLabel('연락처',{exact:true}).fill('01000000000');

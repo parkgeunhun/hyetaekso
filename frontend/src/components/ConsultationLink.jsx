@@ -7,7 +7,8 @@ import { Link } from 'react-router-dom';
  * @typedef {{initialService?: string, detail?: string, fromPhone?: boolean}} ConsultationOptions
  * @typedef {import('../../../shared/consultation.js').PhoneConsultation} PhoneConsultation
  * @typedef {{open: (options: ConsultationOptions, trigger: HTMLElement) => void,
- *   setPhone: (quote: PhoneConsultation | null) => void}} ConsultationActions
+ *   setPhone: (quote: PhoneConsultation | null) => void,
+ *   setArticle: (article: ConsultationOptions | null) => void}} ConsultationActions
  */
 export const ConsultationContext=createContext(/** @type {ConsultationActions | null} */ (null));
 export const useConsultation=()=>useContext(ConsultationContext);

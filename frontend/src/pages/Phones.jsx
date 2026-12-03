@@ -205,8 +205,7 @@ function Calculator({item,retry}) {
   const setPhone=useConsultation()?.setPhone;
   /** @type {import('../../../shared/consultation.js').PhoneConsultation} */
   const phoneRequest=useMemo(()=>({
-    detail:phoneInquiry({model:item.name,color,carrier:selection.carrier,join:selection.join_type,storage:selection.storage,
-      plan:item.offers.find(offer=>offer.plan_id===selection.plan_id)?.plan,mode:hasOffers?mode:null,months:hasOffers?months:null}),
+    detail:phoneInquiry({model:item.name,color,selection,row,result,mode:hasOffers?mode:null,months:hasOffers?months:null}),
     summary:{model:item.name,storage:selection.storage,carrier:selection.carrier,plan:row?.plan,monthly:result?.monthly,
       pending:result?.pending,configured:Boolean(row)},
     quoteInput:{productId:item.id,color,selection,offerId:row?.id,version:row?.version,mode,months},

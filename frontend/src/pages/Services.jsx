@@ -27,7 +27,7 @@ import { menuLabel, visibleServices } from '../../../shared/navigation.js';
 import { BannerMedia, BannerTextPlane } from '../components/BannerCanvas.jsx';
 import { hasDocumentTitle, RichText } from '../components/RichText.jsx';
 import { ConsultationLink } from '../components/ConsultationLink.jsx';
-import { serviceByPage } from '../../../shared/consultation.js';
+import { serviceByPage, serviceInquiry } from '../../../shared/consultation.js';
 import { bannerLineBreaks } from '../../../shared/banner-text.js';
 
 export function Banner() {
@@ -415,7 +415,7 @@ function ServiceCards({ data, slug, onInsurance }) {
                     <ConsultationLink
                       className="btn"
                       service={slug === 'telecom' ? defaultTitle : type}
-                      detail={title}
+                      detail={serviceInquiry(slug === 'telecom' ? defaultTitle : type, { title })}
                     >
                       상담 신청 ›
                     </ConsultationLink>
@@ -527,6 +527,13 @@ export function ServicePage({ slug }) {
               <p>{detail.detail}</p>
               <p>{detail.second}</p>
               <p className="message">보장과 가입 조건은 보험사와 개별 상품에 따라 달라집니다.</p>
+              <ConsultationLink
+                className="btn primary"
+                service="보험"
+                detail={serviceInquiry('보험', { title: detail.title })}
+              >
+                이 보험 상담하기
+              </ConsultationLink>
             </Modal>
           )}
         </>

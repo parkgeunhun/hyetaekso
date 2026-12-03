@@ -77,7 +77,7 @@ test('consultations can be looked up, filtered, manually registered and selectiv
   await page.goto('/consult?service=렌탈');
   await page.getByLabel('이름',{exact:true}).fill('검증 고객');
   await page.getByLabel('연락처',{exact:true}).fill('01000000000');
-  await page.getByLabel('문의 내용',{exact:true}).fill('격리된 브라우저 검증');
+  await page.getByRole('textbox',{name:'문의 내용',exact:true}).fill('격리된 브라우저 검증');
   await page.getByRole('checkbox').check();
   await page.getByRole('button',{name:'상담 신청',exact:true}).click();
   const receipt=await page.locator('.success strong').textContent();
@@ -523,7 +523,12 @@ test('administrator changes the public banner and registers a phone with pricing
   await purchase.getByRole('button',{name:'30개월',exact:true}).click();
   await page.getByRole('link',{name:'이 조건으로 상담하기',exact:true}).click();
   const inquiry=page.getByRole('dialog',{name:'상담 신청',exact:true});
-  const inquiryText='등록 확인 휴대폰, SKT 기기변경, 선택약정 25%, 256GB, 블랙, 5G 예시 요금제, 30개월 할부';
+  const inquiryText=[
+    '모델 : 등록 확인 휴대폰','통신사 : SKT','가입 유형 : 기기변경','용량 : 256GB','색상 : 블랙',
+    '요금제 : 5G 예시 요금제','요금제 월정액 : 69,000원','할인 방식 : 선택약정 25%','할부 기간 : 30개월',
+    '출고가 : 1,200,000원','추가 지원금 : 150,000원','기기 할인 합계 : 150,000원','단말기 원금 : 1,050,000원',
+    '선택약정 월 할인 : 17,250원','월 기기 할부금 : 35,000원','월 예상 납부액 : 86,750원 (할부 이자 제외)'
+  ].join('\n');
   await expect(inquiry.getByRole('textbox',{name:'문의 내용',exact:true})).toHaveValue(inquiryText);
   await inquiry.getByRole('button',{name:'닫기',exact:true}).click();
   await page.getByRole('banner').getByRole('link',{name:'상담 신청',exact:true}).click();
