@@ -197,10 +197,14 @@
 .blog-editor > textarea:focus-visible {
   outline: 0;
 }
-.blog-editor:not(.is-expanded):is(.is-compact, .is-banner) :is(.blog-canvas, .blog-preview),
+.blog-editor.is-compact:not(.is-expanded) :is(.blog-canvas, .blog-preview),
 .blog-editor.is-compact > textarea:not(.blog-source) {
   min-height: 88px;
   padding: 10px 14px;
+}
+.blog-editor.is-banner:not(.is-expanded) :is(.blog-canvas, .blog-preview) {
+  min-height: clamp(160px, 22vh, 200px);
+  padding: 14px;
 }
 .blog-editor.is-banner .blog-preview {
   white-space: pre-wrap;
@@ -225,10 +229,6 @@
 }
 .blog-toolbar .blog-accents button:enabled:hover {
   border-color: currentColor;
-}
-.banner-defaults {
-  font-size: 14px;
-  margin-top: 4px;
 }
 .blog-editor .blog-source {
   font:

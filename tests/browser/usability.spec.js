@@ -82,6 +82,9 @@ test('banner edits support grouped undo, keyboard placement and drafts across na
 
   const preview=editor.getByRole('button',{name:'미리보기 문구 임시 보관 배너 수정',exact:true});
   await expect(preview).toBeVisible();
+  const options=editor.getByRole('button',{name:'문구 세부 옵션',exact:true});
+  await expect(editor.getByText('문구 전체 설정',{exact:true})).toHaveCount(0);
+  await options.click();
   await preview.focus();
   const x=editor.getByLabel('X 좌표 (%)',{exact:true});
   const initialX=Number(await x.inputValue());
@@ -101,6 +104,8 @@ test('banner edits support grouped undo, keyboard placement and drafts across na
   expect(Number(await x.inputValue())).toBeGreaterThan(initialX+1);
   await undo.click();
   await expect(x).toHaveValue(String(initialX+1));
+  await options.click();
+  await expect(x).toHaveCount(0);
   await expect(page.getByText(/미저장 변경 내용은 이 탭에 임시 보관됩니다/)).toBeVisible();
 
   const positions=page.getByRole('combobox',{name:'편집할 위치',exact:true});
@@ -142,6 +147,9 @@ test('banner edits support grouped undo, keyboard placement and drafts across na
   for (const width of [1366,390]) {
     await page.setViewportSize({width,height:960});
     await expect(editor.locator('.hero-text-plane')).toBeVisible();
+    await expect(editor.locator('.banner-text-properties')).toHaveCount(0);
+    expect((await text.boundingBox()).height).toBeGreaterThanOrEqual(160);
+    expect((await text.boundingBox()).width).toBeGreaterThanOrEqual((await composer.boundingBox()).width-4);
     expect(await panel.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
   }
   await page.setViewportSize({width:1366,height:960});
