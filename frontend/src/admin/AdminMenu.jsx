@@ -4,26 +4,32 @@ import {Link, useNavigate} from 'react-router-dom';
 const aliases={
   supports:'공시지원금 수동 지원금', sync:'공시지원금 공식 조회 스마트초이스',
   offers:'가격 조건 추가 지원금',
-  leads:'상담 접수 신청', feedback:'버그 요청사항 제보'
+  leads:'상담 접수 신청', feedback:'버그 요청사항 제보', 'product-analytics':'상품별 상담 통계',
+  products:'상품 목록', 'board-faq':'FAQ', 'board-qna':'Q&A', 'page-home':'홈·배너'
 };
 const pathFor=section=>section==='dashboard'?'/admin':'/admin/'+section;
 
 function searchEntries(items,parents=[]) {
-  return items.flatMap(item=>item.items
+  return items.flatMap(item=>item.tabs
+    ? searchEntries(item.tabs,[...parents,item.label])
+    : item.items
     ? searchEntries(item.items,[...parents,item.label])
-    : [{...item,group:parents.join(' › '),text:[...parents,item.label,item.section,aliases[item.section]??''].join(' ').toLowerCase().replace(/\s+/g,'')}]);
+    : [{...item,group:parents.join(' › '),text:[...parents.filter(label=>label!=='공시지원금·갱신'),item.label,item.section,aliases[item.section]??''].join(' ').toLowerCase().replace(/\s+/g,'')}]);
+}
+
+function active(item,section) {
+  return item.section===section||item.tabs?.some(tab=>tab.section===section);
 }
 
 function SidebarItem({item,section,onNavigate}) {
   if(item.items) {
-    const active=entry=>entry.items?entry.items.some(active):entry.section===section;
-    return <details open={item.items.some(active)||undefined}>
+    return <details open={item.items.some(entry=>active(entry,section))||undefined}>
       <summary>{item.label}</summary>
       {item.items.map(entry=><SidebarItem key={entry.section??entry.label} item={entry} section={section} onNavigate={onNavigate}/>)}
     </details>;
   }
-  return <Link to={pathFor(item.section)} className={section===item.section?'active':undefined}
-    aria-current={section===item.section?'page':undefined} onClick={onNavigate}>{item.label}</Link>;
+  return <Link to={pathFor(item.section)} className={active(item,section)?'active':undefined}
+    aria-current={active(item,section)?'page':undefined} onClick={onNavigate}>{item.label}</Link>;
 }
 
 export default function AdminMenu({items,section,searchRef,onNavigate,onDismiss}) {

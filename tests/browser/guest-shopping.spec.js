@@ -66,7 +66,15 @@ test('a fresh visitor can view a published phone, choose a quote and submit and 
     await page.getByLabel('신청번호',{exact:true}).fill(receipt);
     await page.getByLabel('신청 당시 휴대폰 번호',{exact:true}).fill('01000000000');
     await page.getByRole('button',{name:'조회',exact:true}).click();
-    await expect(page.getByText('휴대폰 · 접수완료',{exact:true})).toBeVisible();
+    const result=page.locator('.lookup-card');
+    await expect(result.getByRole('heading')).toHaveText('휴대폰 상담');
+    await expect(result.locator('.record-badge')).toHaveText('접수완료');
+    await expect(result).toContainText(receipt);
+    await expect(result.locator('time')).toBeVisible();
+    await expect(result.getByRole('link',{name:'고객센터 안내'})).toHaveAttribute('href','/support');
+    await result.getByRole('link',{name:'추가 문의하기'}).click();
+    await expect(page.getByRole('dialog',{name:'상담 신청'})).toBeVisible();
+    await page.keyboard.press('Escape');
     const leadList=await (await administrator.request.get('/api/admin/leads?q='+receipt)).json();
     const saved=await (await administrator.request.get('/api/admin/leads/'+leadList.items[0].id)).json();
     expect(saved.details.startsWith('[희망 연락: 카카오톡·문자 / 오후]\n')).toBe(true);

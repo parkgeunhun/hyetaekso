@@ -1,3 +1,5 @@
+import {ArrowRight,UserRound,Mail,KeyRound} from 'lucide-react';
+import {RecordDate,StatusBadge} from '../components/RecordUI.jsx';
 import {FormattedText} from '../components/RichText.jsx';
 import {plainText} from '../../../shared/rich-document.js';
 import {useState} from 'react';
@@ -40,9 +42,9 @@ export function ReceiptDocument({row}) {
   async function download(){setError('');setBusy(true);try{await downloadReceipt(row);}catch(e){setError(e.message);}finally{setBusy(false);}}
   let quote={};try{quote=JSON.parse(row.quote||'{}');}catch{}
   return <article className="receipt-document">
-    <h2>혜택소 상담 신청서</h2><p>신청번호 {row.receipt}</p>
+    <h2>혜택소 상담 신청서</h2><div className="record-heading"><span>신청번호 {row.receipt}</span><StatusBadge>{row.status}</StatusBadge></div>
     <dl>{[['접수 시각',new Date(Number(row.created_at)).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})],
-      ['상담 유형',row.service],['진행 상태',row.status],['신청인',row.name],['연락처',row.phone],['이메일',row.email],['신청 내용',plainText(row.details)],['접수 당시 견적',quote.summary||quote.product]]
+      ['상담 유형',row.service],['신청인',row.name],['연락처',row.phone],['이메일',row.email],['신청 내용',plainText(row.details)],['접수 당시 견적',quote.summary||quote.product]]
       .filter(([,value])=>value).map(([label,value])=><div key={label}><dt>{label}</dt><dd style={{whiteSpace:'pre-wrap'}}>{value}</dd></div>)}</dl>
     <button type="button" className="btn" disabled={busy} onClick={download}>신청서 PDF 내려받기</button>
     {error&&<p role="alert">{error}</p>}
@@ -52,7 +54,7 @@ export function ApplicationPage() {
   const {receipt}=useParams();
   const resource=useResource('/applications/'+encodeURIComponent(receipt));
   return <Section title="신청 상세" className="narrow"><Status resource={resource}/>{resource.data&&<ReceiptDocument row={resource.data}/>}
-    {resource.error?.status===401&&<Link to="/login">회원 로그인</Link>} <Link to="/lookup">상담 조회</Link> · <Link to="/account">내 계정</Link></Section>;
+    {resource.error?.status===401&&<Link to="/login">회원 로그인</Link>} <div className="actions"><Link className="btn" to="/lookup">상담 조회</Link><Link className="btn" to="/account">내 계정</Link></div></Section>;
 }
 export function MemberAccount() {
   const session=useResource('/members/session'), member=session.data?.member;
@@ -63,22 +65,26 @@ export function MemberAccount() {
     try{await api('/members/'+path,{method,body});setFeedback(success);session.retry();messages.retry();return true;}
     catch(e){setFeedback(e.message);return false;}finally{setBusy(false);}
   }
-  return <Section title="내 계정" className="narrow"><Status resource={session}/>
+  return <Section title="내 계정" className="narrow account-page"><Status resource={session}/>
     {feedback&&<p role="status">{feedback}</p>}
     {session.data&&!member&&<p><Link to="/login">회원 로그인</Link> · <Link to="/register">회원가입</Link> · <Link to="/lookup">비회원 상담 조회</Link></p>}
     {member&&<>
-      <p>{member.name} 님 · {member.email} <button className="btn" disabled={busy} onClick={()=>act('logout','POST',undefined,'로그아웃했습니다.')}>로그아웃</button></p>
+      <div className="account-profile"><div><strong>{member.name} 님</strong><span>{member.email}</span></div><button className="btn" disabled={busy} onClick={()=>act('logout','POST',undefined,'로그아웃했습니다.')}>로그아웃</button></div>
       <section><h2>내 신청 내역</h2><Status resource={apps}/>{apps.data?.length===0&&<p>계정으로 접수한 상담이 없습니다.</p>}
-        <ul>{apps.data?.map(row=><li key={row.receipt}><Link to={'/application/'+encodeURIComponent(row.receipt)}>{row.service} · {row.receipt}</Link> · {row.status}</li>)}</ul></section>
-      <section><h2>받은 메시지</h2><Status resource={messages}/>{messages.data?.length===0&&<p>받은 메시지가 없습니다.</p>}
+        <div className="request-cards">{apps.data?.map(row=><Link key={row.receipt} to={'/application/'+encodeURIComponent(row.receipt)}>
+          <div><div className="record-heading"><strong>{row.service}</strong><StatusBadge>{row.status}</StatusBadge></div>
+          <span>신청번호 {row.receipt}</span><RecordDate value={row.created_at}/></div>
+          <b>신청서 보기 <ArrowRight size={16} aria-hidden="true"/></b>
+        </Link>)}</div></section>
+      <section className="account-group"><h2>받은 메시지</h2><Status resource={messages}/>{messages.data?.length===0&&<p>받은 메시지가 없습니다.</p>}
         {messages.data?.map(msg=><details key={msg.id} onToggle={event=>{if(event.currentTarget.open&&!msg.read_at)void api('/members/messages/'+msg.id,{method:'PATCH'}).then(()=>messages.retry()).catch(e=>setFeedback(e.message));}}>
-          <summary>{msg.subject} {msg.read_at?'':'· 새 메시지'}</summary><FormattedText text={msg.body}/></details>)}</section>
-      <details><summary>회원 정보 수정</summary><form className="form-panel" onSubmit={e=>{e.preventDefault();void act('profile','PATCH',Object.fromEntries(new FormData(e.currentTarget)),'회원 정보를 저장했습니다.');}}>
+          <summary>{msg.subject} {!msg.read_at&&<StatusBadge>새 메시지</StatusBadge>}</summary><RecordDate value={msg.created_at}/><FormattedText text={msg.body}/></details>)}</section>
+      <section className="account-group"><h2>계정 설정</h2><details name="account-settings"><summary><UserRound size={18} aria-hidden="true"/>회원 정보 수정</summary><form className="form-panel" onSubmit={e=>{e.preventDefault();void act('profile','PATCH',Object.fromEntries(new FormData(e.currentTarget)),'회원 정보를 저장했습니다.');}}>
         <label>이름<input name="name" defaultValue={member.name} required maxLength={80}/></label><label>휴대폰 번호<input name="phone" type="tel" defaultValue={member.phone} required/></label><button className="btn" disabled={busy}>정보 저장</button></form></details>
-      <details><summary>이메일 변경</summary><form className="form-panel" onSubmit={async e=>{e.preventDefault();const form=e.currentTarget;if(await act('email','POST',Object.fromEntries(new FormData(form)),'새 주소에서 확인 메일을 열어 주세요.'))form.reset();}}>
+      <details name="account-settings"><summary><Mail size={18} aria-hidden="true"/>이메일 변경</summary><form className="form-panel" onSubmit={async e=>{e.preventDefault();const form=e.currentTarget;if(await act('email','POST',Object.fromEntries(new FormData(form)),'새 주소에서 확인 메일을 열어 주세요.'))form.reset();}}>
         <label>새 이메일<input name="email" type="email" required/></label><label>현재 비밀번호<input name="password" type="password" autoComplete="current-password" required/></label><button className="btn" disabled={busy}>이메일 확인</button></form></details>
-      <details><summary>비밀번호 변경</summary><form className="form-panel" onSubmit={async e=>{e.preventDefault();const form=e.currentTarget;if(await act('password','POST',Object.fromEntries(new FormData(form)),'비밀번호를 변경했습니다.'))form.reset();}}>
+      <details name="account-settings"><summary><KeyRound size={18} aria-hidden="true"/>비밀번호 변경</summary><form className="form-panel" onSubmit={async e=>{e.preventDefault();const form=e.currentTarget;if(await act('password','POST',Object.fromEntries(new FormData(form)),'비밀번호를 변경했습니다.'))form.reset();}}>
         <label>현재 비밀번호<input name="currentPassword" type="password" autoComplete="current-password" required/></label><label>새 비밀번호<input name="newPassword" type="password" minLength={10} maxLength={128} autoComplete="new-password" required/></label>
-        <button className="btn" disabled={busy}>비밀번호 변경</button></form></details>
+        <button className="btn" disabled={busy}>비밀번호 변경</button></form></details></section>
     </>}</Section>;
 }

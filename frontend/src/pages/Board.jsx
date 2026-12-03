@@ -1,3 +1,5 @@
+import {ArrowLeft,ChevronRight} from 'lucide-react';
+import {RecordDate,firstLine} from '../components/RecordUI.jsx';
 import {FormattedText} from '../components/RichText.jsx';
 import { useEffect,useState } from 'react';
 import { useConsultation } from '../components/ConsultationLink.jsx';
@@ -24,10 +26,24 @@ export default function Board() {
   },[kind,item,setArticle]);
   if(!title)return <Section title="게시판을 찾을 수 없습니다."/>;
   const articleTitle=row=>kind==='faq'?<FaqTitle item={row}/>:row.title;
+  const category=row=>kind!=='faq'&&<span className="record-category">{row.category&&!row.category.startsWith('service:')?row.category:title}</span>;
   return <><Breadcrumb title={servicePage?servicePage[1]+' 추가 안내':title}/><Section title={item?articleTitle(item):title}><Status resource={data} skeleton/>
-    {item?<article className="form-panel">{item.image&&<img loading="lazy" src={item.image} alt=""/>}<FormattedText text={item.body}/>
-      <Link className="btn" to={servicePage?'/'+servicePage[0]:'/board/'+kind}>{servicePage?servicePage[1]+' 바로가기':'목록 보기'}</Link></article>:
-      !id&&<div className="board-list">{data.data?.map(row=><Link to={'/board/'+kind+'/'+row.id} key={row.id}><strong>{articleTitle(row)}</strong><span>›</span></Link>)}{data.data&&!data.data.length&&<p className="message">등록된 게시물이 없습니다.</p>}</div>}
+    {item?<article className="form-panel board-article">
+      <div className="board-meta"><Link className="btn" to={servicePage?'/'+servicePage[0]:'/board/'+kind}>
+        <ArrowLeft size={16} aria-hidden="true"/>{servicePage?servicePage[1]+' 바로가기':'목록 보기'}</Link>
+        {category(item)}<RecordDate value={item.created_at} short/></div>
+      {item.image&&<img loading="lazy" src={item.image} alt=""/>}<FormattedText text={item.body}/>
+    </article>:
+      !id&&<div className="board-list board-feed">{data.data?.map(row=>{
+        const summary=firstLine(row.body);
+        return <Link to={'/board/'+kind+'/'+encodeURIComponent(row.id)} key={row.id}>
+          <div className="board-entry">
+            <div className="board-meta">{category(row)}<RecordDate value={row.created_at} short/></div>
+            <strong>{articleTitle(row)}</strong>
+            {summary&&<span className="board-excerpt">{summary}</span>}
+          </div><ChevronRight size={20} aria-hidden="true"/>
+        </Link>;
+      })}{data.data&&!data.data.length&&<p className="message">등록된 게시물이 없습니다.</p>}</div>}
     {!id&&['review','qna'].includes(kind)&&<BoardSubmission key={kind} kind={kind}/>}
     {!id&&kind!=='rental'&&<Link className="btn" to="/support">고객센터로 돌아가기</Link>}
   </Section></>;

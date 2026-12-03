@@ -43,8 +43,13 @@ test('staff manage colours for one phone without submitting its draft or losing 
   await input.press('Enter');
   await expect(row('스타라이트')).toContainText('대표 사진 사용');
   for(const name of ['스타라이트','미드나잇']){
-    page.once('dialog',d=>d.accept());
     await button(row(name),'삭제').click();
+    const confirm=page.getByRole('dialog',{name:'색상 삭제'});
+    await expect(confirm).toContainText(name);
+    await button(confirm,'취소').click();
+    await expect(row(name)).toBeVisible();
+    await button(row(name),'삭제').click();
+    await button(confirm,'삭제').click();
     await expect(row(name)).toHaveCount(0);
   }
   await page.goto('/admin/colors');

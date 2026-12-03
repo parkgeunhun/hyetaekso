@@ -1,3 +1,5 @@
+import {ConsultationLink} from '../components/ConsultationLink.jsx';
+import {RecordDate,StatusBadge,firstLine} from '../components/RecordUI.jsx';
 import { useRef,useState } from 'react';
 import { Link,useLocation,useSearchParams } from 'react-router-dom';
 import { api } from '../services/api.js';
@@ -158,6 +160,27 @@ export function Consultation() {
     <div className="form-panel consultation-page"><ConsultationForm key={query.toString()} initialService={kind} detail={(query.get('detail')||'').slice(0,2976)}/></div>
   </Section></>;
 }
+function LookupResult({row}){
+  const summary=firstLine(row.summary||row.details);
+  const guidance={
+    '접수완료':'신청이 접수됐습니다. 담당자가 내용을 확인한 뒤 연락드릴게요.',
+    '상담중':'담당자가 상담을 진행하고 있습니다. 궁금한 점은 아래에서 추가로 문의해 주세요.',
+    '완료':'상담이 완료됐습니다. 더 필요한 내용이 있다면 언제든 다시 문의해 주세요.',
+    '취소':'취소된 신청입니다. 상담이 필요하시면 새로 신청해 주세요.'
+  };
+  return <article className="lookup-card" role="status">
+    <div className="record-heading"><h3>{row.service} 상담</h3><StatusBadge>{row.status}</StatusBadge></div>
+    <p>{guidance[row.status]||'접수된 신청의 현재 진행 상태입니다. 자세한 내용은 고객센터에 문의해 주세요.'}</p>
+    <dl className="record-facts">
+      <div><dt>접수번호</dt><dd>{row.receipt}</dd></div>
+      {row.created_at&&<div><dt>접수 시각</dt><dd><RecordDate value={row.created_at}/></dd></div>}
+      {summary&&<div><dt>신청 요약</dt><dd>{summary}</dd></div>}
+    </dl>
+    <div className="actions"><ConsultationLink className="btn primary" service={row.service}>추가 문의하기</ConsultationLink>
+      <Link to="/support" className="btn">고객센터 안내</Link></div>
+  </article>;
+}
+
 export function Lookup() {
   const {state}=useLocation();
   const [result,setResult]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState(false);
@@ -165,5 +188,5 @@ export function Lookup() {
     e.preventDefault();setBusy(true);setError('');setResult(null);
     try {setResult(await api('/consultations/lookup',{method:'POST',body:Object.fromEntries(new FormData(e.currentTarget))}));}catch(error){setError(error.message);}finally{setBusy(false);}
   }
-  return <><Breadcrumb title="상담 신청 내역 조회"/><Section title="상담 신청 내역 조회" className="narrow"><form className="form-panel" onSubmit={submit}><label>신청번호<input name="receipt" defaultValue={state?.receipt??''} required maxLength="64"/></label><label>신청 당시 휴대폰 번호<input name="phone" type="tel" required maxLength="20"/></label><button className="btn primary" disabled={busy}>조회</button>{error&&<p role="alert" className="error message">{error}</p>}</form>{result&&<div className="form-panel" role="status"><b>{result.service} · {result.status}</b><p>{result.receipt}</p></div>}</Section></>;
+  return <><Breadcrumb title="상담 신청 내역 조회"/><Section title="상담 신청 내역 조회" className="narrow"><form className="form-panel" onSubmit={submit} onChange={()=>{setResult(null);setError('');}}><label>신청번호<input name="receipt" defaultValue={state?.receipt??''} required maxLength="64"/></label><label>신청 당시 휴대폰 번호<input name="phone" type="tel" required maxLength="20"/></label><button className="btn primary" disabled={busy}>조회</button>{error&&<p role="alert" className="error message">{error}</p>}</form>{result&&<LookupResult row={result}/>}</Section></>;
 }

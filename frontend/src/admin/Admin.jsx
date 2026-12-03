@@ -1,7 +1,7 @@
 import {Highlights,ProductAnalytics,Inbox} from './StorefrontOperations.jsx';
 import StaffFeedback from './StaffFeedback.jsx';
 import { useEffect,useRef,useState } from 'react';
-import { Link,useOutletContext,useParams } from 'react-router-dom';
+import { Link,useNavigate,useOutletContext,useParams } from 'react-router-dom';
 import { api } from '../services/api.js';
 import { useResource } from '../hooks/data.js';
 import { Logo } from '../layouts/SiteLayout.jsx';
@@ -55,34 +55,47 @@ const titles={
 };
 const link=(section,label=entities[section]?.title||titles[section])=>({section,label});
 const links=(...sections)=>sections.map(section=>link(section));
-const serviceTools={
-  mobility:links('mobility-models'),
-  rental:links('rental-models','board-rental'),
-  support:links('board-notice','board-faq','board-review','board-qna','board-page')
-};
+const group=(label,tabs)=>({section:tabs[0].section,label,tabs});
+const serviceTabs=menu.flatMap(([slug,label])=>[
+  link('page-'+slug,label+' 화면·배너'),link('service-'+slug,label+' 추가 안내')
+]);
 const adminMenu=[
-  link('dashboard','대시보드'),
-  link('leads','상담'),
+  link('dashboard','대시보드'),...links('leads','inbox'),
   {label:'휴대폰 관리',items:[
-    ...links('products','phone-registration','plans','offers','supports','sync'),
-    {label:'상품 기본 설정',items:links('manufacturers','categories','capacities','carriers','support-sources')},
-    {label:'진열·통계·이력',items:links('highlights','phone-guide','product-analytics','catalog-history')}
+    group('상품 목록',links('products','manufacturers','categories','capacities','phone-guide','catalog-history')),
+    link('phone-registration'),link('offers','가격 조건(매트릭스)'),
+    group('요금제',links('plans','carriers')),
+    group('공시지원금·갱신',links('supports','sync','support-sources')),
+    link('highlights'),link('product-analytics','상품별 통계')
   ]},
-  {label:'페이지 관리',items:[
-    {label:'홈',items:[link('page-home','홈 기본 화면'),link('banners')]},
-    ...menu.map(([slug,label])=>({label,items:[
-      link('page-'+slug,'화면·배너'),link('service-'+slug,'추가 안내'),...(serviceTools[slug]??[])
-    ]}))
+  {label:'페이지·게시판 관리',items:[
+    group('홈·배너',[link('page-home','홈 기본 화면'),link('banners')]),
+    group('서비스 페이지',serviceTabs),
+    group('게시판',links('board-notice','board-faq','board-review','board-qna','board-page')),
+    group('렌탈·차량 목록',links('rental-models','mobility-models','board-rental'))
   ]},
-  {label:'고객 관리',items:links('members','intake-settings','lead-trash')},
-  {label:'직원 업무',items:links('inbox','staff-notes','feedback')},
-  {label:'사이트 설정',items:[
-    ...links('navigation','appearance','settings'),
-    {label:'이미지 보관함',items:links(...Object.keys(imageSections))},
-    {label:'회사 정보·약관',items:links('contact','privacy','terms')},
-    ...links('mail-settings','staff-account','excel')
+  {label:'고객·직원',items:[...links('members','staff-notes','lead-trash'),link('feedback','제보')]},
+  {label:'환경 설정',items:[
+    group('기본·회사 정보',links('settings','contact','intake-settings')),
+    group('메뉴·외관',links('navigation','appearance')),
+    group('이미지 보관함',links(...Object.keys(imageSections))),
+    group('약관·이메일·계정·엑셀',links('privacy','terms','mail-settings','staff-account','excel'))
   ]}
 ];
+const sections=adminMenu.flatMap(item=>item.items??[item]);
+function SectionTabs({section}){
+  const navigate=useNavigate();
+  const group=sections.find(item=>item.tabs?.some(tab=>tab.section===section));
+  if(!group)return null;
+  const service=group.tabs===serviceTabs;
+  const [type,slug]=section.split('-');
+  const tabs=service?[link('page-'+slug,'화면·배너'),link('service-'+slug,'추가 안내')]:group.tabs;
+  return <nav className="workspace-tabs" aria-label={group.label+' 세부 메뉴'}>
+    {service&&<label>서비스 선택<select value={slug} onChange={e=>navigate('/admin/'+type+'-'+e.target.value)}>
+      {menu.map(([key,name])=><option value={key} key={key}>{name}</option>)}</select></label>}
+    {tabs.map(tab=><Link key={tab.section} to={'/admin/'+tab.section} aria-current={section===tab.section?'page':undefined}>{tab.label}</Link>)}
+  </nav>;
+}
 
 const time=(value,timeZone)=>value?new Date(Number(value)).toLocaleString('ko-KR',{timeZone}):'기록 없음';
 const syncLabels={waiting:'실제 상품 대기',unconfigured:'연결 설정 필요',success:'갱신 완료',partial:'일부 갱신',empty:'일치 조건 없음',failed:'갱신 실패'};
@@ -251,7 +264,7 @@ function Workspace({user,logout,site}) {
     <AdminMenu items={adminMenu} section={section} searchRef={menuSearch} onNavigate={closeMenu} onDismiss={dismissMenu}/>
     <button className="btn" onClick={logout}>로그아웃</button></aside>
     <main className="admin-main"><header className="admin-toolbar"><button ref={menuToggle} className="btn admin-menu-toggle" aria-controls="admin-sidebar" aria-expanded={nav} onClick={()=>setNav(!nav)}>관리 메뉴 ☰</button><span>혜택소 관리자 › {entities[section]?.title||titles[section]||'대시보드'}</span><span>{user.username}</span></header>
-      <div className="admin-work">{error&&<p role="alert" className="message error">{error} <button className="btn" onClick={refresh}>다시 시도</button></p>}
+      <div className="admin-work"><SectionTabs section={section}/>{error&&<p role="alert" className="message error">{error} <button className="btn" onClick={refresh}>다시 시도</button></p>}
       {section==='dashboard'&&<Dashboard/>}
       {section==='highlights'&&<Highlights products={refs.products} capacities={refs.capacities}/>} {section==='product-analytics'&&<ProductAnalytics/>} {section==='inbox'&&<Inbox/>}
       {section==='feedback'&&<StaffFeedback/>}

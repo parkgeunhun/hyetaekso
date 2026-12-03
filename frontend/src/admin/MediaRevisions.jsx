@@ -1,3 +1,4 @@
+import ConfirmAction from './ConfirmAction.jsx';
 import {useRef,useState} from 'react';
 import {Status} from '../components/common.jsx';
 import {api} from '../services/api.js';
@@ -7,7 +8,6 @@ export function MediaTrash({refresh,onChange}) {
   const list=useResource('/admin/media-trash?refresh='+refresh);
   const [message,setMessage]=useState(''),[busy,setBusy]=useState(false);
   async function update(id,purge) {
-    if(purge&&!window.confirm('이 파일과 저장된 원본을 영구 삭제할까요?'))return;
     setBusy(true);
     try{await api('/admin/media-trash/'+(purge?'purge':'restore'),{method:'POST',body:{ids:[id]}});onChange();setMessage(purge?'영구 삭제했습니다.':'복원했습니다.');}
     catch(e){setMessage(e.message);}finally{setBusy(false);}
@@ -15,7 +15,7 @@ export function MediaTrash({refresh,onChange}) {
   return <details className="admin-panel"><summary>이미지 휴지통</summary><Status resource={list}/>{message&&<p role="status">{message}</p>}
     {list.data?.map(row=><div className="actions" key={row.id}><span>{row.label||row.id}</span>
       <button type="button" className="btn" disabled={busy} onClick={()=>update(row.id,false)}>복원</button>
-      <button type="button" className="btn danger" disabled={busy} onClick={()=>update(row.id,true)}>영구 삭제</button></div>)}
+      <ConfirmAction title="이미지 영구 삭제" disabled={busy} message="이 파일과 저장된 원본을 영구 삭제할까요? 삭제 후에는 복구할 수 없습니다." onConfirm={()=>update(row.id,true)}>영구 삭제</ConfirmAction></div>)}
     {list.data?.length===0&&<p>휴지통이 비어 있습니다.</p>}
   </details>;
 }

@@ -12,7 +12,7 @@ export async function backOffice(request,db,action,id,actor) {
     const lines=[['신청번호','고객명','전화번호','이메일','상담 유형','상태','접수 시각(KST)'],...rows.map(r=>[r.receipt,r.name,r.phone,r.email,r.service,r.status,new Date(Number(r.created_at)+32400000).toISOString().slice(0,19).replace('T',' ')])];
     return new Response('\uFEFF'+lines.map(r=>r.map(csvCell).join(',')).join('\r\n'),{headers:{'Content-Type':'text/csv; charset=utf-8','Content-Disposition':'attachment; filename="consultations.csv"','Cache-Control':'private, no-store'}});
   }
-  if(action==='lead-trash'&&!id&&method==='GET')return db.all('SELECT l.id,l.receipt,l.name,l.status,t.archived_by,t.archived_at FROM lead_trash t JOIN leads l ON l.id=t.lead_id ORDER BY t.archived_at DESC LIMIT 500');
+  if(action==='lead-trash'&&!id&&method==='GET')return db.all('SELECT l.id,l.receipt,l.name,l.service,l.status,t.archived_by,t.archived_at FROM lead_trash t JOIN leads l ON l.id=t.lead_id ORDER BY t.archived_at DESC LIMIT 500');
   if((action==='lead-trash'||action==='lead-restore')&&id){
     if(method==='POST'&&action==='lead-restore'){await db.run('DELETE FROM lead_trash WHERE lead_id=?',[id]);return {ok:true};}
     if(method==='POST'&&action==='lead-trash') {
