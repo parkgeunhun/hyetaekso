@@ -20,6 +20,7 @@
   background:var(--site-surface,#fff); color:var(--ink); box-shadow:0 4px 16px #10182029;
 }
 .quote-box > .quote-line {align-items:center}
+.quote-installment {border-top:1px dashed color-mix(in srgb,currentColor 20%,transparent); padding-top:6px}
 .quote-box > .quote-total {flex-wrap:wrap; gap:4px 8px}
 .quote-total .quote-field-title, .quote-line > b, .quote-line > strong {white-space:nowrap}
 .quote-total strong {margin-inline-start:auto}
