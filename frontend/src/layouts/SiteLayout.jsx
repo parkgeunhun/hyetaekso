@@ -117,7 +117,7 @@ function Storefront({consultationService,fromPhone}) {
   },[location.pathname]);
   useEffect(()=>{
     const key=location.pathname.split('/')[1];
-    document.title=(menuLabel(key,navigation)??({login:'회원 로그인',register:'회원가입',account:'내 계정',application:'신청 상세',phones:'휴대폰',consult:'상담 신청',lookup:'상담 조회',privacy:'개인정보처리방침',terms:'이용약관',sitemap:'사이트맵',board:boardTitles[location.pathname.split('/')[2]]}[key]||'생활에 필요한 혜택'))+' | 혜택소';
+    document.title=(menuLabel(key,navigation)??({login:'회원 로그인',register:'회원가입',account:'내 계정',application:'신청 상세',phones:'휴대폰',consult:'상담 신청',lookup:'상담 조회',privacy:'개인정보처리방침',terms:'이용약관',sitemap:'사이트맵',board:location.pathname.startsWith('/board/page/')?'서비스 추가 안내':boardTitles[location.pathname.split('/')[2]]}[key]||'생활에 필요한 혜택'))+' | 혜택소';
   },[location.pathname,navigation]);
   useEffect(()=>{
     if(settings.motion==='off'||!('IntersectionObserver' in window)||matchMedia('(prefers-reduced-motion: reduce)').matches)return;

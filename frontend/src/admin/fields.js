@@ -20,7 +20,7 @@ export const entities={
   offers:{title:'가격 조건',fields:[['capacity_id','용량','capacities'],['plan_id','요금제','plans'],['join_type','가입 유형',['기기변경','신규가입','번호이동']],['extra','추가 지원금','number'],['source_key','공개 조회 매핑 또는 피드 키']]},
   supports:{title:'공통지원금',fields:[['offer_id','상품 조건','offers'],['amount','공통지원금','number'],['source','입력 근거'],['expires_at','만료 일시','date']]},
   banners:{title:'홈 배너 슬라이드',fields:[['title','배너 관리 이름'],['kind','파일 종류',['image','video']],['image','배너 이미지','picture'],['alt','이미지 대체 문구'],['link','이동 주소'],['fit','화면에 맞추기',['cover','contain','fill']],['intro','배너 문구 표시','check'],['enabled','배너 사용','check'],['sort_order','표시 순서','number']]},
-  content:{title:'공지·콘텐츠',fields:[['kind','콘텐츠 종류',['notice','faq','review','qna','rental','page']],['category','분류'],['title','제목'],['body','본문','area'],['image','이미지','picture'],['status','공개 상태',['draft','published']]]}
+  content:{title:'공지·콘텐츠',fields:[['kind','콘텐츠 종류',['notice','faq','review','qna','rental']],['category','분류'],['title','제목'],['body','본문','area'],['image','이미지','picture'],['status','공개 상태',['draft','published']]]}
 };
 export const settingsFields=[
   ['company','회사명'],['phone','고객센터 전화'],['email','이메일'],['hours','상담 시간'],['address','주소'],
@@ -35,7 +35,7 @@ export const settingsFields=[
   ['help_enabled','조건 미정 상담 사용','check'],['help_text','조건 미정 상담 안내','area'],['success_text','신청 완료 안내','area']
 ];
 export const leadStates=['접수완료','상담중','상담완료','취소'];
-export const optionLabels={draft:'비공개',published:'공개',image:'이미지',video:'동영상',cover:'잘라 채우기',contain:'전체 보기',fill:'늘려 맞추기',off:'끄기',subtle:'은은하게',standard:'기본',notice:'공지사항',faq:'FAQ',review:'이용후기',qna:'질문답변',rental:'렌탈',page:'일반 안내'};
+export const optionLabels={draft:'비공개',published:'공개',image:'이미지',video:'동영상',cover:'잘라 채우기',contain:'전체 보기',fill:'늘려 맞추기',off:'끄기',subtle:'은은하게',standard:'기본',notice:'공지사항',faq:'FAQ',review:'이용후기',qna:'질문답변',rental:'렌탈',page:'서비스별 추가 안내'};
 export const phoneModel=row=>row.product_name||'모델명 확인 필요';
 export const won=value=>Number(value).toLocaleString('ko-KR')+'원';
 export function recordTitle(entity,row) {

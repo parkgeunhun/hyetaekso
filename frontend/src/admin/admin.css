@@ -504,3 +504,18 @@
   .analytics-kpis small{font-size:12px}
   .inbox-panel{padding:14px}.workspace-row small{font-size:12px}
 }
+
+.dashboard-today { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.dashboard-today .pending-questions { display:block; font-size:inherit; color:var(--ink); text-decoration:none; }
+.pending-questions.has-pending { background:#fff8e8; border-color:#f5ce83; }
+.pending-questions span { color:#8a5300; font-size:13px; font-weight:700; }
+.pending-questions:hover span { text-decoration:underline; }
+.admin-qna-filter { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:16px; }
+.admin-qna-filter a { border-radius:20px; padding:9px 16px; background:#f1f4f8; color:#35445a; font-weight:700; }
+.admin-qna-filter a[aria-current] { background:#192637; color:#fff; }
+@media (max-width:700px) {
+  .dashboard-today { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .dashboard-today .pending-questions { grid-column:1/-1; display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+  .pending-questions h2 { margin:0; }
+  .pending-questions span { margin-left:auto; }
+}

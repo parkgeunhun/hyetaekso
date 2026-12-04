@@ -201,3 +201,12 @@
   .product-rail:not(:has(>:nth-child(4))) .rail-item small {align-self:end}
   .product-rail:not(:has(>:nth-child(4))) .rail-item strong {align-self:start;font-size:clamp(18px,1.6vw,24px)}
 }
+
+.support-dropdown { display:flex; align-items:center; }
+.category-links .support-dropdown > a { padding-inline-end:1px; }
+.support-dropdown > button { padding-inline:3px 6px; min-height:42px; }
+.support-dropdown > ul { left:auto; right:0; z-index:5; }
+.drawer-boards { grid-column:1/-1; border-top:1px solid var(--line); padding:12px 4px 0; }
+.drawer-boards span { font-size:13px; color:var(--muted); font-weight:700; }
+.drawer-boards ul { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:4px; margin:6px 0 0; padding:0; list-style:none; }
+.category-links .drawer-boards a { background:var(--panel); font-size:14px; justify-content:center; padding:8px; min-height:42px; }

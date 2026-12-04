@@ -1,3 +1,4 @@
+import {boardTitles,supportBoards} from '../pages/content.js';
 import { useEffect, useRef, useState } from 'react';
 import { NavLink,useLocation } from 'react-router-dom';
 import { ConsultationLink } from '../components/ConsultationLink.jsx';
@@ -9,9 +10,12 @@ export default function CategoryNav({navigation,settings,themeButton,service,fro
   const life=services.filter(item=>['moving','space','mobility','insurance'].includes(item.slug));
   const partners=services.filter(item=>['business','franchise'].includes(item.slug));
   const {pathname}=useLocation();
-  const [expanded,setExpanded]=useState(false);
+  const [expanded,setExpanded]=useState(null);
+  const supportButton=useRef(null);
+  const support=services.find(item=>item.slug==='support');
   const lifeButton=useRef(null);
-  const close=()=>{setExpanded(false);setOpenPath(null);};
+  const close=()=>{setExpanded(null);setOpenPath(null);};
+  const boardLinks=supportBoards.map(kind=><li key={kind}><NavLink to={'/board/'+kind} onClick={close}>{boardTitles[kind]}</NavLink></li>);
   const link=({slug,label})=><li key={slug}><NavLink to={'/'+slug} onClick={close} title={label}>{label}</NavLink></li>;
   const [openPath,setOpenPath]=useState(null);
   const open=openPath===pathname;
@@ -27,7 +31,7 @@ export default function CategoryNav({navigation,settings,themeButton,service,fro
     function escape(event) {
       if (event.key === 'Escape') {
         close();
-        (expanded?lifeButton:toggle).current?.focus();
+        (expanded==='support'?supportButton:expanded?lifeButton:toggle).current?.focus();
       }
     }
     const mobile = window.matchMedia('(max-width: 900px)');
@@ -54,12 +58,19 @@ export default function CategoryNav({navigation,settings,themeButton,service,fro
     <ul className="category-links desktop-links">
       {services.filter(item=>['telecom','rental'].includes(item.slug)).map(link)}
       {life.length>0&&<li className="life-menu">
-        <button type="button" ref={lifeButton} aria-expanded={expanded} aria-controls="life-links" onClick={()=>setExpanded(!expanded)}>
+        <button type="button" ref={lifeButton} aria-expanded={expanded==='life'} aria-controls="life-links" onClick={()=>setExpanded(expanded==='life'?null:'life')}>
           생활 서비스 <ChevronDown size={15} aria-hidden="true"/>
         </button>
-        <ul hidden={!expanded} id="life-links">{life.map(link)}</ul>
+        <ul hidden={expanded!=='life'} id="life-links">{life.map(link)}</ul>
       </li>}
-      {services.filter(item=>item.slug==='support').map(link)}
+      {support&&<li className="life-menu support-dropdown">
+        <NavLink to="/support" onClick={close}>{support.label}</NavLink>
+        <button type="button" ref={supportButton} aria-label="고객센터 하위 메뉴" aria-expanded={expanded==='support'}
+          aria-controls="support-links" onClick={()=>setExpanded(expanded==='support'?null:'support')}>
+          <ChevronDown size={15} aria-hidden="true"/>
+        </button>
+        <ul hidden={expanded!=='support'} id="support-links">{boardLinks}</ul>
+      </li>}
     </ul>
     {partners.length>0&&<ul className="category-links desktop-links partner-links">
       {partners.map(link)}
@@ -76,6 +87,7 @@ export default function CategoryNav({navigation,settings,themeButton,service,fro
       }}/>}
       <ul id="service-links" className={'category-links mobile-links' + (open ? ' mobile-open' : '')}>
         {services.map(link)}
+        {support&&<li className="drawer-boards"><span>고객센터 게시판</span><ul>{boardLinks}</ul></li>}
         {(settings.phone||settings.hours)&&<li className="drawer-contact">
           {settings.phone&&<a href={'tel:'+settings.phone.replace(/[^+\d]/g,'')}>{settings.phone}</a>}
           {settings.hours&&<small>{settings.hours}</small>}
