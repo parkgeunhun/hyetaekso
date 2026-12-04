@@ -1,7 +1,7 @@
 import {test,expect} from './staff-session.js';
 
 const a={id:'show-a',name:'갤럭시 S25',manufacturer:'삼성전자',image:'/media/missing-cover.png',
-  color_images:['/media/phone-0.svg'],price:1155000,monthly_by_term:{24:74500,36:63000},
+  colors:['네이비','민트'],color_images:['/media/phone-0.svg'],price:1155000,monthly_by_term:{24:74500,36:63000},
   capacities:[{name:'256GB',price:1155000},{name:'512GB',price:1355000}]};
 const b={id:'show-b',name:'갤럭시 Z 폴드8',manufacturer:'삼성전자',image:'/media/phone-1.svg',
   price:2278100,monthly_from:97031};
@@ -20,7 +20,10 @@ test('home recommendations match prices, recover photos, respond to width and hi
   await expect(first.locator('.pick-image img')).toHaveAttribute('src','/media/phone-0.svg');
   await expect(first).toContainText('지금 만나는 특별한 혜택');
   await expect(first).toContainText('1,155,000원');
-  await expect(first).toContainText('74,500원');
+  await expect(first).toContainText('74,500원부터');
+  await expect(first.locator('.pick-colors i')).toHaveCount(2);
+  await expect(first.locator('.pick-storage')).toHaveText('256GB · 512GB');
+  await expect(second.locator('.pick-copy p')).toHaveCount(0);
   await expect(first).toHaveAttribute('href','/phones/show-a?months=24');
   await expect(second).toHaveAttribute('href','/phones/show-b?months=36');
   await expect(second).toContainText('97,031원');
@@ -32,7 +35,11 @@ test('home recommendations match prices, recover photos, respond to width and hi
   for(const width of [390,320]){
     await page.setViewportSize({width,height:844});
     expect((await box(second)).y).toBeGreaterThan((await box(first)).y);
-    expect((await box(first.locator('.pick-copy'))).y).toBeGreaterThan((await box(first.locator('.pick-visual'))).y);
+    const copy=await box(first.locator('.pick-copy')),visual=await box(first.locator('.pick-visual'));
+    expect(visual.x).toBeGreaterThanOrEqual(copy.x+copy.width);
+    expect(visual.y+visual.height/2).toBeGreaterThan(copy.y);
+    expect(visual.y+visual.height/2).toBeLessThan(copy.y+copy.height);
+    expect((await box(page.locator('.phone-picks'))).height).toBeLessThan(700);
     expect(await page.locator('.phone-picks').evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
   }
   await page.setViewportSize({width:1366,height:844});
