@@ -47,9 +47,7 @@ export function PhoneImage({ phone, className = 'home-phone-image' }) {
 
 export function HighlightBadge({ slot }) {
   return (
-    <span className={'pick-badge ' + slot}>
-      {highlightSlots.find(([key]) => key === slot)[1]}
-    </span>
+    <span className={'pick-badge ' + slot}>{highlightSlots.find(([key]) => key === slot)[1]}</span>
   );
 }
 
@@ -85,7 +83,7 @@ function ShowcaseCard({ phone, preview }) {
                 {capacities.length > 1 ? '부터' : ''}
               </div>
             )}
-            {priced && <small>{months}개월 할부 기준 예상액 · 할부 이자 제외</small>}
+            {priced && <small>{months}개월 할부 예상액 · 이자 제외</small>}
           </div>
           <span className="pick-cta">
             {priced ? '견적 보기' : '맞춤 견적 확인'}
