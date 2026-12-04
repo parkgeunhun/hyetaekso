@@ -4,6 +4,7 @@ import {ApiError,invalid,readJson,text} from './security.js';
 const tables={
   manufacturers:['id','name'],carriers:['id','name'],categories:['id','name'],
   products:['id','manufacturer_id','name','description','image','status','sort_order','sample','closed'],
+  product_photos:['product_id','sort_order','image'],
   product_categories:['product_id','category_id'],capacities:['id','product_id','name','price'],
   colors:['id','product_id','name','image'],color_photos:['color_id','sort_order','image'],
   plans:['id','carrier_id','name','fee','enabled','source_key'],
@@ -13,7 +14,7 @@ const tables={
 export const versionedTable=table=>Object.hasOwn(tables,table);
 export async function snapshot(db,title,actor) {
   const catalog={};
-  const order={product_categories:'product_id,category_id',color_photos:'color_id,sort_order'};
+  const order={product_photos:'product_id,sort_order',product_categories:'product_id,category_id',color_photos:'color_id,sort_order'};
   for(const [table,fields] of Object.entries(tables)){
     catalog[table]=await db.all('SELECT '+fields.join(',')+' FROM '+table+' ORDER BY '+(order[table]??'id'));
   }
@@ -35,10 +36,12 @@ export async function catalogHistory(request,db,id,actor) {
     const input=await readJson(request,1000);
     if(input?.confirm!==id)throw invalid('선택한 버전을 다시 확인해 주세요.');
     const backup=JSON.parse(row.payload);
-    if(backup.catalog && !Object.hasOwn(backup.catalog,'color_photos'))backup.catalog.color_photos=[];
+    for(const key of ['color_photos','product_photos']){
+      if(backup.catalog && !Object.hasOwn(backup.catalog,key))backup.catalog[key]=[];
+    }
     if(backup.version!==1||!Object.keys(tables).every(k=>Array.isArray(backup.catalog[k])))throw invalid('지원하지 않는 백업 형식입니다.');
     return db.transaction(async()=>{
-      const images=[...new Set([...backup.catalog.products,...backup.catalog.colors,...backup.catalog.color_photos].map(row=>row.image).filter(Boolean))].sort();
+      const images=[...new Set([...backup.catalog.products,...backup.catalog.product_photos,...backup.catalog.colors,...backup.catalog.color_photos].map(row=>row.image).filter(Boolean))].sort();
       for(let start=0;start<images.length;start+=50)await lockMediaReferences(db,...images.slice(start,start+50));
       const prior=await snapshot(db,'복원 전 자동 저장',actor);
       for(const name of Object.keys(tables).reverse())await db.run('DELETE FROM '+name);
