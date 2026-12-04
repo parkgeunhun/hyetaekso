@@ -89,10 +89,61 @@ function EmptyCatalog({ months, items, filtered, onReset, composing }) {
   );
 }
 
-function PhoneImage({ item }) {
+// Measure only transparent margins. The original file and aspect ratio stay intact.
+/** @param {HTMLImageElement} image */
+function fitCatalogPhoto(image) {
+  if (!image.naturalWidth || !image.naturalHeight || !CSS.supports('width', '1cqw')) return;
+  const size = 96;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  let pixels;
+  try {
+    ctx.drawImage(image, 0, 0, size, size);
+    pixels = ctx.getImageData(0, 0, size, size).data;
+  } catch {
+    // External photos may prohibit pixel reads. Keep the standard contain layout.
+    return;
+  }
+  let left = size,
+    top = size,
+    right = 0,
+    bottom = 0;
+  for (let i = 0; i < size * size; i++) {
+    if (pixels[i * 4 + 3] < 16) continue;
+    const x = i % size,
+      y = Math.floor(i / size);
+    left = Math.min(left, x);
+    right = Math.max(right, x + 1);
+    top = Math.min(top, y);
+    bottom = Math.max(bottom, y + 1);
+  }
+  const w = right - left,
+    h = bottom - top;
+  if (w <= 0 || h <= 0 || (w === size && h === size)) return;
+  // Leave a small safety margin around the silhouette, including pens and hinges.
+  const ratio = image.naturalWidth / image.naturalHeight;
+  const fitWidth = (100 * size) / Math.max(w + 4, size / 3);
+  const fitHeight = (100 * size * ratio) / Math.max(h + 4, size / 3);
+  image.style.width = `min(${fitWidth}cqw, ${fitHeight}cqh)`;
+  image.style.height = 'auto';
+  image.style.setProperty('--photo-x', `${(-50 * (left + right)) / size}%`);
+  image.style.setProperty('--photo-y', `${(-50 * (top + bottom)) / size}%`);
+}
+
+function PhoneImage({ item, catalog = false }) {
   const [failed, setFailed] = useState(false);
   return item.image && !failed ? (
-    <img src={item.image} alt="" loading="lazy" onError={() => setFailed(true)} />
+    <img
+      key={item.image}
+      src={item.image}
+      alt=""
+      loading="lazy"
+      decoding="async"
+      onLoad={catalog ? (event) => fitCatalogPhoto(event.currentTarget) : undefined}
+      onError={() => setFailed(true)}
+    />
   ) : (
     <span className="catalog-missing">
       <img
@@ -122,7 +173,9 @@ function CatalogCard({ months, item, favorite, onFavorite, compared, limit, onCo
           <span className={'model-tag ' + state}>
             {state === 'regular' ? item.manufacturer : states[state]}
           </span>
-          <PhoneImage item={item} />
+          <div className="model-picture">
+            <PhoneImage item={item} catalog />
+          </div>
         </div>
         <div className="model-copy">
           <h3>{title}</h3>
@@ -150,9 +203,7 @@ function CatalogCard({ months, item, favorite, onFavorite, compared, limit, onCo
                 {colors.length > 5 && <span>+{colors.length - 5}</span>}
               </span>
             )}
-            <span>
-              {capacities.length ? capacities.map((c) => c.name).join(' · ') : item.manufacturer}
-            </span>
+            {capacities.length > 0 && <span>{capacities.map((c) => c.name).join(' · ')}</span>}
           </div>
           <div className="model-price">
             <span>출고가</span>
@@ -186,7 +237,7 @@ function CatalogCard({ months, item, favorite, onFavorite, compared, limit, onCo
               <span>통신사별 상이</span>
             </small>
           </div>
-          <span className="model-action">
+          <span className="model-detail-link">
             조건 선택하기
             <ChevronRight size={16} aria-hidden="true" />
           </span>
@@ -502,6 +553,19 @@ export default function Catalog() {
               </span>
             )}
           </div>
+          <div className="catalog-term" role="group" aria-label="월 최저 금액 할부 기준">
+            {[24, 36].map((term) => (
+              <button
+                key={term}
+                type="button"
+                aria-label={term + '개월 기준'}
+                aria-pressed={months === term}
+                onClick={() => change('months', term === 24 ? '' : String(term), false)}
+              >
+                {term}개월<span> 기준</span>
+              </button>
+            ))}
+          </div>
           <label className="model-search">
             <Search size={18} aria-hidden="true" />
             <input
@@ -560,18 +624,6 @@ export default function Catalog() {
             </select>
           </div>
         </header>
-        <div className="catalog-term" role="group" aria-label="월 최저 금액 할부 기준">
-          {[24, 36].map((term) => (
-            <button
-              key={term}
-              type="button"
-              aria-pressed={months === term}
-              onClick={() => change('months', term === 24 ? '' : String(term), false)}
-            >
-              {term}개월 기준
-            </button>
-          ))}
-        </div>
         {filtered && (
           <ul className="filter-chips" aria-label="적용한 검색 조건">
             {chips.map(({ key, value, label }) => (
@@ -596,7 +648,7 @@ export default function Catalog() {
           <aside id="model-filters" aria-label="휴대폰 필터" hidden={collapsed}>
             {panel}
           </aside>
-          <div className="model-results">
+          <div className="catalog-results">
             <Status resource={resource} skeleton />
             <div className="model-grid">
               {rows.map((item) => (
