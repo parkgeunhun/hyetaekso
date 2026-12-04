@@ -1,4 +1,4 @@
-import {listColors} from './color-photos.js';
+import {listColors,withProductPhotos} from './color-photos.js';
 // @ts-check
 
 import { estimate, bestEstimate, isPublicPhone } from '../../shared/quote.js';
@@ -52,7 +52,8 @@ export async function product(db,id,followCapacityLink=false) {
     if(!byOffer.has(snapshot.offer_id))byOffer.set(snapshot.offer_id,[]);
     byOffer.get(snapshot.offer_id).push(snapshot);
   }
-  return {...item,colors:await listColors(db,id),offers:rows.map(row=>{
+  const [detail]=await withProductPhotos(db,[item]);
+  return {...detail,colors:await listColors(db,id),offers:rows.map(row=>{
     const result={...row,...pickSupport(row,byOffer.get(row.id)??[])};
     return {...result,version:digest(JSON.stringify([supportSignature(row),row.plan,row.extra,result.support,result.support_known]))};
   })};

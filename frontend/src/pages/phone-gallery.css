@@ -48,3 +48,14 @@
   .phone-gallery-strip button { flex-basis: 52px; height: 52px; }
   .phone-gallery-strip img { width: 40px; height: 40px; }
 }
+
+.phone-gallery-mode {
+  display:flex; justify-content:center; flex-wrap:wrap; gap:5px; margin-top:12px;
+}
+.phone-gallery-mode button {
+  border:1px solid var(--line); border-radius:999px; padding:7px 14px;
+  background:var(--panel); color:var(--muted); min-height:40px; font-size:14px; font-weight:650;
+}
+.phone-gallery-mode button[aria-pressed="true"] {
+  background:var(--accent); color:#201807; border-color:var(--accent);
+}

@@ -4,7 +4,7 @@ export const colorPhotoHint='색상별 사진을 따로 올리지 않으면 휴�
 
 export const entities={
   products:{title:'휴대폰 상품',fields:[
-    ['manufacturer_id','제조사','manufacturers'],['name','모델명'],['description','상품 설명','area'],['image','대표 이미지','picture'],
+    ['manufacturer_id','제조사','manufacturers'],['name','모델명'],['description','상품 설명','area'],['image','대표 이미지','productPhotos'],
     ['status','공개 상태',['draft','published'],'공개하면 고객이 목록과 상세 화면에서 상품을 볼 수 있습니다. 비공개로 저장하면 관리자만 볼 수 있습니다. 전시 예시와 모델명·제조사가 [테스트]로 시작하는 상품은 공개 목록에서 제외됩니다.'],
     ['sort_order','표시 순서','number','휴대폰 목록의 기본 정렬에서 숫자가 작을수록 앞에 나옵니다. 10은 20보다 먼저 보이고, 숫자가 같으면 모델명순으로 정렬됩니다.'],
     ['sample','전시 예시','check','견적 체험용 상품에 체크하세요. 공개 상태여도 고객 화면에는 나오지 않고 관리자만 미리 볼 수 있습니다. 이 상품의 상담 접수와 지원금 자동 갱신이 중단됩니다.'],

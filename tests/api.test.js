@@ -276,7 +276,8 @@ async function scenario(db) {
   const category=await saveRecord(db,'categories',{name:'일괄 등록 검증'});
   const registration={
     requestKey:crypto.randomUUID(),
-    product:{manufacturer_id:manufacturer.id,name:'일괄 등록 휴대폰',status:'published',categories:[category.id]},
+    product:{manufacturer_id:manufacturer.id,name:'일괄 등록 휴대폰',status:'published',categories:[category.id],
+      images:['/media/phone-3.svg','/media/phone-0.svg','/media/phone-1.svg']},
     capacities:[{key:'256',name:'256 GB',price:1200000}],
     colors:[{name:'검증 색상',image:'/media/phone-0.svg',images:['/media/phone-0.svg','/media/phone-1.svg','/media/phone-2.svg']}],
     offers:[{capacityKey:'256',plan_id:plan.id,join_type:'기기변경',extra:150000}]
@@ -309,7 +310,7 @@ async function scenario(db) {
   assert.equal((await updatePhotos(reordered)).data.image,gallery[2]);
   const legacy={product_id:adminColor.product_id,name:adminColor.name,image:gallery[2]};
   assert.equal((await request(colorPath,'PUT',legacy)).status,200);
-  for(const bad of [[gallery[0],gallery[0]],[''],[gallery[0],'/video.mp4'],gallery[0],Array.from({length:11},(_,i)=>'/'+i+'.png')]){
+  for(const bad of [[gallery[0],gallery[0]],[''],[gallery[0],'/video.mp4'],gallery[0],Array.from({length:4},(_,i)=>'/'+i+'.png')]){
     assert.equal((await updatePhotos(bad)).status,400);
   }
   assert.deepEqual((await getPhotos()).images,reordered);
@@ -318,6 +319,20 @@ async function scenario(db) {
   assert.equal((await updatePhotos(gallery)).status,200);
   const savedAdminPhone=(await request('/admin/products')).data.find(item=>item.id===registered.data.id);
   assert.deepEqual(savedAdminPhone.categories,[category.id]);
+  assert.deepEqual(savedAdminPhone.images,registration.product.images);
+  assert.deepEqual(savedPhone.images,registration.product.images);
+  assert.equal(savedPhone.image,registration.product.images[0]);
+  const changeCovers=images=>request('/admin/products/'+registered.data.id,'PUT',{...savedAdminPhone,images});
+  for(const bad of [[...gallery,'/extra.png'],[gallery[0],gallery[0]],[''],['/video.mp4']]){
+    assert.equal((await changeCovers(bad)).status,400);
+  }
+  assert.equal((await changeCovers(reordered)).status,200);
+  const updatedPhone=(await request('/products/'+registered.data.id)).data;
+  assert.equal(updatedPhone.image,reordered[0]);
+  assert.deepEqual(updatedPhone.images,reordered);
+  assert.deepEqual(updatedPhone.colors[0].images,gallery);
+  assert.equal((await changeCovers([])).data.image,'');
+  assert.deepEqual((await request('/products/'+registered.data.id)).data.images,[]);
   const listOffers=async()=> (await request('/admin/offers')).data.filter(item=>item.product_id===registered.data.id);
   const [firstCondition]=await listOffers();
   assert.equal(firstCondition.product_name,'일괄 등록 휴대폰');
@@ -433,6 +448,10 @@ test('legacy preview configuration does not hide published products from visitor
     assert.equal(image.headers.get('cache-control'),'private, no-store');
     assert.deepEqual(Buffer.from(await image.arrayBuffer()),bytes);
     assert.equal((await request(cover,'HEAD')).status,200);
+    assert.equal((await request(privateCover)).status,404);
+    await saveRecord(db,'products',{...product,images:[cover,privateCover]},product.id);
+    assert.equal((await request(privateCover)).status,200);
+    await saveRecord(db,'products',{...product,images:[cover]},product.id);
     assert.equal((await request(privateCover)).status,404);
     await saveRecord(db,'colors',{...color,images:[cover,privateCover]},color.id);
     assert.equal((await request(privateCover)).status,200);

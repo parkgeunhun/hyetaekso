@@ -15,6 +15,7 @@ export async function isPublishedMedia(db,key,origin) {
   // An upload alone is not publication. Only customer-visible references allow guest access.
   const references=await db.all(`SELECT p.image AS url FROM products p JOIN manufacturers m ON m.id=p.manufacturer_id
     WHERE ${publicPhoneSql} AND p.image<>''
+    UNION ALL SELECT f.image FROM product_photos f JOIN products p ON p.id=f.product_id JOIN manufacturers m ON m.id=p.manufacturer_id WHERE ${publicPhoneSql}
     UNION ALL SELECT c.image FROM colors c JOIN products p ON p.id=c.product_id JOIN manufacturers m ON m.id=p.manufacturer_id
     WHERE ${publicPhoneSql} AND c.image<>''
     UNION ALL SELECT f.image FROM color_photos f JOIN colors c ON c.id=f.color_id

@@ -25,7 +25,7 @@ export function won(value) {
  *   capacities?: {name: string, price: number}[], colors?: string[], color_images?: string[]}} CatalogItem
  * @typedef {{items: CatalogItem[], categories: {id: string, name: string}[],
  *   links: {category_id: string, product_id: string}[]}} PhoneCatalog
- * @typedef {{id: string, name: string, sample: number, closed: number, image?: string, description?: string,
+ * @typedef {{id: string, name: string, sample: number, closed: number, image?: string, images?: string[], description?: string,
  *   colors: {name: string, image?: string, images?: string[]}[], offers: PhoneOffer[], linkedFrom?: string, preferredStorage?: string}} PhoneProduct
  * @typedef {{ productId: string, offerId?: string, version?: string, mode?: DiscountMode, months?: InstallmentMonths }} QuoteInput
  */

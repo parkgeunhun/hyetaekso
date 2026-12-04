@@ -116,6 +116,13 @@ test('saving a new phone keeps its modal open for immediate color editing',async
   await expect(dialog).toContainText('기종을 먼저 저장하면 이 화면 아래에서 바로 색상과 사진을 등록할 수 있어요.');
   await dialog.getByRole('combobox',{name:'제조사',exact:true}).selectOption('samsung');
   await dialog.getByLabel('모델명',{exact:true}).fill('빠른 등록 확인 모델');
+  const covers=dialog.getByRole('group',{name:'대표 이미지',exact:true});
+  await button(covers,'여러 장 선택').click();
+  for(const n of [1,2,3])await button(page,'기본 휴대폰 이미지 '+n+' 선택').click();
+  await expect(button(page,'기본 휴대폰 이미지 4 선택')).toBeDisabled();
+  await button(page,'선택한 사진 추가').click();
+  await button(covers,'2번 사진 앞으로').click();
+  await expect(button(covers,'대표 이미지 보관함에서 선택')).toBeDisabled();
   const response=page.waitForResponse(r=>r.url().endsWith('/api/admin/products')&&r.request().method()==='POST');
   await button(dialog,'저장').click();
   const saved=await response;
@@ -128,6 +135,8 @@ test('saving a new phone keeps its modal open for immediate color editing',async
     await button(colors,'블랙').click();
     await expect(colors.getByRole('article',{name:'블랙'})).toBeVisible();
     await button(edit,'닫기').click();
+    const products=await (await page.request.get('/api/admin/products')).json();
+    expect(products.find(p=>p.id===id).images).toEqual(['/media/phone-1.svg','/media/phone-0.svg','/media/phone-2.svg']);
     const records=await (await page.request.get('/api/admin/colors')).json();
     expect(records.some(row=>row.product_id===id&&row.name==='블랙')).toBe(true);
   } finally {
@@ -192,5 +201,27 @@ test('a color gallery switches photos, skips broken images, and resets after cha
   await expect(page.locator('.phone-gallery-strip')).toHaveCount(0);
   await button(page,'블랙').click();
   await expect(photo).toHaveAttribute('src',first);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(390);
+});
+
+test('three covers and three color photos are independently browsable',async({page})=>{
+  await page.setViewportSize({width:390,height:820});
+  const images=[0,1,2].map(i=>'/media/phone-'+i+'.svg');
+  const variant=['/media/phone-3.svg',images[1]+'?example=1',images[2]];
+  await detail(page,{image:images[0],images,colors:[{name:'민트',image:variant[0],images:variant},{name:'실버'}]});
+  const photo=page.locator('.phone-media > .phone-photo img');
+  await button(page,'대표 3번 사진').click();
+  await expect(photo).toHaveAttribute('src',images[2]);
+  await checkZoom(page,images[2]);
+  await button(page,'민트 사진').click();
+  await expect(photo).toHaveAttribute('src',variant[0]);
+  await button(page,'민트 2번 사진 (대체)').click();
+  await expect(page.locator('.photo-color-badge')).toContainText('대체 이미지');
+  await button(page,'실버').click();
+  await expect(photo).toHaveAttribute('src',images[0]);
+  await button(page,'민트').click();
+  await expect(photo).toHaveAttribute('src',variant[0]);
+  await button(page,'대표 사진').click();
+  await expect(photo).toHaveAttribute('src',images[0]);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(390);
 });

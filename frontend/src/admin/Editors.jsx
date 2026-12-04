@@ -1,4 +1,4 @@
-import ColorPhotos from './ColorPhotos.jsx';
+import PhotoPicker from './ColorPhotos.jsx';
 import {ConfirmDialog} from './ConfirmAction.jsx';
 import { useEffect,useId,useRef,useState } from 'react';
 import { Link,useSearchParams } from 'react-router-dom';
@@ -42,7 +42,7 @@ export function EditorFields({fields,form,setForm,refs={},mediaCategory='other',
       <div className="editor-help-label"><label htmlFor={id}>{label}</label>{button}</div>
       {control}
     </div>:<label key={key}>{label}{control}</label>;
-    if(type==='colorPhotos')return <ColorPhotos key={key} row={form} setRow={setForm}/>;
+    if(type==='colorPhotos'||type==='productPhotos')return <PhotoPicker key={key} row={form} setRow={setForm} product={type==='productPhotos'}/>;
     if(type==='check') {
       const checkbox=<label key={key} className="checkbox"><input type="checkbox" checked={Boolean(value)} onChange={e=>update(+e.target.checked)}/>{label}</label>;
       return help?<div key={key} className="editor-help-label">{checkbox}{button}</div>:checkbox;

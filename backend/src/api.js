@@ -1,6 +1,6 @@
 import {isTestPost} from '../../shared/public-board.js';
 import {isServiceArticle} from '../../shared/site-content.js';
-import {listColors} from './color-photos.js';
+import {listColors,withProductPhotos} from './color-photos.js';
 import {isPublicPhone} from '../../shared/quote.js';
 import {contactPreference} from '../../shared/consultation.js';
 import {Buffer} from 'node:buffer';
@@ -324,7 +324,7 @@ export async function handleApi(request,env,db,dependencies={}) {
       if(action==='products') {
         const rows=await db.all('SELECT p.*, m.name AS manufacturer FROM products p JOIN manufacturers m ON m.id=p.manufacturer_id ORDER BY p.sort_order,p.name LIMIT 2000');
         const links=await db.all('SELECT * FROM product_categories');
-        return json(rows.map(row=>({...row,categories:links.filter(link=>link.product_id===row.id).map(link=>link.category_id)})));
+        return json((await withProductPhotos(db,rows)).map(row=>({...row,categories:links.filter(link=>link.product_id===row.id).map(link=>link.category_id)})));
       }
       if(action==='colors')return json(await listColors(db));
       if(action==='capacities') {

@@ -43,14 +43,17 @@ test('staff policy, catalog revisions, service publications and mail confirmatio
     assert.deepEqual(await (await call('products/demo-0','GET',undefined,admin)).json(),preview);
 
     await db.run('INSERT INTO color_photos(color_id,sort_order,image) VALUES(?,?,?)',['demo-1-color',1,'/media/phone-0.svg']);
+    await db.run("INSERT INTO product_photos(product_id,sort_order,image) VALUES('demo-1',1,'/media/phone-2.svg')");
     const backup=await (await call('admin/catalog-history','POST',{title:'수정 전'},admin)).json();
     assert.ok(backup.id);
     await db.run('DELETE FROM color_photos');
+    await db.run('DELETE FROM product_photos');
     await db.run('UPDATE products SET name=? WHERE id=?',['QA 이름 변경','demo-0']);
     assert.equal((await call('admin/catalog-history/'+backup.id,'POST',{confirm:'wrong'},admin)).status,400);
     const restore=await call('admin/catalog-history/'+backup.id,'POST',{confirm:backup.id},admin);
     assert.equal(restore.status,200);
     assert.ok((await restore.json()).previous);
+    assert.deepEqual((await db.all('SELECT image FROM product_photos')).map(row=>row.image),['/media/phone-2.svg']);
     const restoredColors=await (await call('admin/colors','GET',undefined,admin)).json();
     assert.deepEqual(restoredColors.find(row=>row.id==='demo-1-color').images,['/media/phone-1.svg','/media/phone-0.svg']);
     assert.deepEqual(await (await call('products/demo-0','GET',undefined,admin)).json(),preview);

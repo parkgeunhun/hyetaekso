@@ -153,7 +153,7 @@ export function MediaPicker({type,category,onSelect,onClose,canUpload=false,mult
   const kind=type==='picture'?'image':type==='video'?'video':'all';
   return createPortal(<Modal title="이미지 보관함에서 선택" onClose={()=>{if(!busy)onClose();}}>
     {canUpload&&<div className="blog-upload">
-      <label>이미지 업로드 후 본문에 넣기<input type="file" accept={mediaAccept.picture} disabled={busy} onChange={upload}/></label>
+      <label>{category==='phone'?'사진 업로드 후 추가':'이미지 업로드 후 본문에 넣기'}<input type="file" accept={mediaAccept.picture} disabled={busy} onChange={upload}/></label>
       {busy&&<p role="status">보관함에 업로드하고 있습니다.</p>}
       {error&&<p className="message error" role="alert">{error}</p>}
     </div>}
