@@ -177,3 +177,33 @@ test.describe('mobile catalog', () => {
     }
   });
 });
+
+test('catalog fits transparent margins without stretching or cutting off the phone', async ({
+  page
+}) => {
+  await page.route('**/media/phone-0.svg', (route) =>
+    route.fulfill({
+      contentType: 'image/svg+xml',
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400"><rect x="130" y="90" width="100" height="200" fill="navy"/></svg>'
+    })
+  );
+  await page.goto('/phones');
+  const card = page.locator('.catalog-card').filter({ hasText: '아이폰 B' });
+  const image = card.locator('.model-picture > img');
+  await image.scrollIntoViewIfNeeded();
+  await expect.poll(() => image.evaluate((img) => img.style.width)).not.toBe('');
+  for (const width of [1366, 390, 320]) {
+    await page.setViewportSize({ width, height: 900 });
+    const frame = await card.locator('.model-picture').boundingBox();
+    const photo = await image.boundingBox();
+    expect(photo.width).toBeCloseTo(photo.height, 0);
+    const height = photo.height * 0.5;
+    expect(height).toBeGreaterThan(frame.height * 0.85);
+    expect(height).toBeLessThanOrEqual(frame.height);
+    expect(Math.abs(photo.x + photo.width * 0.45 - (frame.x + frame.width / 2))).toBeLessThan(4);
+    expect(Math.abs(photo.y + photo.height * 0.475 - (frame.y + frame.height / 2))).toBeLessThan(4);
+    const compare = await page.getByRole('checkbox', { name: '아이폰 B 비교하기' }).boundingBox();
+    const detail = await card.locator('.model-detail-link').boundingBox();
+    expect(compare.x + compare.width).toBeLessThan(detail.x);
+  }
+});
