@@ -5,7 +5,7 @@ import { useResource } from '../hooks/data.js';
 import { phoneSwatch } from '../pages/phone-colors.js';
 import { api } from '../services/api.js';
 import { colorPhotoHint } from './fields.js';
-import { MediaField } from './ImageLibrary.jsx';
+import ColorPhotos from './ColorPhotos.jsx';
 
 const commonColors = ['블랙','화이트','실버','그레이','블루','그린','퍼플','핑크','골드','네이비'];
 const normalized = name => name.trim().toLowerCase();
@@ -26,7 +26,7 @@ function ColorPreview({row}) {
     {row.image && !failed ?
       <img src={row.image} alt={row.name+' 사진'} loading="lazy" onError={() => setFailed(true)}/> :
       <i className="phone-swatch" aria-hidden="true" style={{background:phoneSwatch(row.name)}}/>}
-    <div><strong>{row.name}</strong><small>{failed ? '사진 불러오기 실패' : row.image ? '색상 사진' : '대표 사진 사용'}</small></div>
+    <div><strong>{row.name}</strong><small>{failed ? '사진 불러오기 실패' : row.image ? '색상 사진 '+(row.images?.length||1)+'장' : '대표 사진 사용'}</small></div>
   </>;
 }
 
@@ -56,7 +56,7 @@ export default function ProductColors({productId, draft, setDraft, busy, setBusy
     try {
       await api('/admin/colors' + (row.id ? '/' + encodeURIComponent(row.id) : ''), remove
         ? {method:'DELETE'}
-        : {method:row.id ? 'PUT' : 'POST', body:{product_id:productId, name, image:row.image || ''}});
+        : {method:row.id ? 'PUT' : 'POST', body:{product_id:productId, name, image:row.image || '', images:row.images}});
       setDraft(null);
       setNotice(name + (remove ? ' 색상을 삭제했습니다.' : ' 색상을 저장했습니다.'));
       resource.retry();
@@ -72,8 +72,7 @@ export default function ProductColors({productId, draft, setDraft, busy, setBusy
       <legend>{draft.id ? '색상 수정' : '새 색상'}</legend>
       <label>색상명<input autoFocus required maxLength={50} value={draft.name}
         onChange={e => setDraft({...draft, name:e.target.value})}/></label>
-      <MediaField label="색상 이미지" type="picture" category="phone" value={draft.image}
-        update={image => setDraft({...draft, image})}/>
+      <ColorPhotos row={draft} setRow={setDraft}/>
       <small>{colorPhotoHint}</small>
       {error && <p className="message error" role="alert">{error}</p>}
       <div className="actions">

@@ -26,6 +26,13 @@ test('staff manage colours for one phone without submitting its draft or losing 
   await expect(colors.getByText(hint)).toBeVisible();
   await button(colors,'색상 이미지 보관함에서 선택').click();
   await button(page,'기본 휴대폰 이미지 2 선택').click();
+  await button(colors,'여러 장 선택').click();
+  await expect(button(page,'기본 휴대폰 이미지 2 선택')).toBeDisabled();
+  await button(page,'기본 휴대폰 이미지 3 선택').click();
+  await button(page,'기본 휴대폰 이미지 1 선택').click();
+  await button(page,'선택한 사진 추가').click();
+  await button(colors,'3번 사진 앞으로').click();
+  await button(colors,'3번 사진 빼기').click();
   await button(colors,'색상 저장').click();
   await expect(row('미드나잇').getByRole('img')).toHaveAttribute('src','/media/phone-1.svg');
   await expect(dialog.getByLabel('모델명',{exact:true})).toHaveValue('저장하지 않은 이름');
@@ -35,7 +42,12 @@ test('staff manage colours for one phone without submitting its draft or losing 
   await expect(row('미드나잇')).toHaveCount(0);
   await button(dialog,'닫기').click();
   await edit('갤럭시 S26');
-  await expect(row('미드나잇')).toBeVisible();
+  await expect(row('미드나잇')).toContainText('색상 사진 2장');
+  await button(row('미드나잇'),'수정').click();
+  await expect(colors.getByAltText('색상 이미지 2 미리보기')).toHaveAttribute('src','/media/phone-0.svg');
+  await button(colors,'2번 사진 앞으로').click();
+  await button(colors,'색상 저장').click();
+  await expect(row('미드나잇').getByRole('img')).toHaveAttribute('src','/media/phone-0.svg');
   await page.setViewportSize({width:320,height:700});
   await button(colors,'색상 추가').click();
   await input.fill('스타라이트');
@@ -122,4 +134,36 @@ test('other valid colour precedes the model placeholder and a late image cannot 
   await detail(page,{colors:[{name:'그린',image:'/media/missing-green.png'}]});
   await expect(badge).toHaveText('그린 선택 · 예시 사진');
   await checkZoom(page,'/media/catalog-fold.svg');
+});
+
+test('a color gallery switches photos, skips broken images, and resets after changing colors',async({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  const main='/media/phone-0.svg',first='/media/phone-1.svg',second='/media/phone-2.svg';
+  await detail(page,{image:main,colors:[
+    {name:'블랙',image:first,images:[first,'/media/missing-angle.png',second]},
+    {name:'블루',image:'/media/missing-blue.png',images:['/media/missing-blue.png',main,second]},
+    {name:'그린',image:''}
+  ]});
+  const photo=page.locator('.phone-media > .phone-photo img');
+  const strip=page.getByRole('group',{name:'블랙 사진 목록'});
+  await expect(strip.getByRole('button')).toHaveCount(2);
+  await expect(photo).toHaveAttribute('src',first);
+  await button(strip,'블랙 2번 사진').click();
+  await expect(photo).toHaveAttribute('src',second);
+  await page.locator('.phone-media > .phone-photo').click();
+  const modal=page.getByRole('dialog');
+  await expect(modal.getByRole('img')).toHaveAttribute('src',second);
+  await button(modal,'다음 사진').click();
+  await expect(modal.getByRole('img')).toHaveAttribute('src',first);
+  await page.keyboard.press('ArrowLeft');
+  await expect(modal.getByRole('img')).toHaveAttribute('src',second);
+  await page.keyboard.press('Escape');
+  await button(page,'블루').click();
+  await expect(photo).toHaveAttribute('src',main);
+  await expect(page.locator('.photo-color-badge')).toHaveText('블루');
+  await button(page,'그린').click();
+  await expect(page.locator('.phone-gallery-strip')).toHaveCount(0);
+  await button(page,'블랙').click();
+  await expect(photo).toHaveAttribute('src',first);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(390);
 });

@@ -1,0 +1,50 @@
+.phone-media:has(.phone-gallery-strip) { min-width: 0; }
+.phone-media:has(.phone-gallery-strip) > .phone-photo img {
+  max-height: clamp(280px, 100svh - 290px, 560px);
+}
+.phone-gallery-strip,
+.phone-gallery-pager {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: safe center;
+  margin-top: 10px;
+}
+.phone-gallery-strip {
+  overflow-x: auto;
+  padding: 4px;
+  scrollbar-width: thin;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+}
+.phone-gallery-strip button,
+.phone-gallery-pager button {
+  display: grid;
+  place-items: center;
+  padding: 4px;
+  background: white;
+  border: 1px solid #d7dfea;
+  border-radius: 10px;
+  color: #192536;
+  cursor: pointer;
+}
+.phone-gallery-strip button {
+  flex: 0 0 60px;
+  height: 60px;
+  scroll-snap-align: center;
+}
+.phone-gallery-strip img { width: 48px; height: 48px; object-fit: contain; }
+.phone-gallery-strip button[aria-pressed="true"] {
+  border-color: #b46900;
+  box-shadow: inset 0 0 0 2px #ffb300;
+}
+.phone-gallery-pager { gap: 16px; font-variant-numeric: tabular-nums; }
+.phone-gallery-pager button { width: 44px; height: 44px; border-radius: 50%; }
+.phone-viewer:has(.phone-gallery-pager) .phone-viewer-scroll { max-height: calc(72dvh - 54px); }
+.phone-viewer:has(.phone-gallery-pager) .phone-photo[aria-pressed="false"] img { max-height: calc(72dvh - 54px); }
+.phone-viewer:has(.phone-gallery-pager) .phone-photo > span { bottom: 74px; }
+@media (max-width: 700px) {
+  .phone-media:has(.phone-gallery-strip) > .phone-photo img { max-height: min(37svh, 320px); }
+  .phone-gallery-strip button { flex-basis: 52px; height: 52px; }
+  .phone-gallery-strip img { width: 40px; height: 40px; }
+}

@@ -6,7 +6,9 @@ import { useParams,useSearchParams } from 'react-router-dom';
 import {api} from '../services/api.js';
 import { useResource } from '../hooks/data.js';
 import { useSite } from '../layouts/SiteLayout.jsx';
-import { ZoomIn,ZoomOut } from 'lucide-react';
+import {colorPhotos} from '../../../shared/color-photos.js';
+import './phone-gallery.css';
+import { ChevronLeft,ChevronRight,ZoomIn,ZoomOut } from 'lucide-react';
 import { Breadcrumb,Modal,Section,Status } from '../components/common.jsx';
 import { estimate,bestEstimate,isPublicPhone } from '../../../shared/quote.js';
 import QuoteHelp,{QuoteHelpScope} from '../components/QuoteHelp.jsx';
@@ -107,14 +109,24 @@ function PurchaseOptions({label,options,selected,onSelect,hints,help,comparison,
     {children}
   </fieldset>;
 }
-/** @param {{item: import('../../../shared/quote.js').PhoneProduct, color: string}} props */
-function PhonePhoto({item,color}) {
+/** @param {{item: import('../../../shared/quote.js').PhoneProduct, color: string, photo:string, onPhoto:(url:string)=>void}} props */
+function PhonePhoto({item,color,photo,onPhoto}) {
   const placeholder=/폴드|fold/i.test(item.name)?'/media/catalog-fold.svg':'/media/catalog-phone.svg';
-  const selected=item.colors.find(entry=>entry.name===color)?.image?.trim();
-  const main=item.image?.trim();
   const [failed,setFailed]=useState(()=>new Set());
-  const target=[selected,main,...item.colors.map(entry=>entry.image?.trim())]
-    .find(url=>url&&!failed.has(url))||placeholder;
+  const photos=colorPhotos(item.colors.find(entry=>entry.name===color)).filter(url=>!failed.has(url));
+  const index=Math.max(0,photos.indexOf(photo));
+  const selected=photos[index];
+  const main=item.image?.trim();
+  const target=selected||[main,...item.colors.flatMap(colorPhotos)].find(url=>url&&!failed.has(url))||placeholder;
+  const strip=useRef(/** @type {HTMLDivElement|null} */ (null));
+  useEffect(()=>{
+    const track=strip.current;
+    const current=track?.querySelector('button[aria-pressed="true"]');
+    if(track&&current){
+      const bounds=track.getBoundingClientRect(), rect=current.getBoundingClientRect();
+      if(rect.left<bounds.left||rect.right>bounds.right)track.scrollLeft+=rect.left-bounds.left+(rect.width-bounds.width)/2;
+    }
+  },[selected]);
   // Keep the last loaded photo visible until the current selection is ready.
   const [loaded,setLoaded]=useState(placeholder);
   const src=failed.has(loaded)?placeholder:loaded;
@@ -127,7 +139,7 @@ function PhonePhoto({item,color}) {
     return ()=>{next.onload=null;next.onerror=null;};
   },[target,src]);
   const fallback=()=>{if(src!==placeholder)setFailed(prior=>new Set(prior).add(src));};
-  const pictured=item.colors.find(entry=>entry.image?.trim()===src)?.name;
+  const pictured=item.colors.find(entry=>colorPhotos(entry).includes(src))?.name;
   const caption=src===selected?color:src===placeholder?'예시 사진':src===main?'대표 사진':pictured+' 사진';
   const label=[item.name,caption].filter(Boolean).join(' ');
   const badge=src!==target?'사진 불러오는 중…':src===selected?color:color+' 선택 · '+caption;
@@ -138,7 +150,18 @@ function PhonePhoto({item,color}) {
   useEffect(()=>{
     const area=viewport.current;
     if(zoomed&&area)area.scrollTo((area.scrollWidth-area.clientWidth)/2,(area.scrollHeight-area.clientHeight)/2);
-  },[zoomed]);
+  },[zoomed,src]);
+  useEffect(()=>{
+    if(view==='closed'||photos.length<2)return;
+    /** @param {KeyboardEvent} event */
+    function navigate(event) {
+      if(event.key!=='ArrowLeft'&&event.key!=='ArrowRight')return;
+      event.preventDefault();
+      onPhoto(photos[(index+(event.key==='ArrowLeft'?-1:1)+photos.length)%photos.length]);
+    }
+    window.addEventListener('keydown',navigate);
+    return ()=>window.removeEventListener('keydown',navigate);
+  },[view,photos,index,onPhoto]);
   function open() {
     setView(window.matchMedia('(max-width: 700px)').matches?'zoom':'fit');
   }
@@ -146,12 +169,23 @@ function PhonePhoto({item,color}) {
     setView('closed');
     requestAnimationFrame(()=>trigger.current?.focus({preventScroll:true}));
   }
+  const pager=photos.length>1&&<div className="phone-gallery-pager">
+    <button type="button" aria-label="이전 사진" onClick={()=>onPhoto(photos[(index+photos.length-1)%photos.length])}><ChevronLeft size={19} aria-hidden="true"/></button>
+    <span aria-live="polite">{index+1} / {photos.length}</span>
+    <button type="button" aria-label="다음 사진" onClick={()=>onPhoto(photos[(index+1)%photos.length])}><ChevronRight size={19} aria-hidden="true"/></button>
+  </div>;
   return <div className="phone-media">
     <button type="button" className="phone-photo" ref={trigger} aria-label={label+' 사진 확대'} aria-haspopup="dialog" onClick={open}>
       <img key={src} src={src} onError={fallback} alt={label}/>
       {color&&<strong className="photo-color-badge" aria-live="polite">{badge}</strong>}
       <span aria-hidden="true"><ZoomIn size={20}/></span>
     </button>
+    {photos.length>1&&<div className="phone-gallery-strip" ref={strip} role="group" aria-label={color+' 사진 목록'}>
+      {photos.map((url,i)=><button type="button" key={url} aria-label={color+' '+(i+1)+'번 사진'} aria-pressed={url===selected}
+        onClick={()=>onPhoto(url)}>
+        <img src={url} alt="" onError={()=>setFailed(prior=>new Set(prior).add(url))}/>
+      </button>)}
+    </div>}
     {item.description&&<FormattedText text={item.description}/>}
     {view!=='closed'&&<Modal className="phone-viewer" title={label} onClose={close}>
       <div className="phone-viewer-scroll" ref={viewport}>
@@ -161,6 +195,7 @@ function PhonePhoto({item,color}) {
           <span aria-hidden="true">{zoomed?<ZoomOut size={20}/>:<ZoomIn size={20}/>}</span>
         </button>
       </div>
+      {pager}
     </Modal>}
   </div>;
 }
@@ -193,7 +228,7 @@ function Calculator({item,retry}) {
     return initialQuote(linked.length?linked:item.offers,initialMonths,term==='24'||term==='36');
   });
   const [selection,setSelection]=useState(/** @type {import('../../../shared/quote.js').PhoneSelection} */ (preset.selection));
-  const [color,setColor]=useState(item.colors[0]?.name||'');
+  const [{color,photo},setGallery]=useState({color:item.colors[0]?.name||'',photo:''});
   const [mode,setMode]=useState(/** @type {import('../../../shared/quote.js').DiscountMode} */ (preset.mode));
   const [months,setMonths]=useState(/** @type {import('../../../shared/quote.js').InstallmentMonths} */ (initialMonths));
   const planId=useId();
@@ -243,7 +278,7 @@ function Calculator({item,retry}) {
     summary:{model:item.name,storage:selection.storage,carrier:selection.carrier,plan:row?.plan,monthly:result?.monthly,
       pending:result?.pending,configured:Boolean(row)},
     quoteInput:{productId:item.id,color,selection,offerId:row?.id,version:row?.version,mode,months},
-    resetConditions(){setSelection({});setColor(item.colors[0]?.name||'');setMode('support');setMonths(24);},
+    resetConditions(){setSelection({});setGallery({color:item.colors[0]?.name||'',photo:''});setMode('support');setMonths(24);},
     onQuoteChanged:retry
   }),[item,color,selection,hasOffers,row,mode,months,result,retry]);
   useEffect(()=>{
@@ -253,10 +288,10 @@ function Calculator({item,retry}) {
   },[setPhone,canConsult,phoneRequest]);
   const joins={기기변경:settings.join_change,신규가입:settings.join_new,번호이동:settings.join_port};
   return <div className="phone-detail">
-    <PhonePhoto item={item} color={color}/>
+    <PhonePhoto item={item} color={color} photo={photo} onPhoto={url=>setGallery({color,photo:url})}/>
     <div>
       <section className="form-panel purchase-panel" aria-labelledby="purchase-heading"><h2 id="purchase-heading">구매 조건 선택</h2>
-      {item.colors.length>0&&<PurchaseOptions label="색상" options={item.colors.map(({name})=>[name,name])} selected={color} onSelect={setColor}/>}
+      {item.colors.length>0&&<PurchaseOptions label="색상" options={item.colors.map(({name})=>[name,name])} selected={color} onSelect={name=>setGallery({color:name,photo:''})}/>}
       {hasOffers&&selectors.map(([key,label],level)=>{
         const choices=options(level,selection);
         if(key==='plan_id')choices.sort((a,b)=>a.fee-b.fee||a.plan.localeCompare(b.plan,'ko'));

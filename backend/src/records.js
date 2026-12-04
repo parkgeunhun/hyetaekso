@@ -1,3 +1,4 @@
+import {parseColorPhotos, saveColorPhotos} from './color-photos.js';
 import {documentImages,normalizeDocument} from '../../shared/rich-document.js';
 import { officialEndpoints, officialEndpoint } from './carrier-support.js';
 import { ApiError, invalid, text, money, choice, mediaUrl, pictureUrl } from './security.js';
@@ -75,6 +76,8 @@ export async function saveRecord(db,table,input,id) {
   id=id?text(id,'관리 코드',64):crypto.randomUUID();
   if (!/^[\w-]+$/.test(id)) throw invalid('관리 코드를 확인해 주세요.');
   const fields=Object.fromEntries(Object.entries(definitions[table]).map(([key,parse])=>[key,parse(input[key])]));
+  const images=table==='colors'&&Object.hasOwn(input,'images')?parseColorPhotos(input.images):undefined;
+  if(images)fields.image=images[0]??'';
   const layers=table==='banners'&&Object.hasOwn(input,'layers')?validateBannerLayers(input.layers):undefined;
   if (table==='banners') {
     if (fields.enabled && !fields.image) throw invalid('배너 파일을 선택해 주세요.');
@@ -106,10 +109,11 @@ export async function saveRecord(db,table,input,id) {
   if(table==='products')fields.description=text(normalizeDocument(fields.description),'설명',10000,false);
   const embedded=documentImages(fields.body,fields.description);
   if (fields.image||fields.mobile||table==='banners'||embedded.length) {
-    await lockMediaReferences(db,fields.image,fields.mobile,table==='banners'?fields.link:null,...embedded);
+    await lockMediaReferences(db,fields.image,fields.mobile,table==='banners'?fields.link:null,...embedded,...(images?.slice(1)??[]));
   }
   if (table==='content') fields.created_at=(await db.all('SELECT created_at FROM content WHERE id=?',[id]))[0]?.created_at??Date.now();
   await replace(db,table,id,fields);
+  if(images)await saveColorPhotos(db,id,images);
   if (layers===null) await db.run('DELETE FROM banner_text WHERE id=?',[id]);
   else if (layers!==undefined) await replace(db,'banner_text',id,{value:JSON.stringify(layers)});
   if (table==='products'&&Array.isArray(input.categories)) {
@@ -117,5 +121,5 @@ export async function saveRecord(db,table,input,id) {
     await db.run('DELETE FROM product_categories WHERE product_id=?',[id]);
     for (const category of new Set(input.categories)) await db.run('INSERT INTO product_categories(product_id,category_id) VALUES(?,?)',[id,text(category,'카테고리',64)]);
   }
-  return {id,...fields,...(layers!==undefined?{layers}:{})};
+  return {id,...fields,...(images?{images}:{}),...(layers!==undefined?{layers}:{})};
 }
