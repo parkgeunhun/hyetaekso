@@ -16,6 +16,8 @@ export async function isPublishedMedia(db,key,origin) {
     WHERE ${publicPhoneSql} AND p.image<>''
     UNION ALL SELECT c.image FROM colors c JOIN products p ON p.id=c.product_id JOIN manufacturers m ON m.id=p.manufacturer_id
     WHERE ${publicPhoneSql} AND c.image<>''
+    UNION ALL SELECT f.image FROM color_photos f JOIN colors c ON c.id=f.color_id
+      JOIN products p ON p.id=c.product_id JOIN manufacturers m ON m.id=p.manufacturer_id WHERE ${publicPhoneSql}
     UNION ALL SELECT image FROM banners WHERE enabled=1 AND image<>''
     UNION ALL SELECT mobile FROM banners WHERE enabled=1 AND mobile<>''
     UNION ALL SELECT link FROM banners WHERE enabled=1 AND link<>''

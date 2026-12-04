@@ -24,6 +24,7 @@ async function mediaReferences(db) {
     UNION ALL SELECT link, title, 'banner', 'link', '홈 배너 이동 주소' FROM banners WHERE link LIKE '%/api/media/%'
     UNION ALL SELECT image, name, 'phone', 'image', '휴대폰 상품' FROM products WHERE image<>''
     UNION ALL SELECT c.image, p.name, 'phone', 'image', '휴대폰 색상' FROM colors c JOIN products p ON c.product_id=p.id WHERE c.image<>''
+    UNION ALL SELECT f.image, p.name, 'phone', 'image', '휴대폰 색상' FROM color_photos f JOIN colors c ON f.color_id=c.id JOIN products p ON c.product_id=p.id
     UNION ALL SELECT image, title, CASE WHEN category='service:mobility' THEN 'car' ELSE 'other' END, 'image', '게시물' FROM content WHERE image<>''`);
   const addEmbedded=(value,label,location)=>{
     for(const url of documentImages(value))references.push({url,label,category:'other',kind:'image',location});

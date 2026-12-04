@@ -266,7 +266,7 @@ async function scenario(db) {
     requestKey:crypto.randomUUID(),
     product:{manufacturer_id:manufacturer.id,name:'일괄 등록 휴대폰',status:'published',categories:[category.id]},
     capacities:[{key:'256',name:'256 GB',price:1200000}],
-    colors:[{name:'검증 색상',image:'/media/phone-0.svg'}],
+    colors:[{name:'검증 색상',image:'/media/phone-0.svg',images:['/media/phone-0.svg','/media/phone-1.svg','/media/phone-2.svg']}],
     offers:[{capacityKey:'256',plan_id:plan.id,join_type:'기기변경',extra:150000}]
   };
   const invalidRegistration={...registration,offers:[{...registration.offers[0],capacityKey:'missing'}]};
@@ -287,6 +287,23 @@ async function scenario(db) {
   assert.equal(adminColor.product_name,'일괄 등록 휴대폰');
   assert.equal(adminColor.name,savedPhone.colors[0].name);
   assert.equal(adminColor.image,savedPhone.colors[0].image);
+  const gallery=registration.colors[0].images;
+  assert.deepEqual(adminColor.images,gallery);
+  assert.deepEqual(savedPhone.colors[0].images,gallery);
+  const colorPath='/admin/colors/'+adminColor.id;
+  const updatePhotos=images=>request(colorPath,'PUT',{...adminColor,images});
+  const getPhotos=async()=> (await request('/products/'+registered.data.id)).data.colors[0];
+  const reordered=[gallery[2],gallery[0]];
+  assert.equal((await updatePhotos(reordered)).data.image,gallery[2]);
+  const legacy={product_id:adminColor.product_id,name:adminColor.name,image:gallery[2]};
+  assert.equal((await request(colorPath,'PUT',legacy)).status,200);
+  for(const bad of [[gallery[0],gallery[0]],[''],[gallery[0],'/video.mp4'],gallery[0],Array.from({length:11},(_,i)=>'/'+i+'.png')]){
+    assert.equal((await updatePhotos(bad)).status,400);
+  }
+  assert.deepEqual((await getPhotos()).images,reordered);
+  assert.equal((await updatePhotos([])).status,200);
+  assert.deepEqual(await getPhotos(),{name:adminColor.name,image:'',images:[]});
+  assert.equal((await updatePhotos(gallery)).status,200);
   const savedAdminPhone=(await request('/admin/products')).data.find(item=>item.id===registered.data.id);
   assert.deepEqual(savedAdminPhone.categories,[category.id]);
   const listOffers=async()=> (await request('/admin/offers')).data.filter(item=>item.product_id===registered.data.id);
@@ -390,7 +407,7 @@ test('legacy preview configuration does not hide published products from visitor
     await saveRecord(db,'products',{manufacturer_id:manufacturer.id,name:'비공개 모델',status:'draft',image:privateCover});
     await saveRecord(db,'capacities',{product_id:product.id,name:'512GB',price:1450000});
     await saveRecord(db,'capacities',{product_id:product.id,name:'256GB',price:1200000});
-    await saveRecord(db,'colors',{product_id:product.id,name:'블랙',image:cover});
+    const color=await saveRecord(db,'colors',{product_id:product.id,name:'블랙',image:cover});
     const response=await request('/api/products');
     assert.equal(response.status,200);
     const {items}=await response.json();
@@ -404,6 +421,11 @@ test('legacy preview configuration does not hide published products from visitor
     assert.equal(image.headers.get('cache-control'),'private, no-store');
     assert.deepEqual(Buffer.from(await image.arrayBuffer()),bytes);
     assert.equal((await request(cover,'HEAD')).status,200);
+    assert.equal((await request(privateCover)).status,404);
+    await saveRecord(db,'colors',{...color,images:[cover,privateCover]},color.id);
+    assert.equal((await request(privateCover)).status,200);
+    await db.run('DELETE FROM colors WHERE id=?',[color.id]);
+    assert.deepEqual(await db.all('SELECT * FROM color_photos WHERE color_id=?',[color.id]),[]);
     assert.equal((await request(privateCover)).status,404);
     assert.equal((await request('/api/products/'+product.id)).status,200);
     assert.equal((await request('/api/site')).status,200);

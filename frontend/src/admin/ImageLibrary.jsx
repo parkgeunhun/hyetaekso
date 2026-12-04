@@ -19,7 +19,7 @@ function CategoryOptions({all}) {
   </>;
 }
 
-function Gallery({initialCategory,kind,onSelect,onEdit,onArchived}) {
+function Gallery({initialCategory,kind,onSelect,onEdit,onArchived,multiple}) {
   const [category,setCategory]=useState(initialCategory);
   const [filterKind,setFilterKind]=useState(kind);
   const [query,setQuery]=useState('');
@@ -99,7 +99,12 @@ function Gallery({initialCategory,kind,onSelect,onEdit,onArchived}) {
             <small>{item.inUse?'사용 중':item.source==='builtin'?'기본 제공':item.source==='reference'?'사이트 참조':mediaCategories[item.category]}</small>
             {!onSelect&&item.source==='upload'&&<CopyCode code={item.id} label={item.label}/>}
           </div>
-          {onSelect?<button className="btn" type="button" aria-label={item.label+' 선택'} onClick={()=>onSelect(item.url)}>선택</button>:
+          {multiple ? <button type="button" className={'btn'+(multiple.urls.includes(item.url)?' primary':'')}
+            aria-label={item.label+' 선택'} aria-pressed={multiple.urls.includes(item.url)}
+            disabled={multiple.exclude.includes(item.url)||(!multiple.urls.includes(item.url)&&multiple.urls.length>=multiple.limit)}
+            onClick={()=>multiple.toggle(item.url)}>
+            {multiple.exclude.includes(item.url)?'등록됨':multiple.urls.includes(item.url)?(multiple.urls.indexOf(item.url)+1)+'번째 선택됨':'선택'}
+          </button> : onSelect?<button className="btn" type="button" aria-label={item.label+' 선택'} onClick={()=>onSelect(item.url)}>선택</button>:
             item.source==='upload'&&<div className="media-card-actions">
               <button className="btn" type="button" aria-label={item.label+' 이름·분류 수정'} onClick={()=>onEdit(item)}>수정</button>
               <button className="btn" type="button" aria-label={item.label+' 삭제'} onClick={()=>confirmDelete([item])}>삭제</button>
@@ -133,7 +138,9 @@ export function MediaField({label,value,update,type,category}) {
   </div>;
 }
 
-export function MediaPicker({type,category,onSelect,onClose,canUpload=false}) {
+export function MediaPicker({type,category,onSelect,onClose,canUpload=false,multiple=null}) {
+  const [urls,setUrls]=useState([]);
+  const toggle=url=>setUrls(current=>current.includes(url)?current.filter(item=>item!==url):[...current,url]);
   const [busy,setBusy]=useState(false),[error,setError]=useState('');
   async function upload(event) {
     const input=event.target,file=input.files?.[0];
@@ -150,7 +157,10 @@ export function MediaPicker({type,category,onSelect,onClose,canUpload=false}) {
       {busy&&<p role="status">보관함에 업로드하고 있습니다.</p>}
       {error&&<p className="message error" role="alert">{error}</p>}
     </div>}
-    {!busy&&<Gallery initialCategory={category} kind={kind} onSelect={onSelect}/>}
+    {!busy&&<Gallery initialCategory={category} kind={kind} onSelect={onSelect} multiple={multiple&&{...multiple,urls,toggle}}/>}
+    {multiple&&<div className="photo-selection-bar"><small>선택한 순서대로 추가됩니다. ({urls.length}/{multiple.limit})</small>
+      <button className="btn primary" type="button" disabled={!urls.length} onClick={()=>multiple.onAdd(urls)}>선택한 사진 추가</button>
+    </div>}
   </Modal>,document.body);
 }
 

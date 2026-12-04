@@ -35,7 +35,8 @@ try {
 
   const storedKeys = new Set((await db.all('SELECT id FROM media_files')).map(row => row.id));
   const references = await db.all(`SELECT image AS url FROM banners UNION SELECT mobile AS url FROM banners
-    UNION SELECT image AS url FROM products UNION SELECT image AS url FROM colors UNION SELECT image AS url FROM content`);
+    UNION SELECT image AS url FROM products UNION SELECT image AS url FROM colors
+    UNION SELECT image AS url FROM color_photos UNION SELECT image AS url FROM content`);
   const appearance = await db.all("SELECT value FROM settings WHERE id LIKE 'appearance:%'");
   for (const row of appearance) {
     const {image, mobile} = JSON.parse(row.value);

@@ -1,3 +1,4 @@
+import {listColors} from './color-photos.js';
 import {isPublicPhone} from '../../shared/quote.js';
 import {contactPreference} from '../../shared/consultation.js';
 import {Buffer} from 'node:buffer';
@@ -317,8 +318,9 @@ export async function handleApi(request,env,db,dependencies={}) {
         const links=await db.all('SELECT * FROM product_categories');
         return json(rows.map(row=>({...row,categories:links.filter(link=>link.product_id===row.id).map(link=>link.category_id)})));
       }
-      if(action==='capacities'||action==='colors') {
-        return json(await db.all('SELECT c.*, p.name AS product_name FROM '+action+' c LEFT JOIN products p ON p.id=c.product_id ORDER BY p.name, c.name, c.id LIMIT 2000'));
+      if(action==='colors')return json(await listColors(db));
+      if(action==='capacities') {
+        return json(await db.all('SELECT c.*, p.name AS product_name FROM capacities c LEFT JOIN products p ON p.id=c.product_id ORDER BY p.name, c.name, c.id LIMIT 2000'));
       }
       if(action==='plans') return json(await db.all('SELECT p.*,c.name AS carrier,d.networks,d.allowance FROM plans p JOIN carriers c ON c.id=p.carrier_id LEFT JOIN carrier_plan_details d ON d.id=p.id ORDER BY c.name,p.name,p.fee,p.id LIMIT 2000'));
       if(action==='supports') return json(await listAdminSupports(db));
