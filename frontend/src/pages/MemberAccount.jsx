@@ -1,4 +1,5 @@
-import {ArrowRight,UserRound,Mail,KeyRound} from 'lucide-react';
+import './account-entry.css';
+import {ArrowRight,UserRound,Mail,KeyRound,LogIn,UserRoundPlus,ClipboardList} from 'lucide-react';
 import {RecordDate,StatusBadge} from '../components/RecordUI.jsx';
 import {FormattedText} from '../components/RichText.jsx';
 import {plainText} from '../../../shared/rich-document.js';
@@ -56,8 +57,26 @@ export function ApplicationPage() {
   return <Section title="신청 상세" className="narrow"><Status resource={resource}/>{resource.data&&<ReceiptDocument row={resource.data}/>}
     {resource.error?.status===401&&<Link to="/login">회원 로그인</Link>} <div className="actions"><Link className="btn" to="/lookup">상담 조회</Link><Link className="btn" to="/account">내 계정</Link></div></Section>;
 }
+const accountActions=[
+  ['/login','회원 로그인','내 신청 내역과 받은 메시지를 확인하세요.',LogIn],
+  ['/register','회원가입','회원으로 가입하고 상담 내역을 한곳에서 관리하세요.',UserRoundPlus],
+  ['/lookup','비회원 상담 조회','신청번호와 연락처로 진행 상황을 확인하세요.',ClipboardList]
+];
+
+function AccountEntry() {
+  return <nav className="account-entry" aria-label="계정 및 상담 조회">
+    {accountActions.map(([path,label,description,Icon])=><Link to={path} key={path} aria-label={label}>
+      <span className="account-entry-icon"><Icon size={22} aria-hidden="true"/></span>
+      <span><strong>{label}</strong><small>{description}</small></span>
+      <ArrowRight size={18} aria-hidden="true"/>
+    </Link>)}
+  </nav>;
+}
+
 export function MemberAccount() {
-  const session=useResource('/members/session'), member=session.data?.member;
+  const session=useResource('/members/session');
+  const profile=session.data?.member;
+  const member=!session.error&&profile?.email?profile:null;
   const apps=useResource(member?'/members/applications':null),messages=useResource(member?'/members/messages':null);
   const [feedback,setFeedback]=useState(''),[busy,setBusy]=useState(false);
   async function act(path,method,body,success) {
@@ -65,9 +84,11 @@ export function MemberAccount() {
     try{await api('/members/'+path,{method,body});setFeedback(success);session.retry();messages.retry();return true;}
     catch(e){setFeedback(e.message);return false;}finally{setBusy(false);}
   }
-  return <Section title="내 계정" className="narrow account-page"><Status resource={session}/>
+  return <Section title="내 계정" className="narrow account-page" reveal={false}>
+    {session.loading&&<p role="status" className="message">로그인 정보를 확인하고 있습니다.</p>}
+    {session.error&&<div role="alert" className="message error">로그인 정보를 확인하지 못했습니다. <button className="btn" type="button" onClick={session.retry}>다시 시도</button></div>}
     {feedback&&<p role="status">{feedback}</p>}
-    {session.data&&!member&&<p><Link to="/login">회원 로그인</Link> · <Link to="/register">회원가입</Link> · <Link to="/lookup">비회원 상담 조회</Link></p>}
+    {!session.loading&&!member&&<AccountEntry/>}
     {member&&<>
       <div className="account-profile"><div><strong>{member.name} 님</strong><span>{member.email}</span></div><button className="btn" disabled={busy} onClick={()=>act('logout','POST',undefined,'로그아웃했습니다.')}>로그아웃</button></div>
       <section><h2>내 신청 내역</h2><Status resource={apps}/>{apps.data?.length===0&&<p>계정으로 접수한 상담이 없습니다.</p>}

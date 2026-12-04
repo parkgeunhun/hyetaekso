@@ -9,7 +9,7 @@ const carrierOrder=name=>({SKT:0,KT:1,'LG U+':2})[carrierName(name)]??3;
 const normalize=value=>value.toLowerCase().replace(/[\s·]+/g,'');
 const compareFee=(a,b)=>a.fee-b.fee||a.name.localeCompare(b.name,'ko')||a.id.localeCompare(b.id);
 
-export default function OfferMatrix({rows,drafts,refs,options,scope,setScope,stage,disabled,create}) {
+export default function OfferMatrix({rows,drafts,refs,options,scope,setScope,stage,disabled,create,onDuplicate}) {
   const index=useMemo(()=>indexOffers(rows,drafts,refs.plans),[rows,drafts,refs.plans]);
   const carriers=useMemo(()=>refs.carriers.filter(c=>carrierOrder(c.name)<3||options.plans.some(p=>p.carrier_id===c.id))
     .sort((a,b)=>carrierOrder(a.name)-carrierOrder(b.name)),[refs.carriers,options.plans]);
@@ -44,7 +44,20 @@ export default function OfferMatrix({rows,drafts,refs,options,scope,setScope,sta
           </button>;
         })}
       </div>
-      {carrier&&<MatrixGrid key={cap.id+':'+carrier.id} {...{group,cap,carrier,plans,stage,create,drafts,index}} capacities={options.capacities}/>}
+      {group.duplicate?<div className="message error" role="alert">
+        <strong>같은 요금제와 가입 유형이 중복됩니다.</strong>
+        <p>목록에서 아래 조건을 수정하거나 변경을 취소해 주세요.</p>
+        <div className="offer-conflicts">
+          {[...group.duplicates.entries()].map(([key,conflict])=>{
+            const name=refs.plans.find(p=>p.id===conflict.planId)?.name??group.cells.get(key).row.plan;
+            const condition=name+' · '+conflict.join;
+            return <button type="button" className="btn" key={key}
+              onClick={()=>onDuplicate({ids:conflict.ids,label:[cap.label,carrier.name,condition].join(' · ')})}>
+              {condition} ({conflict.ids.length}건) · 목록에서 보기
+            </button>;
+          })}
+        </div>
+      </div>:carrier&&<MatrixGrid key={cap.id+':'+carrier.id} {...{group,cap,carrier,plans,stage,create,drafts,index}} capacities={options.capacities}/>}
     </>}
   </fieldset>;
 }
@@ -115,7 +128,6 @@ function MatrixGrid({cap,carrier,group,plans,stage,create,drafts,index,capacitie
       if(input){event.preventDefault();input.focus();input.select();return;}
     }
   }
-  if(group.duplicate)return <p className="message error" role="alert">같은 요금제와 가입 유형이 중복됩니다. 기존 목록 보기에서 해당 조건을 수정하거나 변경을 취소해 주세요.</p>;
   return <>
     <div className="matrix-mapping">
       <span>공개 조회 매핑</span>

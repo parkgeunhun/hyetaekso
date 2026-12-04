@@ -108,6 +108,33 @@ test('swatches, photo labels and zoom follow the selected colour and the loaded 
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(390);
 });
 
+test('saving a new phone keeps its modal open for immediate color editing',async({page,staffCookies,baseURL})=>{
+  await page.context().addCookies(staffCookies);
+  await page.goto('/admin/products');
+  await button(page,'기종만 빠른 등록').click();
+  const dialog=page.getByRole('dialog',{name:'휴대폰 상품 등록'});
+  await expect(dialog).toContainText('기종을 먼저 저장하면 이 화면 아래에서 바로 색상과 사진을 등록할 수 있어요.');
+  await dialog.getByRole('combobox',{name:'제조사',exact:true}).selectOption('samsung');
+  await dialog.getByLabel('모델명',{exact:true}).fill('빠른 등록 확인 모델');
+  const response=page.waitForResponse(r=>r.url().endsWith('/api/admin/products')&&r.request().method()==='POST');
+  await button(dialog,'저장').click();
+  const saved=await response;
+  expect(saved.status()).toBe(201);
+  const {id}=await saved.json();
+  try {
+    const edit=page.getByRole('dialog',{name:'휴대폰 상품 수정'});
+    const colors=edit.getByRole('region',{name:'이 휴대폰의 색상·사진'});
+    await expect(colors).toBeInViewport();
+    await button(colors,'블랙').click();
+    await expect(colors.getByRole('article',{name:'블랙'})).toBeVisible();
+    await button(edit,'닫기').click();
+    const records=await (await page.request.get('/api/admin/colors')).json();
+    expect(records.some(row=>row.product_id===id&&row.name==='블랙')).toBe(true);
+  } finally {
+    await page.request.delete('/api/admin/products/'+id,{headers:{origin:baseURL}});
+  }
+});
+
 test('other valid colour precedes the model placeholder and a late image cannot undo a newer selection',async({page})=>{
   let release;
   const delayed=new Promise(resolve=>{release=resolve;});

@@ -1,3 +1,4 @@
+import {isTestPost} from '../../shared/public-board.js';
 import {publicPhoneSql} from './catalog.js';
 import {documentImages} from '../../shared/rich-document.js';
 import { appearance } from './appearance.js';
@@ -21,9 +22,10 @@ export async function isPublishedMedia(db,key,origin) {
     UNION ALL SELECT image FROM banners WHERE enabled=1 AND image<>''
     UNION ALL SELECT mobile FROM banners WHERE enabled=1 AND mobile<>''
     UNION ALL SELECT link FROM banners WHERE enabled=1 AND link<>''
-    UNION ALL SELECT image FROM content WHERE status='published' AND image<>''`);
+    `);
   if(references.some(({url})=>matches(url)))return true;
-  const articles=await db.all("SELECT body FROM content WHERE status='published' AND body LIKE ?",['%/api/media/'+key+'%']);
-  if(articles.some(({body})=>documentImages(body).some(matches)))return true;
+  const pattern='%/api/media/'+key+'%';
+  const articles=await db.all("SELECT kind,title,image,body FROM content WHERE status='published' AND (image<>'' OR body LIKE ?)",[pattern]);
+  if(articles.some(row=>!isTestPost(row)&&(matches(row.image)||documentImages(row.body).some(matches))))return true;
   return Object.values(await appearance(db)).some(value=>matches(value.image)||matches(value.mobile));
 }
