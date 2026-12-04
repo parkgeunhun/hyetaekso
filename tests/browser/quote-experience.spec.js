@@ -211,11 +211,17 @@ test('a delayed second phone cannot inherit the previous consultation quote',asy
 });
 
 test('clearing a linked quote keeps the contact draft and removes the purchase conditions',async({page})=>{
-  await page.route('**/api/products/ux-phone',r=>r.fulfill({json:{...phone,offers:[offer]}}));
+  const colors=[{name:'블랙',image:'/media/phone-0.svg',images:['/media/phone-0.svg','/media/phone-1.svg']},
+    {name:'실버',image:'/media/phone-2.svg',images:['/media/phone-2.svg','/media/phone-3.svg']}];
+  await page.route('**/api/products/ux-phone',r=>r.fulfill({json:{...phone,colors,offers:[offer]}}));
   await page.route('**/api/product-events/ux-phone',r=>r.fulfill({status:204}));
   await page.goto('/phones/ux-phone');
   for(const name of ['SKT','기기변경','256GB'])await page.getByRole('button',{name,exact:true}).click();
   await page.getByRole('combobox',{name:'요금제',exact:true}).selectOption('standard');
+  const photo=page.locator('.phone-media > .phone-photo img');
+  await page.getByRole('button',{name:'실버',exact:true}).click();
+  await page.getByRole('button',{name:'실버 2번 사진'}).click();
+  await expect(photo).toHaveAttribute('src','/media/phone-3.svg');
   const dock=page.getByRole('complementary',{name:'견적 요약'});
   await dock.getByRole('link').click();
   const dialog=page.getByRole('dialog');
@@ -228,6 +234,7 @@ test('clearing a linked quote keeps the contact draft and removes the purchase c
   await expect(dialog.getByLabel('상담 유형')).toHaveValue('휴대폰');
   await dialog.getByRole('button',{name:'닫기'}).click();
   await expect(dock).toContainText('조건 선택 전');
+  await expect(photo).toHaveAttribute('src','/media/phone-0.svg');
 });
 
 test('catalog chips clear individually and empty search offers ranked models',async({page})=>{
