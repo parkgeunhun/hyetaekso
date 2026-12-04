@@ -104,7 +104,7 @@ test('home prioritizes phones and links to the manufacturer filter for available
   await expect(catalog.getByRole('link', {name:'휴대폰 전체보기'})).toBeVisible();
 });
 
-test('home service photos load for every category and respond to pointer, keyboard and reduced motion', async ({page}) => {
+test('home service miniatures load for every category and respond to pointer, keyboard and reduced motion', async ({page}) => {
   await page.emulateMedia({reducedMotion:'no-preference'});
   await page.setViewportSize({width:1280,height:900});
   await page.route('**/api/site', route => route.fulfill({json:{
@@ -117,8 +117,8 @@ test('home service photos load for every category and respond to pointer, keyboa
   await gallery.scrollIntoViewIfNeeded();
   await expect(photos).toHaveCount(defaultNavigation.length);
   expect(await photos.evaluateAll(images=>images.map(image=>image.getAttribute('src'))))
-    .toEqual(defaultNavigation.map(({slug})=>'/media/service-showroom/'+slug+'.webp'));
-  await expect.poll(()=>photos.evaluateAll(images=>images.every(image=>image.complete&&image.naturalWidth>0))).toBe(true);
+    .toEqual(defaultNavigation.map(({slug})=>'/media/service-miniatures/'+slug+'.webp'));
+  await expect.poll(()=>photos.evaluateAll(images=>images.every(image=>image.complete&&image.naturalWidth===192&&image.naturalHeight===192))).toBe(true);
   await expect(links.locator('strong svg')).toHaveCount(0);
 
   const first=links.first(), second=links.nth(1);
@@ -135,9 +135,16 @@ test('home service photos load for every category and respond to pointer, keyboa
   await expect(second.locator('.service-photo')).not.toHaveCSS('transform','none');
   await page.emulateMedia({reducedMotion:'reduce'});
   await expect(second.locator('.service-photo')).toHaveCSS('transform','none');
-  await page.setViewportSize({width:320,height:740});
-  expect(await gallery.evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length)).toBe(2);
-  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+  const columns=()=>gallery.evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length);
+  expect(await columns()).toBe(5);
+  await expect(first.locator('small')).toBeVisible();
+  for(const width of [390,320]){
+    await page.setViewportSize({width,height:740});
+    expect(await columns()).toBe(4);
+    await expect(first.locator('small')).toBeHidden();
+    expect(await links.evaluateAll(nodes=>nodes.every(node=>node.clientWidth>=44&&node.scrollWidth<=node.clientWidth))).toBe(true);
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(width);
+  }
   await second.press('Enter');
   await expect(page).toHaveURL('/telecom');
 });
@@ -186,7 +193,7 @@ test('the menu editor keeps saved names, order and visibility in the header, hom
   await expect(nav.locator('#life-links a')).toHaveText(['공간']);
   const rental=page.locator('.service-gallery a').first();
   await expect(rental).toContainText('가전 렌탈');
-  await expect(rental.locator('img')).toHaveAttribute('src','/media/service-showroom/rental.webp');
+  await expect(rental.locator('img')).toHaveAttribute('src','/media/service-miniatures/rental.webp');
   await expect(page.locator('.service-gallery a[href="/insurance"]')).toHaveCount(0);
   await page.emulateMedia({reducedMotion:'no-preference'});
   await rental.hover();
