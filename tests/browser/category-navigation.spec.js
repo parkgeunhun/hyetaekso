@@ -5,7 +5,7 @@ test('each service is reachable and the phone catalog is one tap away on desktop
   await page.goto('/insurance');
   const nav = page.getByRole('navigation', {name: '주 메뉴'});
   const phones = nav.getByRole('link', {name: '휴대폰', exact: true});
-  for (const width of [1280, 1024, 901]) {
+  for (const width of [1280, 1181, 1061, 1024, 901]) {
     await page.setViewportSize({width, height: 900});
     await expect(nav.getByRole('link')).toHaveText(['휴대폰','인터넷·TV','가전 렌탈','고객센터','사업자 서비스','가맹안내']);
     for(const slug of ['business','franchise']) {
@@ -13,6 +13,9 @@ test('each service is reachable and the phone catalog is one tap away on desktop
       await expect(link).toBeInViewport({ratio:1});
       expect(await link.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
     }
+    const last=await nav.locator('.partner-links').boundingBox();
+    const contact=await page.locator('.header-contact').boundingBox();
+    expect(last.x+last.width,width+'px partner links must not overlap contact controls').toBeLessThanOrEqual(contact.x);
     const life=nav.getByRole('button',{name:'생활 서비스'});
     await life.click();
     for(const slug of ['moving','space','mobility','insurance']) await expect(nav.locator('.desktop-links a[href="/'+slug+'"]')).toBeInViewport();
