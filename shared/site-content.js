@@ -41,4 +41,6 @@ export const pages={
     ['실손의료보험','HeartPulse','입원·통원 의료비','보장 범위와 자기부담금 확인'],['종합보험','ShieldCheck','질병과 상해 보장','특약과 보장 한도 확인'],['자동차보험','CarFront','대인·대물·자기신체','운전자 범위와 보장 확인'],['어린이보험','Baby','성장기 질병·상해','가입 조건과 갱신 여부 확인'],['연금·노후보험','HeartHandshake','노후 생활자금','납입과 연금 수령 조건 확인']]}
 };
 export { serviceTypes } from './consultation.js';
-export const boardTitles={notice:'공지사항',faq:'자주 묻는 질문',review:'이용후기',qna:'질문답변',rental:'렌탈 상품',page:'일반 안내 게시판'};
+export const boardTitles={notice:'공지사항',faq:'자주 묻는 질문',review:'이용후기',qna:'질문답변',rental:'렌탈 상품'};
+export const supportBoards=['notice','faq','qna','review'];
+export const isServiceArticle=category=>typeof category==='string'&&category.toLowerCase().startsWith('service:')&&category.length>8;

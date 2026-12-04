@@ -1,8 +1,8 @@
 import { isPublicPhone } from '../../../shared/quote.js';
-import { plainText } from '../../../shared/rich-document.js';
+import FaqBrowser from '../components/FaqBrowser.jsx';
 import { useEffect, useId, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { pages, boardTitles, faqCategories, faqCategory } from './content.js';
+import { pages, boardTitles } from './content.js';
 import FaqTitle from '../components/FaqTitle.jsx';
 import {
   Hero,
@@ -18,7 +18,8 @@ import {
 import ServiceModelList from './ServiceModelList.jsx';
 import { useSite } from '../layouts/SiteLayout.jsx';
 import { usePublicContent, useResource } from '../hooks/data.js';
-import { BookOpen, ChevronRight, Megaphone, MessagesSquare, Star } from 'lucide-react';
+import { ArrowUpRight, ChevronDown, Megaphone } from 'lucide-react';
+import SupportNav from '../components/SupportNav.jsx';
 import {
   homeHero,
   homePromises,
@@ -633,59 +634,34 @@ function RentalItems() {
     </Section>
   ) : null;
 }
-const supportBoards = [
-  ['notice', Megaphone, '새 소식과 변경 사항'],
-  ['review', Star, '이용후기 남기기'],
-  ['qna', MessagesSquare, '질문 남기기'],
-  ['page', BookOpen, '서비스 이용 안내']
-];
-
-function SupportBoards() {
+function SupportNotice() {
   const recent = usePublicContent('/content?scope=support');
+  const notice = recent.data?.find((item) => item.kind === 'notice');
   return (
-    <nav className="support-boards wrap" aria-label="고객센터 게시판">
-      {supportBoards.map(([kind, Symbol, hint]) => {
-        const post = recent.data?.find((item) => item.kind === kind);
-        const path = '/board/' + kind;
-        return (
-          <div key={kind}>
-            <Link to={path} className="support-board-link">
-              <Symbol size={19} aria-hidden="true" />
-              {boardTitles[kind]}
-              <ChevronRight size={16} aria-hidden="true" />
-            </Link>
-            {post ? (
-              <Link className="support-latest" to={path + '/' + encodeURIComponent(post.id)}>
-                {post.title}
-              </Link>
-            ) : (
-              <span>{hint}</span>
-            )}
-          </div>
-        );
-      })}
-    </nav>
+    <aside className="wrap support-notice">
+      <Link to="/board/notice" aria-label="공지사항 전체보기">
+        <span className="notice-icon">
+          <Megaphone size={30} strokeWidth={1.8} aria-hidden="true" />
+        </span>
+        <div>
+          <h2>공지사항</h2>
+          <p>{notice?.title || '새로운 소식과 서비스 변경 사항을 확인하세요.'}</p>
+        </div>
+        <span className="notice-more">
+          전체보기 <ArrowUpRight size={18} aria-hidden="true" />
+        </span>
+      </Link>
+    </aside>
   );
 }
 
 function SupportBody() {
   const { settings } = useSite(),
-    faq = usePublicContent('/content/faq'),
-    [tab, setTab] = useState('전체'),
-    [search, setSearch] = useState('');
-  const topics = ['전체', ...faqCategories(faq.data ?? [])];
-  const terms = search.trim().toLocaleLowerCase('ko').split(/\s+/).filter(Boolean);
-  const questions =
-    faq.data?.filter(
-      (item) =>
-        (tab === '전체' || faqCategory(item.category) === tab) &&
-        terms.every((term) =>
-          (item.title + ' ' + plainText(item.body)).toLocaleLowerCase('ko').includes(term)
-        )
-    ) ?? [];
+    faq = usePublicContent('/content/faq');
   return (
     <>
-      <SupportBoards />
+      <SupportNav />
+      <SupportNotice />
       <ServiceArticles slug="support" />
       <Section title="고객센터 문의 채널">
         <div className="card-grid columns-4">
@@ -740,59 +716,25 @@ function SupportBody() {
       <Section
         title="자주 묻는 질문"
         description="고객들이 자주 문의하시는 내용을 모았습니다."
-        className="center"
+        className="support-faq"
       >
-        <div className="tabs">
-          {topics.map((topic) => (
-            <button key={topic} aria-pressed={tab === topic} onClick={() => setTab(topic)}>
-              {topic}
-            </button>
-          ))}
-        </div>
-        <label className="faq-search">
-          질문 검색
-          <input
-            type="search"
-            value={search}
-            placeholder="궁금한 내용을 입력하세요"
-            onChange={(event) => setSearch(event.target.value)}
-          />
-        </label>
         <Status resource={faq} />
-        {faq.data && (
-          <div className="results-toolbar">
-            <p role="status">질문 {questions.length}개</p>
-            <button
-              className="btn"
-              type="button"
-              disabled={!search && tab === '전체'}
-              onClick={() => {
-                setSearch('');
-                setTab('전체');
-              }}
-            >
-              검색 조건 초기화
-            </button>
-          </div>
-        )}
-        <div className="faq-list">
-          {questions.map((item) => (
-            <details key={item.id}>
-              <summary>
-                <b>Q</b>
-                <FaqTitle item={item} />
-              </summary>
-              <FormattedText text={item.body} />
-            </details>
-          ))}
-        </div>
-        {faq.data && !questions.length && (
-          <p className="message">
-            {search
-              ? '검색 결과가 없습니다. 다른 검색어나 분류를 선택해 주세요.'
-              : '이 분류의 등록된 질문이 없습니다.'}
-          </p>
-        )}
+        <FaqBrowser faq={faq}>
+          {(questions) => (
+            <div className="faq-list">
+              {questions.map((item) => (
+                <details key={item.id}>
+                  <summary>
+                    <b>Q</b>
+                    <FaqTitle item={item} />
+                    <ChevronDown className="faq-caret" size={19} aria-hidden="true" />
+                  </summary>
+                  <FormattedText text={item.body} />
+                </details>
+              ))}
+            </div>
+          )}
+        </FaqBrowser>
       </Section>
       <Callout title="고객의 소리에 귀 기울이겠습니다" service="고객의 소리" />
     </>

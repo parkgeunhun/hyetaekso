@@ -1,3 +1,4 @@
+import {isServiceArticle} from '../../shared/site-content.js';
 import {parseColorPhotos, saveColorPhotos} from './color-photos.js';
 import {documentImages,normalizeDocument} from '../../shared/rich-document.js';
 import { officialEndpoints, officialEndpoint } from './carrier-support.js';
@@ -104,6 +105,9 @@ export async function saveRecord(db,table,input,id) {
     if (original&&existing&&existing.id!==id) throw new ApiError(409,'duplicate_support','이 가격 조건에는 이미 수동 지원금이 있습니다.');
     if (existing) id=existing.id;
     Object.assign(fields,{mode:'manual',updated_at:Date.now(),signature:supportSignature(row)});
+  }
+  if(table==='content'&&fields.kind==='page'&&!isServiceArticle(fields.category)) {
+    throw invalid('서비스별 추가 안내에서 등록해 주세요.');
   }
   if(table==='content')fields.body=text(normalizeDocument(fields.body),'본문',50000);
   if(table==='products')fields.description=text(normalizeDocument(fields.description),'설명',10000,false);

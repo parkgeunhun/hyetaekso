@@ -12,7 +12,7 @@ test('service pages and mobile menu work without horizontal overflow',async({pag
       await expect(page.getByRole('main').getByRole('heading',{name:/진행 절차|특별한 이유/})).toHaveCount(0);
       if(route==='support'){
         const boards=page.getByRole('navigation',{name:'고객센터 게시판'});
-        for(const name of ['공지사항','이용후기','질문답변','일반 안내 게시판'])await expect(boards.getByRole('link',{name,exact:true})).toBeVisible();
+        for(const name of ['공지사항','자주 묻는 질문','질문답변','이용후기'])await expect(boards.getByRole('link',{name,exact:true})).toBeVisible();
         await expect(page.getByRole('heading',{name:'고객센터 문의 채널',exact:true})).toBeVisible();
         await expect(page.getByRole('heading',{name:'자주 묻는 질문',exact:true})).toBeVisible();
       }

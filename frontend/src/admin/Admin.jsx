@@ -51,7 +51,7 @@ const titles={
   sync:'지원금 갱신',excel:'엑셀 일괄 작업',leads:'상담 접수',settings:'화면 움직임',
   appearance:'로고·탭 아이콘',navigation:'메뉴 관리',contact:'회사·고객센터 정보',privacy:'개인정보처리방침',
   terms:'이용약관','phone-registration':'휴대폰 등록','phone-guide':'휴대폰 안내 문구',
-  'support-sources':'지원금 조회 주소','intake-settings':'상담 접수 설정','board-page':'일반 안내 게시판'
+  'support-sources':'지원금 조회 주소','intake-settings':'상담 접수 설정'
 };
 const link=(section,label=entities[section]?.title||titles[section])=>({section,label});
 const links=(...sections)=>sections.map(section=>link(section));
@@ -71,7 +71,7 @@ const adminMenu=[
   {label:'페이지·게시판 관리',items:[
     group('홈·배너',[link('page-home','홈 기본 화면'),link('banners')]),
     group('서비스 페이지',serviceTabs),
-    group('게시판',links('board-notice','board-faq','board-review','board-qna','board-page')),
+    group('게시판',links('board-notice','board-faq','board-review','board-qna')),
     group('렌탈·차량 목록',links('rental-models','mobility-models','board-rental'))
   ]},
   {label:'고객·직원',items:[...links('members','staff-notes','lead-trash'),link('feedback','제보')]},
@@ -110,7 +110,7 @@ function Login({onLogin,logo}) {
 }
 const formatCount=value=>Number(value).toLocaleString('ko-KR');
 
-function DashboardTraffic({pageViews,newLeadsToday}) {
+function DashboardTraffic({pageViews,newLeadsToday,pendingQuestions}) {
   const today=pageViews.at(-1);
   const total=pageViews.reduce((sum,point)=>sum+(point.views??0),0);
   const max=Math.max(1,...pageViews.map(point=>point.views??0));
@@ -126,6 +126,11 @@ function DashboardTraffic({pageViews,newLeadsToday}) {
         <p><strong>{formatCount(newLeadsToday)}</strong> 건</p>
         <Link to="/admin/leads?today=1">오늘 상담 보기 ›</Link>
       </section>
+      <Link className={'admin-panel pending-questions'+(pendingQuestions?' has-pending':'')} to="/admin/board-qna?status=draft">
+        <h2><Icon name="Headset" size={20}/>질문답변 대기</h2>
+        <p><strong>{pendingQuestions==null?'—':formatCount(pendingQuestions)}</strong> 건</p>
+        <span>공개 대기 질문 보기 ›</span>
+      </Link>
     </div>
     <section className="admin-panel dashboard-traffic" aria-labelledby="page-views-title">
       <div className="admin-head">
@@ -162,7 +167,7 @@ function Dashboard() {
   const resource=useResource('/admin/dashboard'),data=resource.data;
   const count=status=>data?.leads.find(row=>row.status===status)?.count??0;
   return <><div className="admin-head"><div><h1>대시보드</h1><p>상담 접수, 공개 상품과 지원금 상태를 확인하세요.</p></div><div className="actions"><Link className="btn primary" to="/admin/phone-registration">휴대폰 등록</Link><Link className="btn" to="/admin/navigation">메뉴 관리</Link><Link className="btn" to="/admin/banners">홈 배너</Link></div></div><Status resource={resource}/>
-    {data&&<>{data.pageViews&&<DashboardTraffic pageViews={data.pageViews} newLeadsToday={data.newLeadsToday}/>}
+    {data&&<>{data.pageViews&&<DashboardTraffic pageViews={data.pageViews} newLeadsToday={data.newLeadsToday} pendingQuestions={data.pendingQuestions}/>}
     <div className="admin-metrics">{[['접수 대기',count('접수완료'),'/admin/leads?status=접수완료','ClipboardList'],['상담 중',count('상담중'),'/admin/leads?status=상담중','Headset'],['상담 완료',count('상담완료'),'/admin/leads?status=상담완료','Check'],['공개 휴대폰',data.products,'/admin/products?status=published','Smartphone'],['24시간 지난 새 상담',data.overdue,'/admin/leads?status=접수완료&overdue=1','Phone'],['최근 갱신',syncLabels[data.sync?.status]??data.sync?.status??'기록 없음','/admin/sync','BadgePercent']].map(([label,value,url,icon])=><Link to={url} key={label}><span className="card-icon"><Icon name={icon} size={22}/></span><strong>{value}</strong><span>{label}</span></Link>)}</div>
     <div className="admin-panels"><section className="admin-panel"><h2>오늘 확인할 일</h2><p>처리 대기 상담 {count('접수완료')}건</p><Link to="/admin/leads?status=접수완료">대기 상담 보기 ›</Link></section><section className="admin-panel"><h2>지원금 갱신</h2><p>{data.sync?.message??'지원금 갱신 기록이 없습니다.'}</p><Link to="/admin/sync">실행 기록 보기 ›</Link></section></div></>}
   </>;
@@ -287,7 +292,7 @@ function Workspace({user,logout,site}) {
       {section==='offers'&&<OfferEditor refs={refs} onChanged={refresh}/>}
       {section!=='offers'&&Object.hasOwn(entities,section)&&<Records key={section} entity={section} refs={refs} onChanged={section==='banners'?site.retry:refresh}/>}
       {section==='banners'&&<SiteSettings only={bannerSettings} title="슬라이드 재생 설정" subsection onChanged={site.retry}/>}
-      {Object.hasOwn(boardSections,section)&&<Records key={section} entity="content" kind={boardSections[section]} title={titles[section]} general={section==='board-page'} onChanged={site.retry}/>}
+      {Object.hasOwn(boardSections,section)&&<Records key={section} entity="content" kind={boardSections[section]} title={titles[section]} onChanged={site.retry}/>}
       {section!=='dashboard'&&!Object.hasOwn(titles,section)&&!Object.hasOwn(entities,section)&&<h1>관리 메뉴를 찾을 수 없습니다.</h1>}</div>
     </main></div>;
 }

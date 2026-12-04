@@ -88,7 +88,7 @@ const recordColumns={
 };
 
 function contentLocation(kind,category) {
-  if(category==='service:support')return {path:'/support',location:'고객센터 → 게시판 바로 아래 ‘고객센터 추가 안내’'};
+  if(category==='service:support')return {path:'/support',location:'고객센터 → 고객센터 추가 안내'};
   if(category||kind==='rental')return null;
   if(kind==='faq')return {path:'/support',location:'고객센터 → 자주 묻는 질문'};
   return {path:'/board/'+kind,location:'고객센터 → '+boardTitles[kind]};
@@ -115,9 +115,11 @@ function ColorCard({item,onEdit,onDelete}) {
   </article>;
 }
 
-export function Records({entity,refs,onChanged,kind,category,general,title:customTitle}) {
+export function Records({entity,refs,onChanged,kind,category,title:customTitle}) {
   const definition=entities[entity];
-  const queryString=kind?'?'+new URLSearchParams({kind,...(category?{category}:{}),...(general?{scope:'general'}:{})}):'';
+  const [params,setParams]=useSearchParams();
+  const pendingOnly=kind==='qna'&&params.get('status')==='draft';
+  const queryString=kind?'?'+new URLSearchParams({kind,...(category?{category}:{}),...(pendingOnly?{status:'draft'}:{})}):'';
   const resource=useResource('/admin/'+entity+queryString);
   const title=customTitle??(kind?boardTitles[kind]:definition.title);
   const fields=definition.fields.filter(([key])=>!(kind&&key==='kind')&&!(category&&key==='category'))
@@ -125,7 +127,6 @@ export function Records({entity,refs,onChanged,kind,category,general,title:custo
   const mediaCategory=entity==='banners'?'banner':['products','colors'].includes(entity)?'phone':category==='service:mobility'?'car':'other';
   const [form,setForm]=useState(null),[query,setQuery]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState(''),[remove,setRemove]=useState(null);
   const isPlan=entity==='plans',isProduct=entity==='products';
-  const [params,setParams]=useSearchParams();
   const post=entity==='content'?params.get('post'):null;
   useEffect(()=>{
     if(!post||!resource.data)return;
@@ -177,9 +178,6 @@ export function Records({entity,refs,onChanged,kind,category,general,title:custo
   }
   async function save(event) {
     event.preventDefault();
-    if(general&&form.category?.trim().toLowerCase().startsWith('service:')) {
-      setError('서비스별 추가 안내는 해당 서비스 메뉴에서 등록해 주세요.');return;
-    }
     setBusy(true);setError('');
     try {
       const body={...form,...(entity==='banners'?{mobile:''}:{}),...(kind?{kind}:{}),...(category?{category}:{})};
@@ -204,6 +202,10 @@ export function Records({entity,refs,onChanged,kind,category,general,title:custo
       {entity==='products'?<Link className="btn primary" to="/admin/phone-registration">휴대폰 등록</Link>:<button className="btn primary" disabled={faqBoard&&busy} onClick={()=>{setError('');setForm(blankFields(fields));}}>+ 새 항목</button>}
     </div></div>
     <div className="admin-panel">
+      {kind==='qna'&&<nav className="admin-qna-filter" aria-label="질문 공개 상태">
+        <Link to="/admin/board-qna" aria-current={!pendingOnly?'page':undefined}>전체 질문</Link>
+        <Link to="/admin/board-qna?status=draft" aria-current={pendingOnly?'page':undefined}>질문답변 대기</Link>
+      </nav>}
       {isPlan?<PlanFilters filters={filters} update={updateFilters} carriers={refs?.carriers} rows={resource.data??[]} count={records.length} loaded={Boolean(resource.data)}/>:
         isProduct?<ProductFilters filters={filters} update={updateFilters} rows={rows} count={records.length} loaded={Boolean(resource.data)}/>:<label>{searchLabel}<input type="search" value={query} onChange={e=>setQuery(e.target.value)}/></label>}
       <Status resource={resource}/>
@@ -229,7 +231,7 @@ export function Records({entity,refs,onChanged,kind,category,general,title:custo
           </tr>)}</tbody>
         </table>
       </div>}
-      {resource.data&&!records.length&&<p className="message">{isProduct&&resource.data.length?'조건에 맞는 휴대폰이 없습니다. 필터를 변경하거나 초기화해 주세요.':isPlan&&resource.data.length?'조건에 맞는 요금제가 없습니다. 필터를 변경하거나 초기화해 주세요.':'항목이 없습니다.'}</p>}
+      {resource.data&&!records.length&&<p className="message">{isProduct&&resource.data.length?'조건에 맞는 휴대폰이 없습니다. 필터를 변경하거나 초기화해 주세요.':isPlan&&resource.data.length?'조건에 맞는 요금제가 없습니다. 필터를 변경하거나 초기화해 주세요.':pendingOnly&&!search?'공개 대기 중인 질문이 없습니다.':'항목이 없습니다.'}</p>}
     </div>
     {form&&<Modal title={title+(form.id?' 수정':' 등록')} className={entity==='banners'?'banner-editor-dialog':''} onClose={closeEditor}><form className="form-stack" onSubmit={save}>
       <fieldset className="editor-fieldset" disabled={busy||!!colorDraft}>
