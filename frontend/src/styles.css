@@ -382,15 +382,96 @@ em {
   flex-direction: column;
   min-width: 0;
   overflow: hidden;
-  background: linear-gradient(135deg, #fafafa, #f5f6f7);
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius);
   transition:
     box-shadow 0.2s,
     transform 0.2s;
 }
+.site-shell .service-card:not(.contact-card, .value-card) {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+}
+.service-card .service-art {
+  border-radius: 14px;
+}
+.site-shell .service-card > .card-body {
+  padding: 16px 3px 10px;
+}
+.site-shell .service-card > .card-body > .btn {
+  align-self: flex-start;
+  width: auto;
+  min-height: 42px;
+  background: transparent;
+  color: var(--accent-text);
+  border: 0;
+  padding: 0;
+  font-size: 15px;
+}
+.site-shell .service-card > .card-body > .btn:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.service-card.rental-type .card-body {
+  padding: 20px;
+  border-top: 1px solid var(--line);
+}
+.rental-type .card-body h3 {
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 14px;
+}
+.site-shell .rental-type .card-icon {
+  height: 52px;
+  width: 52px;
+  border-radius: 16px;
+  background: var(--selected-surface);
+  border: 0;
+  color: var(--accent-text);
+}
+.site-shell .rental-type:nth-child(3n + 2) .card-icon {
+  background: #e7f1ff;
+  color: #2855a0;
+}
+.site-shell .rental-type:nth-child(3n) .card-icon {
+  background: #dff6ef;
+  color: #147767;
+}
+.site-shell .rental-type .card-icon svg {
+  width: 28px;
+  height: 28px;
+}
+.home-promises .card-body h3 {
+  color: var(--ink);
+}
+.home-promises h3 svg {
+  color: var(--accent-text);
+}
+@media (max-width: 600px) {
+  .site-shell .service-card > .card-body {
+    padding: 12px 2px 4px;
+  }
+  .service-card:not(.value-card, .rental-type) > .card-body h3 .card-icon {
+    display: none;
+  }
+  .site-shell .service-card > .card-body > .btn {
+    font-size: 14px;
+  }
+  .site-shell .home-promises .card-grid {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .home-promises .service-card {
+    border-top: 1px solid var(--line);
+  }
+  .home-promises .card-body p {
+    padding-left: 30px;
+    font-size: 14px;
+  }
+}
 .service-card:hover {
-  box-shadow: 0 7px 24px #0b17200c;
   transform: translateY(-2px);
 }
 .card-body {
@@ -627,6 +708,85 @@ em {
   align-items: center;
   text-align: center;
 }
+.support-channels .contact-card {
+  align-items: flex-start;
+  text-align: left;
+  gap: 10px;
+  padding: 20px;
+  min-width: 0;
+}
+.support-channels .contact-card > :is(svg, h3, p) {
+  margin: 0;
+}
+.support-channels .contact-card > svg {
+  color: var(--accent-text);
+}
+.support-channels .contact-card a {
+  font-weight: 650;
+  font-size: 15px;
+}
+.site-shell .support-channels .contact-card .btn {
+  min-height: 0;
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--accent-text);
+}
+.support-channels .contact-card > div {
+  color: var(--muted);
+  font-size: 14px;
+}
+.site-shell .support-channels .contact-card:has(a) {
+  position: relative;
+}
+.support-channels .contact-card a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+@media (max-width: 760px) {
+  .site-shell .support-channels {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .site-shell .support-channels .contact-card {
+    display: grid;
+    grid-template-columns: 24px auto minmax(0, 1fr);
+    align-items: center;
+    gap: 4px 10px;
+    padding: 16px 0;
+    background: transparent;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    border-radius: 0;
+  }
+  .support-channels .contact-card h3 {
+    font-size: 15px;
+  }
+  .support-channels .support-channels .contact-card:focus-within {
+    outline: 2px solid var(--accent-text);
+    outline-offset: 3px;
+  }
+  .contact-card p {
+    grid-column: 2/-1;
+    font-size: 13px;
+  }
+  .support-channels .contact-card > div {
+    text-align: right;
+  }
+  .support-channels .contact-card a {
+    font-size: 14px;
+  }
+}
+@media (max-width: 370px) {
+  .site-shell .support-channels .contact-card {
+    grid-template-columns: 24px minmax(0, 1fr);
+  }
+  .support-channels .contact-card > div {
+    grid-column: 2/-1;
+    text-align: left;
+  }
+}
 .contact-card > div {
   max-width: 100%;
   overflow-wrap: anywhere;
@@ -654,28 +814,53 @@ em {
   padding: 1px 0 7px;
 }
 .rail-item {
-  flex: 0 0 130px;
-  min-height: 205px;
+  flex: 0 0 clamp(148px, 13vw, 184px);
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 8px;
+  gap: 6px;
   scroll-snap-align: start;
-  background: #fbfbfb;
-  border: 1px solid var(--line);
-  border-radius: 9px;
-  padding: 9px;
+  padding: 8px 4px;
   text-align: center;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
 }
 .rail-item small {
-  align-self: flex-start;
-  color: #8a4d00;
+  color: var(--muted);
+  font-size: 13px;
+  order: 1;
 }
-.rail-item img {
+.rail-item strong {
+  font-size: 16px;
+  letter-spacing: -0.035em;
+  line-height: 1.4;
+  order: 2;
+}
+.rail-item .home-phone-image {
+  height: clamp(130px, 11vw, 158px);
+  position: relative;
+  container-type: size;
+  overflow: hidden;
+  margin-bottom: 8px;
+}
+.rail-item .home-phone-image > span {
+  position: absolute;
+  bottom: 0;
+  background: var(--surface);
+  padding: 0 4px;
+}
+.rail-item .home-phone-image img,
+.phone-media > .phone-photo > img {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(var(--photo-x, -50%), var(--photo-y, -50%));
   width: 100%;
-  height: 125px;
+  height: 100%;
+  max-width: none;
+  max-height: none;
   object-fit: contain;
+  aspect-ratio: auto;
 }
 .rail-arrow {
   position: absolute;
@@ -734,32 +919,53 @@ em {
   color: var(--ink);
 }
 .site-footer {
-  margin-top: 28px;
-  background: #f1f2f4;
-  padding-block: 30px;
-  color: #28313c;
+  background: var(--panel);
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 14px;
+  margin-top: 32px;
+  padding: 36px 0 calc(40px + env(safe-area-inset-bottom, 0px));
 }
 .footer-grid {
   display: grid;
-  grid-template-columns: 1.3fr 1fr 1fr 1fr;
-  gap: 20px;
+  grid-template-columns: 1.2fr 1fr 1.35fr auto;
+  gap: clamp(22px, 3vw, 52px);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
 }
 .footer-grid > div {
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding-right: 12px;
-  border-right: 1px solid #dadfe4;
+  align-items: flex-start;
+  gap: 5px;
 }
-.footer-grid > div:last-child {
-  border: 0;
-}
-.footer-grid a:not(.brand) {
-  overflow-wrap: anywhere;
+.footer-grid strong,
+.footer-grid .brand {
+  color: var(--ink);
+  margin-bottom: 6px;
 }
 .footer-grid p {
   margin: 0;
-  font-size: 14px;
+}
+.footer-grid .footer-phone {
+  font-size: 22px;
+  color: var(--ink);
+  font-weight: 780;
+  letter-spacing: -0.025em;
+}
+.footer-grid .footer-links {
+  display: grid;
+  align-content: start;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 14px;
+}
+.footer-links strong {
+  grid-column: 1/-1;
+}
+.footer-links a {
+  line-height: 1.45;
+  padding-block: 6px;
 }
 .site-footer .brand {
   font-size: 21px;
@@ -769,12 +975,69 @@ em {
   height: 28px;
 }
 .footer-sign {
-  font-size: 22px;
-  font-style: italic;
+  font-size: 17px;
+  letter-spacing: -0.035em;
+}
+.footer-sign b {
+  font-size: 23px;
+  color: var(--ink);
 }
 .footer-sign small {
   font-size: 10px;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.12em;
+}
+@media (max-width: 1000px) {
+  .footer-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (max-width: 600px) {
+  .site-footer {
+    padding-top: 24px;
+  }
+  .site-footer .footer-grid {
+    grid-template-columns: 1fr;
+    gap: 18px;
+    font-size: 13px;
+  }
+  .footer-grid > div + div {
+    padding-top: 18px;
+    border-top: 1px solid var(--line);
+  }
+  .footer-grid .footer-contact {
+    flex-flow: row wrap;
+    align-items: center;
+    gap: 4px 12px;
+  }
+  .footer-contact strong {
+    margin: 0;
+  }
+  .footer-contact :is(p, a[href^='mailto:']) {
+    width: 100%;
+  }
+  .footer-grid .footer-links {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0 8px;
+  }
+  .footer-links a {
+    padding-block: 9px;
+  }
+  .footer-grid .footer-sign {
+    display: block;
+    font-size: 14px;
+    padding-right: 64px;
+    line-height: 1.6;
+  }
+  .footer-sign b {
+    font-size: 14px;
+    margin-left: 4px;
+  }
+  .footer-sign br {
+    display: none;
+  }
+  .footer-sign small {
+    display: block;
+  }
 }
 .filters {
   display: flex;
@@ -1079,11 +1342,16 @@ a.phone-pick:is(:hover, :focus-visible) .pick-cta {
 .phone-detail.no-photo {
   grid-template-columns: minmax(0, 1fr);
 }
+.phone-media > .phone-photo {
+  container-type: size;
+  overflow: hidden;
+  height: clamp(340px, 100svh - 300px, 540px);
+}
 .phone-media {
   position: sticky;
   top: 104px;
   padding: 12px;
-  background: #f7f8fa;
+  background: transparent;
   border-radius: var(--radius);
 }
 .phone-media > p {
@@ -1215,8 +1483,6 @@ a.phone-pick:is(:hover, :focus-visible) .pick-cta {
 }
 .purchase-panel h2 {
   font-size: 21px;
-  padding-bottom: 10px;
-  border-bottom: 1px solid var(--line);
 }
 .purchase-panel > .message {
   margin: 0;
@@ -1242,7 +1508,7 @@ a.phone-pick:is(:hover, :focus-visible) .pick-cta {
   padding: 8px 6px;
   border: 1px solid var(--line);
   border-radius: 8px;
-  background: var(--panel);
+  background: var(--surface);
   color: var(--ink);
   font-size: 0.9rem;
   font-weight: 700;
@@ -1270,9 +1536,17 @@ a.phone-pick:is(:hover, :focus-visible) .pick-cta {
   border-color: var(--accent);
 }
 .purchase-buttons button[aria-pressed='true'] {
-  background: var(--accent);
+  background: var(--selected-surface);
+  color: var(--selected-ink);
   border-color: var(--accent);
-  color: #15120b;
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.site-shell .purchase-panel {
+  gap: 18px;
+  border: 0;
+  border-top: 2px solid var(--ink);
+  border-radius: 0;
+  padding: 20px 0;
 }
 .purchase-panel select {
   min-width: 0;
@@ -1304,7 +1578,7 @@ a.phone-pick:is(:hover, :focus-visible) .pick-cta {
 .quote-box {
   padding: 15px;
   border-radius: 9px;
-  background: #fff6df;
+  background: var(--panel);
   display: grid;
   gap: 6px;
 }
@@ -1315,7 +1589,7 @@ a.phone-pick:is(:hover, :focus-visible) .pick-cta {
 }
 .quote-total {
   padding: 8px 0;
-  border-top: 1px solid #e2c789;
+  border-top: 1px solid var(--line);
   align-items: center;
 }
 .quote-total strong {
@@ -1560,17 +1834,14 @@ a.phone-pick:is(:hover, :focus-visible) .pick-cta {
   .brands {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
-  .footer-grid {
-    grid-template-columns: 1fr 1fr;
-  }
-  .footer-sign {
-    font-size: 18px;
-  }
   .rail-item {
-    flex-basis: 111px;
+    flex-basis: min(42vw, 158px);
   }
-  .rail-item img {
-    height: 107px;
+  .rail-item .home-phone-image {
+    height: clamp(110px, 32vw, 140px);
+  }
+  .rail-item strong {
+    font-size: 15px;
   }
   .banner-controls {
     bottom: 48px;
@@ -1651,7 +1922,7 @@ a.phone-pick:is(:hover, :focus-visible) .pick-cta {
   background: #17151185;
 }
 .consultation-dialog > header {
-  margin-bottom: 4px;
+  margin-bottom: 10px;
 }
 .consultation-dialog > header h2 {
   font-size: 23px;
@@ -1659,15 +1930,49 @@ a.phone-pick:is(:hover, :focus-visible) .pick-cta {
 }
 .consultation-dialog > header .btn {
   padding: 0;
-  width: 34px;
-  min-height: 34px;
+  width: 42px;
+  min-height: 42px;
+  font-size: 23px;
   border-color: transparent;
   color: var(--muted);
+}
+.site-shell .narrow > .form-panel:not(.success) {
+  padding: clamp(20px, 3vw, 32px) 0 0;
+  border: 0;
+  border-radius: 0;
+  border-top: 2px solid var(--ink);
+  background: transparent;
+  gap: 20px;
+}
+.site-shell .narrow > form.form-panel > .btn.primary {
+  width: 100%;
+  min-height: 49px;
+  border-radius: 10px;
+}
+.site-shell .lookup-page .section-head p {
+  margin-top: 10px;
+  font-size: 15px;
+  word-break: keep-all;
+}
+.site-shell
+  :is(.consultation-form, .narrow > form.form-panel, .question-dialog)
+  :is(input:not([type='checkbox'], [type='radio']), textarea, select) {
+  font-size: 16px;
+  font-weight: 450;
+  padding: 11px 13px;
+  min-height: 46px;
+  border-radius: 10px;
+}
+.site-shell
+  :is(.consultation-form, .narrow > form.form-panel, .question-dialog)
+  :is(input, textarea)::placeholder {
+  color: var(--muted);
+  opacity: 0.85;
 }
 .consultation-form,
 .consultation-phone-fields {
   display: grid;
-  gap: 13px;
+  gap: 18px;
 }
 .consultation-form label {
   font-size: 14px;
@@ -1678,7 +1983,10 @@ a.phone-pick:is(:hover, :focus-visible) .pick-cta {
 .consultation-intro {
   color: var(--muted);
   font-size: 14px;
-  margin: 0 0 6px;
+  line-height: 1.65;
+  margin: 0;
+  word-break: keep-all;
+  text-wrap: pretty;
 }
 .consultation-form small {
   color: var(--muted);
@@ -1713,7 +2021,7 @@ a.phone-pick:is(:hover, :focus-visible) .pick-cta {
 .consultation-submit.btn {
   width: 100%;
   min-height: 49px;
-  border-radius: 999px;
+  border-radius: 10px;
 }
 .phone-consultation-button {
   width: 100%;
@@ -1855,8 +2163,8 @@ a.phone-pick:is(:hover, :focus-visible) .pick-cta {
     position: static;
     padding: 10px;
   }
-  .phone-media > .phone-photo img {
-    max-height: clamp(270px, 49svh, 440px);
+  .phone-media > .phone-photo {
+    height: clamp(220px, 34svh, 320px);
   }
 }
 @media (max-width: 1000px) {
@@ -2060,6 +2368,28 @@ a.phone-pick:is(:hover, :focus-visible) .pick-cta {
   word-break: keep-all;
   color: var(--ink);
 }
+.contact-choices:first-of-type > div {
+  grid-template-columns: 1fr;
+}
+.contact-choices:first-of-type label span {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  text-align: left;
+  font-size: 14px;
+}
+.contact-choices:first-of-type label span::before {
+  content: '';
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  border: 1px solid var(--control-line);
+  border-radius: 50%;
+}
+.contact-choices:first-of-type input:checked + span::before {
+  border: 5px solid var(--accent-text);
+}
 .contact-choices input:checked + span {
   border-color: var(--accent-text);
   background: color-mix(in srgb, var(--accent) 16%, var(--surface));
@@ -2080,11 +2410,6 @@ a.phone-pick:is(:hover, :focus-visible) .pick-cta {
 .quote-extras > label,
 .quote-extras .filters {
   margin-top: 10px;
-}
-@media (max-width: 480px) {
-  .contact-choices:first-of-type > div {
-    grid-template-columns: 1fr;
-  }
 }
 
 .hero-actions {
@@ -2137,64 +2462,144 @@ a.phone-pick:is(:hover, :focus-visible) .pick-cta {
   padding: 18px 0;
 }
 .consultation-steps {
-  padding: clamp(24px, 4vw, 52px);
-  margin-block: 56px;
-  border-radius: 22px;
-  background: var(--panel);
+  padding-block: clamp(18px, 3vw, 40px) clamp(32px, 4.5vw, 64px);
+  border-bottom: 1px solid var(--line);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
 }
 .consultation-steps h2 {
-  margin: 0 0 28px;
+  margin: 0;
+  color: var(--ink);
   font-size: var(--type-heading);
-  letter-spacing: -0.04em;
+  font-weight: 820;
+}
+.consultation-steps h2 span {
+  background: linear-gradient(
+    transparent 72%,
+    color-mix(in srgb, var(--accent) 48%, transparent) 72% 94%,
+    transparent 94%
+  );
 }
 .consultation-steps ol {
-  margin: 0;
   padding: 0;
-  list-style: none;
+  margin: clamp(20px, 2.2vw, 32px) 0;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 24px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  list-style: none;
 }
 .consultation-steps li {
-  display: flex;
-  align-items: flex-start;
+  position: relative;
+  display: grid;
+  justify-items: center;
   gap: 14px;
-  word-break: keep-all;
+  padding-inline: 12px;
+  text-align: center;
 }
-.consultation-steps li > span {
-  font-weight: 800;
-  font-size: 14px;
-  padding: 7px 10px;
-  background: var(--selected-surface);
-  color: var(--selected-ink);
-  border-radius: 12px;
+.guide-illustration {
+  display: block;
+  width: 88px;
+  height: 88px;
+  background: url('/media/consultation-guide.svg') no-repeat 0 center / 300% 100%;
 }
-.consultation-steps strong {
-  font-size: 18px;
-  letter-spacing: -0.03em;
+.consultation-steps li:nth-child(2) .guide-illustration {
+  background-position: center;
+}
+.consultation-steps li:nth-child(3) .guide-illustration {
+  background-position: right center;
+}
+.consultation-steps li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 44px;
+  left: calc(50% + 64px);
+  width: calc(100% - 128px);
+  border-top: 2px dotted var(--control-line);
+}
+.consultation-steps h3 {
+  font-size: clamp(17px, 1.6vw, 21px);
+  letter-spacing: -0.035em;
+  margin: 0;
 }
 .consultation-steps p {
-  margin: 4px 0 0;
+  line-height: 1.6;
   font-size: 15px;
   color: var(--muted);
+  margin: 6px 0 0;
 }
 .step-contact {
   flex-wrap: wrap;
-  gap: 6px 20px;
-  border-top: 1px solid var(--line);
-  padding-top: 18px;
-  margin-top: 28px;
+  justify-content: center;
+  gap: 10px 24px;
+}
+.step-contact .primary {
+  min-height: 48px;
+  padding-inline: 24px;
+  border-radius: 10px;
+}
+.guide-phone {
+  min-height: 44px;
+  color: var(--ink);
+  font-size: 17px;
+  letter-spacing: -0.02em;
+  font-weight: 750;
+}
+.step-contact small {
   color: var(--muted);
   font-size: 14px;
 }
-.step-contact a {
-  color: var(--ink);
-  font-weight: 700;
-  gap: 5px;
-}
 @media (max-width: 800px) {
+  .consultation-steps {
+    padding-block: 16px 30px;
+  }
   .consultation-steps ol {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 22px;
+    margin-block: 22px 24px;
+  }
+  .consultation-steps li {
+    align-items: center;
+    grid-template-columns: auto minmax(0, 1fr);
+    justify-items: start;
+    padding: 0;
+    gap: clamp(12px, 3.8vw, 20px);
+    text-align: left;
+  }
+  .guide-illustration {
+    width: 56px;
+    height: 56px;
+  }
+  .consultation-steps li:not(:last-child)::after {
+    top: calc(50% + 30px);
+    bottom: calc(-50% + 8px);
+    left: 27px;
+    width: 0;
+    border-top: 0;
+    border-left: 2px dotted var(--control-line);
+  }
+  .consultation-steps p {
+    font-size: 14px;
+    margin-top: 4px;
+    letter-spacing: -0.022em;
+  }
+  .step-contact {
+    justify-content: flex-start;
+    gap: 8px 14px;
+  }
+  .step-contact .primary {
+    flex: 1;
+    min-width: 144px;
+    padding-inline: 8px;
+    font-size: 15px;
+  }
+  .guide-phone {
+    font-size: 15px;
+    gap: 6px;
+    padding-inline: 4px;
+  }
+  .step-contact small {
+    flex-basis: 100%;
+    text-align: center;
+    font-size: 13px;
   }
 }
 @media (max-width: 600px) {
@@ -2327,7 +2732,7 @@ a.phone-pick:is(:hover, :focus-visible) .pick-cta {
   flex-direction: column;
   gap: 12px;
   text-decoration: none;
-  background: linear-gradient(145deg, var(--panel), var(--surface) 68%);
+  background: var(--surface);
   transition:
     border-color 0.18s,
     box-shadow 0.18s;

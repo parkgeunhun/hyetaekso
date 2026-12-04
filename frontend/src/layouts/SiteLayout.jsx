@@ -162,8 +162,8 @@ function Storefront({consultationService,fromPhone}) {
       <Suspense fallback={<PageSkeleton/>}><Outlet/></Suspense>
     </main>
     <footer className="site-footer"><div className="wrap footer-grid"><div><Logo/><p>{settings.company}</p>{settings.representative&&<p>대표이사 {settings.representative}</p>}{settings.registration&&<p>사업자등록번호 {settings.registration}</p>}{settings.address&&<p>{settings.address}</p>}<SocialChannels/></div>
-      <div><strong>고객센터</strong>{settings.phone&&<p>{settings.phone}</p>}{settings.hours&&<p>{settings.hours}</p>}{settings.email&&<a href={'mailto:'+settings.email}>{settings.email}</a>}</div>
-      <div><strong>바로가기</strong>{customerServices(navigation).filter(item=>['about','business','franchise'].includes(item.slug)).map(({slug,label})=><Link key={slug} to={'/'+slug}>{label}</Link>)}<Link to="/account">내 계정</Link><Link to="/login">회원 로그인</Link><Link to="/register">회원가입</Link><Link to="/lookup">상담 조회</Link><Link to="/privacy">개인정보처리방침</Link><Link to="/terms">이용약관</Link><Link to="/support">고객센터</Link><Link to="/sitemap">사이트맵</Link></div>
+      <div className="footer-contact"><strong>고객센터</strong>{settings.phone&&<a className="footer-phone" href={'tel:'+settings.phone.replace(/[^+\d]/g,'')}>{settings.phone}</a>}{settings.hours&&<p>{settings.hours}</p>}{settings.email&&<a href={'mailto:'+settings.email}>{settings.email}</a>}</div>
+      <div className="footer-links"><strong>바로가기</strong>{customerServices(navigation).filter(item=>['about','business','franchise'].includes(item.slug)).map(({slug,label})=><Link key={slug} to={'/'+slug}>{label}</Link>)}<Link to="/account">내 계정</Link><Link to="/login">회원 로그인</Link><Link to="/register">회원가입</Link><Link to="/lookup">상담 조회</Link><Link to="/privacy">개인정보처리방침</Link><Link to="/terms">이용약관</Link><Link to="/support">고객센터</Link><Link to="/sitemap">사이트맵</Link></div>
       <div className="footer-sign">더 나은 일상의 시작<br/><b>혜택소</b><small>LIFE BENEFIT PLATFORM</small></div></div></footer>
   </>;
 }

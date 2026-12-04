@@ -1,6 +1,7 @@
 .account-entry {
   display: grid;
-  gap: 12px;
+  gap: 0;
+  border-top: 2px solid var(--ink);
   margin-block: 20px;
 }
 .account-entry a {
@@ -8,11 +9,10 @@
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: clamp(12px, 2vw, 20px);
-  padding: clamp(16px, 3vw, 24px);
-  background: var(--surface);
+  padding: clamp(18px, 3vw, 24px) 2px;
+  background: transparent;
   color: var(--ink);
-  border: 1px solid var(--line);
-  border-radius: 16px;
+  border-bottom: 1px solid var(--line);
   text-decoration: none;
   word-break: keep-all;
 }
@@ -26,5 +26,7 @@
   background: var(--selected-surface);
   color: var(--selected-ink);
 }
+.account-entry a:nth-child(2) .account-entry-icon { background: #e6f0ff; color: #2259a4; }
+.account-entry a:nth-child(3) .account-entry-icon { background: #dcf6ee; color: #126d5a; }
 .account-entry strong { font-size: 18px; }
 .account-entry small { display: block; font-size: 14px; margin-top: 4px; color: var(--muted); }
