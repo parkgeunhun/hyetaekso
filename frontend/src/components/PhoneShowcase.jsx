@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Clock3, Star } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
+import { phoneSwatch } from '../pages/phone-colors.js';
 import { isPublicPhone } from '../../../shared/quote.js';
 import { hasPrice, won } from '../services/money.js';
 
 export const highlightSlots = [
-  ['limited', '한정 혜택', '지금 받을 수 있는 통신사별 혜택을 확인해 보세요.'],
-  ['recommended', '추천 휴대폰', '요금제에 따라 달라지는 월 납부액을 비교해 보세요.']
+  ['limited', '한정 혜택', '예: 이번 주 번호이동 혜택'],
+  ['recommended', '추천 휴대폰', '예: 가볍고 한 손에 들어오는 모델']
 ];
 
 // The catalog owns pricing and visibility. Slot settings own the order and copy.
@@ -45,22 +46,21 @@ export function PhoneImage({ phone, className = 'home-phone-image' }) {
 }
 
 export function HighlightBadge({ slot }) {
-  const Symbol = slot === 'limited' ? Clock3 : Star;
   return (
     <span className={'pick-badge ' + slot}>
-      <Symbol size={14} aria-hidden="true" />
       {highlightSlots.find(([key]) => key === slot)[1]}
     </span>
   );
 }
 
 function ShowcaseCard({ phone, preview }) {
-  const [, , fallback] = highlightSlots.find(([key]) => key === phone.slot);
   const months = hasPrice(phone.monthly_by_term?.[24]) ? 24 : 36;
   const monthly = phone.monthly_by_term?.[months] ?? phone.monthly_from;
   const priced = hasPrice(monthly);
   const href = '/phones/' + encodeURIComponent(phone.id) + (priced ? '?months=' + months : '');
   const capacities = phone.capacities?.map((row) => row.name).filter(Boolean) || [];
+  const colors = phone.colors?.filter((name) => phoneSwatch(name)) || [];
+  const tagline = phone.tagline?.trim();
   const Card = preview ? 'article' : Link;
   return (
     <Card className={'phone-pick ' + phone.slot} {...(preview ? {} : { to: href })}>
@@ -68,38 +68,39 @@ function ShowcaseCard({ phone, preview }) {
         <div className="pick-copy">
           <div className="pick-top">
             <HighlightBadge slot={phone.slot} />
-            <span>{phone.manufacturer}</span>
+            {phone.manufacturer && <span>{phone.manufacturer}</span>}
           </div>
           <h3>{phone.name}</h3>
-          <p>{phone.tagline?.trim() || fallback}</p>
+          {capacities.length > 0 && <span className="pick-storage">{capacities.join(' · ')}</span>}
+          {tagline && <p>{tagline}</p>}
           <div className="pick-pricing">
-            {hasPrice(phone.price) && (
-              <div>
-                출고가{' '}
-                <b>
-                  {won(phone.price)}
-                  {capacities.length > 1 ? '부터' : ''}
-                </b>
+            {priced && (
+              <div className="pick-monthly">
+                월 <strong>{won(monthly)}</strong>부터
               </div>
             )}
-            {priced ? (
-              <>
-                <div className="pick-monthly">
-                  월 최저 예상액 <strong>{won(monthly)}</strong>
-                </div>
-                <small>{months}개월 할부 기준 · 할부 이자 제외</small>
-              </>
-            ) : (
-              <strong>맞춤 견적 확인</strong>
+            {hasPrice(phone.price) && (
+              <div>
+                출고가 {won(phone.price)}
+                {capacities.length > 1 ? '부터' : ''}
+              </div>
             )}
+            {priced && <small>{months}개월 할부 기준 예상액 · 할부 이자 제외</small>}
           </div>
           <span className="pick-cta">
-            내 조건으로 견적 보기 <ArrowRight size={17} aria-hidden="true" />
+            {priced ? '견적 보기' : '맞춤 견적 확인'}
+            <ChevronRight size={16} aria-hidden="true" />
           </span>
         </div>
         <div className="pick-visual">
           <PhoneImage key={phone.id} phone={phone} className="pick-image" />
-          {capacities.length > 0 && <small>{capacities.join(' · ')}</small>}
+          {colors.length > 0 && (
+            <span className="pick-colors" role="img" aria-label={'색상 ' + colors.join(', ')}>
+              {colors.map((name) => (
+                <i key={name} title={name} style={{ backgroundColor: phoneSwatch(name) }} />
+              ))}
+            </span>
+          )}
         </div>
       </div>
     </Card>
