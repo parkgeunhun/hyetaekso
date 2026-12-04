@@ -28,7 +28,7 @@ import {
   cardSlot,
   serviceCardTile
 } from '../../../shared/site-appearance.js';
-import { menuLabel, visibleServices } from '../../../shared/navigation.js';
+import { customerServices, menuLabel, visibleServices } from '../../../shared/navigation.js';
 import { BannerMedia, BannerTextPlane } from '../components/BannerCanvas.jsx';
 import { hasDocumentTitle, RichText, FormattedText } from '../components/RichText.jsx';
 import { ConsultationLink } from '../components/ConsultationLink.jsx';
@@ -209,10 +209,10 @@ function ServiceDirectory({ services, illustrated = false }) {
               <span className="service-visual" aria-hidden="true">
                 <img
                   className="service-photo"
-                  src={'/media/service-showroom/' + slug + '.webp'}
+                  src={'/media/service-miniatures/' + slug + '.webp'}
                   alt=""
-                  width="512"
-                  height="256"
+                  width="192"
+                  height="192"
                   loading="lazy"
                   decoding="async"
                 />
@@ -309,7 +309,7 @@ export function Home() {
       )
       .map((phone) => [phone.manufacturer_id, phone.manufacturer])
   );
-  const services = visibleServices(navigation);
+  const services = customerServices(navigation);
   return (
     <>
       <Banner />
