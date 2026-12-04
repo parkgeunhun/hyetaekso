@@ -112,6 +112,34 @@ test('large matrices split saves and keep the first column fixed on mobile',asyn
   }
 });
 
+test('duplicate shortcuts open only the conflicting drafts even after a cross-carrier change',async({page,staffCookies})=>{
+  await page.context().addCookies(staffCookies);
+  await mockGrid(page);
+  await page.goto('/admin/offers');
+  await button(page,'기존 목록 보기').click();
+  const rows=page.locator('.offer-list .offer-row');
+  const source=rows.first();
+  await source.locator('select').nth(0).selectOption('cap1');
+  await source.locator('select').nth(1).selectOption('ktplan');
+  await button(page,'표 보기 (추천)').click();
+  await device(page).selectOption('cap1');
+  await page.locator('.matrix-carriers button').filter({hasText:/^KT/}).click();
+  await page.getByRole('alert').getByRole('button',{name:/KT 기본 · 기기변경 .*목록에서 보기/}).click();
+  await expect(rows).toHaveCount(2);
+  await expect(page.locator('.offer-conflicts')).toContainText('512GB');
+  for(const row of await rows.all()){
+    await expect(row.locator('select').nth(0)).toHaveValue('cap1');
+    await expect(row.locator('select').nth(1)).toHaveValue('ktplan');
+    await expect(row.locator('select').nth(2)).toHaveValue('기기변경');
+  }
+  await expect(page.getByText('미저장 1개',{exact:true})).toBeVisible();
+  await button(page,'중복 필터 해제').click();
+  await expect(rows).toHaveCount(18);
+  await button(page,'변경 취소').click();
+  await button(page,'표 보기 (추천)').click();
+  await expect(page.locator('.offer-table')).toBeVisible();
+});
+
 test('an empty combination opens a prefilled registration and can be deleted from the list',async({page,staffCookies,baseURL})=>{
   await page.context().addCookies(staffCookies);
   const headers={origin:baseURL},name='표 등록 확인 요금제';

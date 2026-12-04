@@ -26,10 +26,17 @@ export function indexOffers(rows,drafts,plans) {
     const carrier=carriers.get(current.plan_id)??row.carrier_id;
     if(!index.has(current.capacity_id))index.set(current.capacity_id,new Map());
     const groups=index.get(current.capacity_id);
-    if(!groups.has(carrier))groups.set(carrier,{cells:new Map(),pending:0,keys:new Set(),duplicate:false});
+    if(!groups.has(carrier))groups.set(carrier,{cells:new Map(),pending:0,keys:new Set(),duplicate:false,duplicates:new Map()});
     const group=groups.get(carrier);
     const key=cellKey(current.plan_id,current.join_type);
-    if(group.cells.has(key))group.duplicate=true;
+    if(group.cells.has(key)){
+      group.duplicate=true;
+      const conflict=group.duplicates.get(key)??{
+        planId:current.plan_id,join:current.join_type,ids:[group.cells.get(key).row.id]
+      };
+      conflict.ids.push(row.id);
+      group.duplicates.set(key,conflict);
+    }
     group.cells.set(key,{row,current});
     group.keys.add(current.source_key??'');
     if(drafts.has(row.id))group.pending++;

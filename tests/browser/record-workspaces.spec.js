@@ -117,3 +117,35 @@ test('analytics use weighted rates and inbox opens the matching post',async({pag
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
 });
+
+test('account always offers safe next steps when the session is absent or unavailable',async({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  let release;
+  const waiting=new Promise(resolve=>{release=resolve;});
+  let response={status:503,json:{error:{message:'unavailable'}}};
+  await page.route('**/api/members/session',async route=>{await waiting;await route.fulfill(response);});
+  await page.goto('/account',{waitUntil:'domcontentloaded'});
+  await expect(page.getByText('로그인 정보를 확인하고 있습니다.')).toBeVisible();
+  release();
+  const actions=page.getByRole('navigation',{name:'계정 및 상담 조회'});
+  const check=async()=>{
+    for(const [name,url] of [['회원 로그인','/login'],['회원가입','/register'],['비회원 상담 조회','/lookup']]){
+      const link=actions.getByRole('link',{name,exact:true});
+      await expect(link).toBeVisible();
+      await expect(link).toHaveAttribute('href',url);
+    }
+    await fits(page);
+  };
+  await check();
+  response={status:204};
+  await page.getByRole('button',{name:'다시 시도'}).click();
+  await page.waitForLoadState('networkidle');
+  await check();
+  for(const json of [{},{member:null},{member:{}}]){
+    response={json};
+    await page.reload();
+    await check();
+  }
+  await actions.getByRole('link',{name:'비회원 상담 조회'}).click();
+  await expect(page).toHaveURL('/lookup');
+});

@@ -1,6 +1,6 @@
 import ColorPhotos from './ColorPhotos.jsx';
 import {ConfirmDialog} from './ConfirmAction.jsx';
-import { useEffect,useId,useState } from 'react';
+import { useEffect,useId,useRef,useState } from 'react';
 import { Link,useSearchParams } from 'react-router-dom';
 import { api } from '../services/api.js';
 import { useResource } from '../hooks/data.js';
@@ -138,6 +138,14 @@ export function Records({entity,refs,onChanged,kind,category,title:customTitle})
   },[post,resource.data,params,setParams]);
   const [discard,setDiscard]=useState(false);
   const [colorDraft,setColorDraft]=useState(null);
+  const newColors=useRef(null);
+  const [registered,setRegistered]=useState(false);
+  useEffect(()=>{
+    if(registered&&newColors.current){
+      newColors.current.focus({preventScroll:true});
+      newColors.current.scrollIntoView({block:'start'});
+    }
+  },[registered]);
   function closeEditor(){
     if(busy)return;
     if(colorDraft){setDiscard(true);return;}
@@ -146,6 +154,7 @@ export function Records({entity,refs,onChanged,kind,category,title:customTitle})
   function dismissEditor(){
     setDiscard(false);
     setColorDraft(null);
+    setRegistered(false);
     setForm(null);
   }
   const faqBoard=entity==='content'&&kind==='faq';
@@ -182,8 +191,12 @@ export function Records({entity,refs,onChanged,kind,category,title:customTitle})
     try {
       const body={...form,...(entity==='banners'?{mobile:''}:{}),...(kind?{kind}:{}),...(category?{category}:{})};
       if(editingFaq)body.category=faqCategory(form.category);
-      await api('/admin/'+entity+(form.id?'/'+form.id:''),{method:form.id?'PUT':'POST',body});
-      setForm(null);resource.retry();onChanged();
+      const saved=await api('/admin/'+entity+(form.id?'/'+form.id:''),{method:form.id?'PUT':'POST',body});
+      if(isProduct&&!form.id){
+        setForm({...body,id:saved.id});
+        setRegistered(true);
+      }else dismissEditor();
+      resource.retry();onChanged();
     }
     catch(error){setError(error.message);}finally{setBusy(false);}
   }
@@ -199,7 +212,10 @@ export function Records({entity,refs,onChanged,kind,category,title:customTitle})
         '공개로 저장한 글만 고객에게 보입니다.'}</p></>:<p>등록된 항목을 검색하고 변경할 수 있습니다.</p>}
     </div><div className="actions">
       {destination&&<Link className="btn" to={destination.path} target="_blank" rel="noopener noreferrer">고객 화면 보기 ↗</Link>}
-      {entity==='products'?<Link className="btn primary" to="/admin/phone-registration">휴대폰 등록</Link>:<button className="btn primary" disabled={faqBoard&&busy} onClick={()=>{setError('');setForm(blankFields(fields));}}>+ 새 항목</button>}
+      {entity==='products'?<>
+        <button type="button" className="btn" onClick={()=>editItem(blankFields(fields))}>기종만 빠른 등록</button>
+        <Link className="btn primary" to="/admin/phone-registration">휴대폰 등록</Link>
+      </>:<button className="btn primary" disabled={faqBoard&&busy} onClick={()=>{setError('');setForm(blankFields(fields));}}>+ 새 항목</button>}
     </div></div>
     <div className="admin-panel">
       {kind==='qna'&&<nav className="admin-qna-filter" aria-label="질문 공개 상태">
@@ -239,7 +255,9 @@ export function Records({entity,refs,onChanged,kind,category,title:customTitle})
         faqOptions={editingFaq?faqCategories(rows.filter(item=>item.kind==='faq')):undefined}/>
       {destination&&form.status==='draft'&&<p className="message">현재 비공개입니다. 고객 화면에 표시하려면 공개 상태를 ‘공개’로 선택하고 저장해 주세요.</p>}
       {entity==='banners'&&Boolean(form.intro)&&<BannerTextEditor form={form} onChange={layers=>setForm(current=>({...current,layers}))}/>}
+      {isProduct&&!form.id&&<p className="message">기종을 먼저 저장하면 이 화면 아래에서 바로 색상과 사진을 등록할 수 있어요.</p>}
       {error&&<p role="alert" className="message error">{error}</p>}<button className="btn primary" disabled={busy}>{busy?'저장 중…':'저장'}</button></fieldset></form>
+      {registered&&<p className="message" role="status" tabIndex={-1} ref={newColors}>기종을 저장했습니다. 아래에서 색상과 사진을 추가하세요.</p>}
       {isProduct&&form.id&&<ProductColors key={form.id} productId={form.id} draft={colorDraft} setDraft={setColorDraft} busy={busy} setBusy={setBusy}/>}
     </Modal>}
     {discard&&<ConfirmDialog title="색상 변경 취소" message="작성 중인 색상 변경을 취소하고 닫을까요?"

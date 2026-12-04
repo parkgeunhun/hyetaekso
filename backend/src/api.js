@@ -1,3 +1,4 @@
+import {isTestPost} from '../../shared/public-board.js';
 import {isServiceArticle} from '../../shared/site-content.js';
 import {listColors} from './color-photos.js';
 import {isPublicPhone} from '../../shared/quote.js';
@@ -127,16 +128,21 @@ export async function handleApi(request,env,db,dependencies={}) {
     }
     if(area==='content'&&method==='GET') {
       if(!action&&searchParams.get('scope')==='support') {
-        // Only the latest public title per board is needed on the support landing page.
-        return json(await db.all(`SELECT kind,id,title FROM (
-          SELECT kind,id,title,ROW_NUMBER() OVER (PARTITION BY kind ORDER BY created_at DESC,id) AS position_no
+        const posts=await db.all(`SELECT kind,id,title,body FROM (
+          SELECT kind,id,title,body,ROW_NUMBER() OVER (PARTITION BY kind ORDER BY created_at DESC,id) AS position_no
           FROM content WHERE status='published' AND kind IN ('notice','review','qna')
-        ) AS recent WHERE position_no=1`));
+        ) AS recent WHERE position_no<=200 ORDER BY position_no`);
+        const latest=new Map();
+        for(const row of posts){
+          const {kind,id,title}=row;
+          if(!latest.has(kind)&&!isTestPost(row))latest.set(kind,{kind,id,title});
+        }
+        return json([...latest.values()]);
       }
       const kind=choice(action,kinds,'게시판');
       if(id) {
         const [item]=await db.all("SELECT * FROM content WHERE id=? AND kind=? AND status='published'",[text(id,'게시물',64),kind]);
-        if(!item||(kind==='page'&&!isServiceArticle(item.category)))throw notFound();
+        if(!item||isTestPost(item)||(kind==='page'&&!isServiceArticle(item.category)))throw notFound();
         return json(item);
       }
       if(kind==='page') {
@@ -144,8 +150,9 @@ export async function handleApi(request,env,db,dependencies={}) {
         if(!isServiceArticle(category)||category.length>60)throw notFound();
         return json(await db.all("SELECT * FROM content WHERE kind='page' AND category=? AND status='published' ORDER BY created_at DESC,id LIMIT 200",[category]));
       }
-      if(kind==='faq')return json(await listFaq(db,true));
-      return json(await db.all("SELECT * FROM content WHERE kind=? AND status='published' ORDER BY created_at DESC LIMIT 200",[kind]));
+      const rows=kind==='faq'?await listFaq(db,true):
+        await db.all("SELECT * FROM content WHERE kind=? AND status='published' ORDER BY created_at DESC,id LIMIT 200",[kind]);
+      return json(rows.filter(row=>!isTestPost(row)));
     }
     if(area==='content'&&method==='POST'&&['qna','review'].includes(action)) {
       await rateLimit(db,request,'board',6,3600000);

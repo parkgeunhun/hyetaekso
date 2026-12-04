@@ -1,12 +1,13 @@
 import {useState} from 'react';
 import {Modal} from '../components/common.jsx';
 
-export function ConfirmDialog({title,message,confirmLabel,onCancel,onConfirm,disabled}) {
-  return <Modal title={title} className="confirm-action" onClose={onCancel}>
+export function ConfirmDialog({title,message,confirmLabel,onCancel,onConfirm,disabled,confirmTone='danger',children}) {
+  return <Modal title={title} className="confirm-action" onClose={()=>{if(!disabled)onCancel();}}>
     <p>{message}</p>
+    {children}
     <div className="actions">
-      <button type="button" className="btn" onClick={onCancel}>취소</button>
-      <button type="button" className="btn danger" disabled={disabled} onClick={onConfirm}>{confirmLabel}</button>
+      <button type="button" className="btn" disabled={disabled} onClick={onCancel}>취소</button>
+      <button type="button" className={'btn '+confirmTone} disabled={disabled} onClick={onConfirm}>{confirmLabel}</button>
     </div>
   </Modal>;
 }

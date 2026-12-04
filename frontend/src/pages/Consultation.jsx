@@ -68,6 +68,7 @@ function RequestComplete({result,onRestart}) {
     <div className="actions"><button className="btn" type="button" onClick={copyReceipt}>접수번호 복사</button>
       <Link className="btn" to="/lookup" state={{receipt:result.receipt}}>신청 내역 조회</Link>
       <Link className="btn" to={'/application/'+encodeURIComponent(result.receipt)}>신청서·PDF 보기</Link>
+      <Link className="btn" to="/phones">다른 휴대폰 둘러보기</Link>
       <button type="button" className="btn" onClick={onRestart}>새 상담 신청</button></div>
     {copyMessage&&<small>{copyMessage}</small>}
   </div>;

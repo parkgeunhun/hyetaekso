@@ -1,0 +1,30 @@
+.account-entry {
+  display: grid;
+  gap: 12px;
+  margin-block: 20px;
+}
+.account-entry a {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: clamp(12px, 2vw, 20px);
+  padding: clamp(16px, 3vw, 24px);
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  text-decoration: none;
+  word-break: keep-all;
+}
+.account-entry a:is(:hover, :focus-visible) { border-color: var(--accent); }
+.account-entry-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: var(--selected-surface);
+  color: var(--selected-ink);
+}
+.account-entry strong { font-size: 18px; }
+.account-entry small { display: block; font-size: 14px; margin-top: 4px; color: var(--muted); }

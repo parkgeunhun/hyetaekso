@@ -1,3 +1,4 @@
+import {ConfirmDialog} from './ConfirmAction.jsx';
 import {FormEditor} from './DocumentEditor.jsx';
 import {FormattedText} from '../components/RichText.jsx';
 import {plainText} from '../../../shared/rich-document.js';
@@ -44,7 +45,7 @@ function FeedbackMove({item, onClose, onMoved, onConflict}) {
   const action = restore ? '복구' : '삭제';
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  async function confirm() {
+  async function moveReport() {
     if (busy) return;
     setBusy(true);
     setError('');
@@ -61,17 +62,12 @@ function FeedbackMove({item, onClose, onMoved, onConflict}) {
       setBusy(false);
     }
   }
-  return <Modal title={'제보 ' + action} className="feedback-confirm" onClose={() => {if (!busy) onClose();}}>
-    <strong className="feedback-text">{item.title}</strong>
-    <p>{restore ? '삭제 전 처리 상태와 코멘트를 함께 복구합니다.' : '이 제보를 휴지통으로 이동할까요? 처리 이력과 코멘트는 복구할 수 있습니다.'}</p>
+  return <ConfirmDialog title={'제보 ' + action} disabled={busy} onCancel={onClose} onConfirm={moveReport}
+    confirmLabel={busy ? action + ' 중…' : action} confirmTone={restore ? 'primary' : 'danger'}
+    message={<><strong className="feedback-text">{item.title}</strong><br/>
+      {restore ? '삭제 전 처리 상태와 코멘트를 함께 복구합니다.' : '이 제보를 휴지통으로 이동할까요? 처리 이력과 코멘트는 복구할 수 있습니다.'}</>}>
     {error && <p className="message error" role="alert">{error}</p>}
-    <div className="actions">
-      <button type="button" className="btn" disabled={busy} onClick={onClose}>취소</button>
-      <button type="button" className={'btn ' + (restore ? 'primary' : 'danger')} disabled={busy} onClick={confirm}>
-        {busy ? action + ' 중…' : action}
-      </button>
-    </div>
-  </Modal>;
+  </ConfirmDialog>;
 }
 
 function FeedbackGroup({status, params, onNotice}) {

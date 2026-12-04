@@ -52,6 +52,14 @@ export default function OfferEditor({refs,onChanged}) {
   const resource=useResource('/admin/offers',{keepData:true});
   const [drafts,setDrafts]=useState(()=>new Map());
   const [matrix,setMatrix]=useState(true);
+  const [conflict,setConflict]=useState(null);
+  function showConflict(filter) {
+    setConflict(filter);
+    setQuery('');
+    setCarrier('');
+    setPage(0);
+    setMatrix(false);
+  }
   const [scope,setScope]=useState({capacity:'',carrier:'',search:''});
   const [query,setQuery]=useState(''),[carrier,setCarrier]=useState(''),[page,setPage]=useState(0);
   const [create,setCreate]=useState(null),[remove,setRemove]=useState(null),[modalError,setModalError]=useState('');
@@ -62,7 +70,8 @@ export default function OfferEditor({refs,onChanged}) {
   }),[refs]);
   const rows=resource.data??[];
   const terms=query.trim().toLowerCase().split(/\s+/);
-  const visible=matrix?[]:rows.filter(row=>(!carrier||row.carrier_id===carrier)&&
+  // Keep both original records visible while a draft changes its plan, carrier or device.
+  const visible=matrix?[]:conflict?rows.filter(row=>conflict.ids.includes(row.id)):rows.filter(row=>(!carrier||row.carrier_id===carrier)&&
     terms.every(term=>(offerTitle(row)+' '+row.source_key+' '+row.id).toLowerCase().includes(term)));
   const pageCount=Math.max(1,Math.ceil(visible.length/pageSize));
   const currentPage=Math.min(page,pageCount-1);
@@ -100,7 +109,7 @@ export default function OfferEditor({refs,onChanged}) {
         saved+=batch.length;
         setResult({message:pending+'개 중 '+saved+'개 저장 완료'});
       });
-      setResult({message:saved+'개 가격 조건을 저장했습니다.'});
+      setConflict(null);setResult({message:saved+'개 가격 조건을 저장했습니다.'});
     } catch(error) {
       setResult({error:true,message:(saved?saved+'개 저장 완료 · 나머지 '+(pending-saved)+'개 미저장. ':'')+error.message});
     } finally {
@@ -140,12 +149,12 @@ export default function OfferEditor({refs,onChanged}) {
     <div className="admin-panel offer-editor">
       <div className="offer-save-bar">
         <div className="offer-modes" role="group" aria-label="가격 조건 보기 방식">
-          <button type="button" aria-pressed={matrix} onClick={()=>setMatrix(true)}>표 보기 (추천)</button>
-          <button type="button" aria-pressed={!matrix} onClick={()=>setMatrix(false)}>기존 목록 보기</button>
+          <button type="button" aria-pressed={matrix} onClick={()=>{setConflict(null);setMatrix(true);}}>표 보기 (추천)</button>
+          <button type="button" aria-pressed={!matrix} onClick={()=>{setConflict(null);setMatrix(false);}}>기존 목록 보기</button>
         </div>
         <div className="actions">
           <span role="status" className={pending?'offer-pending':''}>미저장 {pending}개</span>
-          <button className="btn" type="button" disabled={!pending||busy} onClick={()=>{setDrafts(new Map());setResult(null);resource.retry();}}>변경 취소</button>
+          <button className="btn" type="button" disabled={!pending||busy} onClick={()=>{setDrafts(new Map());setConflict(null);setResult(null);resource.retry();}}>변경 취소</button>
           <button className="btn primary" type="button" onClick={save} disabled={!pending||locked}>{busy?'처리 중…':'변경사항 저장'}</button>
         </div>
       </div>
@@ -153,10 +162,14 @@ export default function OfferEditor({refs,onChanged}) {
       {result&&<p role={result.error?'alert':'status'} className={'message '+(result.error?'error':'')}>{result.message}</p>}
       <Status resource={resource}/>
       {matrix?resource.data&&refs.plans&&<OfferMatrix rows={rows} drafts={drafts} options={options} refs={refs}
-        scope={scope} setScope={setScope} stage={stage} disabled={locked} create={openCreate}/>:<>
+        scope={scope} setScope={setScope} stage={stage} disabled={locked} create={openCreate} onDuplicate={showConflict}/>:<>
+      {conflict&&<div className="offer-conflicts message" role="status">
+        <strong>중복 조건 · {conflict.label}</strong>
+        <button type="button" className="btn" onClick={()=>showConflict(null)}>중복 필터 해제</button>
+      </div>}
       <div className="filters">
-        <label>가격 조건 검색<input type="search" value={query} placeholder="모델명, 통신사, 요금제, 가입 유형" onChange={event=>{setQuery(event.target.value);setPage(0);}}/></label>
-        <label>통신사 필터<select value={carrier} onChange={event=>{setCarrier(event.target.value);setPage(0);}}>
+        <label>가격 조건 검색<input type="search" value={query} placeholder="모델명, 통신사, 요금제, 가입 유형" onChange={event=>{setConflict(null);setQuery(event.target.value);setPage(0);}}/></label>
+        <label>통신사 필터<select value={carrier} onChange={event=>{setConflict(null);setCarrier(event.target.value);setPage(0);}}>
           <option value="">전체 통신사</option>{refs.carriers?.map(row=><option key={row.id} value={row.id}>{row.name}</option>)}
         </select></label>
       </div>

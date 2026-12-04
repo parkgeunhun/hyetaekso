@@ -1,3 +1,4 @@
+import {isTestPost} from '../../../shared/public-board.js';
 import { useEffect,useState,useCallback } from 'react';
 import { api } from '../services/api.js';
 
@@ -12,6 +13,9 @@ export function usePublicContent(path) {
     document.addEventListener('visibilitychange',refresh);
     return ()=>document.removeEventListener('visibilitychange',refresh);
   },[retry]);
+  // Also guard older cached public responses while an API deployment rolls out.
+  if(Array.isArray(resource.data))return {...resource,data:resource.data.filter(row=>!isTestPost(row))};
+  if(isTestPost(resource.data))return {...resource,data:null,error:new Error('게시물을 찾을 수 없습니다.')};
   return resource;
 }
 

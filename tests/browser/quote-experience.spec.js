@@ -118,6 +118,7 @@ test('a sticky quote refreshes in the consultation without losing the draft, and
   await submit.click();
   await dialog.getByRole('button',{name:'접수번호 복사'}).click();
   expect(await page.evaluate(()=>window.copiedReceipt)).toBe(receipt);
+  await expect(dialog.getByRole('link',{name:'다른 휴대폰 둘러보기'})).toHaveAttribute('href','/phones');
   await dialog.getByRole('button',{name:'새 상담 신청'}).click();
   await expect(dialog.getByLabel('이름',{exact:true})).toHaveValue('');
   await fillForm();await submit.click();
