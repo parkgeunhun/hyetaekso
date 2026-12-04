@@ -114,7 +114,7 @@ test('saving a new phone keeps its modal open for immediate color editing',async
   await button(page,'기종만 빠른 등록').click();
   const dialog=page.getByRole('dialog',{name:'휴대폰 상품 등록'});
   await expect(dialog).toContainText('기종을 먼저 저장하면 이 화면 아래에서 바로 색상과 사진을 등록할 수 있어요.');
-  await dialog.getByLabel('제조사',{exact:true}).selectOption('samsung');
+  await dialog.getByRole('combobox',{name:'제조사',exact:true}).selectOption('samsung');
   await dialog.getByLabel('모델명',{exact:true}).fill('빠른 등록 확인 모델');
   const response=page.waitForResponse(r=>r.url().endsWith('/api/admin/products')&&r.request().method()==='POST');
   await button(dialog,'저장').click();
