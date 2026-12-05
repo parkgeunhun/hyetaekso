@@ -59,8 +59,8 @@ export function ApplicationPage() {
 }
 const accountActions=[
   ['/login','회원 로그인','내 신청 내역과 받은 메시지를 확인하세요.',LogIn],
-  ['/register','회원가입','회원으로 가입하고 상담 내역을 한곳에서 관리하세요.',UserRoundPlus],
-  ['/lookup','비회원 상담 조회','신청번호와 연락처로 진행 상황을 확인하세요.',ClipboardList]
+  ['/register','회원가입','상담 내역을 저장하고 나중에 다시 볼 수 있어요.',UserRoundPlus],
+  ['/lookup','비회원 상담 조회','신청번호와 휴대폰 번호로 조회할 수 있어요.',ClipboardList]
 ];
 
 function AccountEntry() {
