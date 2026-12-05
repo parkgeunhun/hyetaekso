@@ -171,6 +171,7 @@
   .about-services li {
     grid-template-columns: minmax(0, 1fr);
     padding-block: 17px;
+    padding-right: 52px;
     gap: 7px;
   }
   .about-services h3 {
@@ -181,7 +182,7 @@
     font-size: 15px;
   }
   .about-facts > div {
-    grid-template-columns: 94px minmax(0, 1fr);
+    grid-template-columns: 7.2em minmax(0, 1fr);
     gap: 8px;
   }
 }
