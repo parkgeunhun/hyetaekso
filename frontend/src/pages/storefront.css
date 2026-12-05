@@ -121,7 +121,7 @@
   word-break: keep-all;
   overflow-wrap: anywhere;
 }
-.site-shell .service-choices .service-card {
+.site-shell .service-choices article.service-card {
   border-top: 1px solid var(--line);
   position: relative;
   background: transparent;
@@ -158,7 +158,7 @@
   align-self: center;
   margin: 0;
 }
-.service-choices .service-card:focus-within {
+.site-shell .service-choices article.service-card:focus-within {
   border-color: var(--accent-text);
 }
 .options-rental .service-choices {

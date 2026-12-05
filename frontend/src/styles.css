@@ -544,6 +544,11 @@ em {
 .callout > div {
   flex: 1 1 360px;
 }
+@media (min-width: 901px) and (max-width: 1480px) {
+  .callout {
+    padding-inline-end: calc(var(--consultation-size, 66px) + var(--consultation-gap, 24px));
+  }
+}
 .callout h2 {
   margin: 0 0 7px;
   font-size: clamp(20px, 2vw, 26px);
