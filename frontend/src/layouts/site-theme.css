@@ -83,7 +83,7 @@ html:has(dialog[open]) .consultation-switch {visibility:hidden}
   background:var(--site-night);
   color:var(--ink)
 }
-[data-site-theme=dark] .site-shell :where(.site-header,.value-card,.form-panel,.dialog,.skip){
+[data-site-theme=dark] .site-shell :where(.site-header,.form-panel,.dialog,.skip){
   background:var(--site-surface);
   border-color:var(--line)
 }
@@ -102,7 +102,7 @@ html:has(dialog[open]) .consultation-switch {visibility:hidden}
   background:linear-gradient(90deg,#101722 0%,#101722 38%,#101722d9 48%,transparent 75%)
 }
 [data-site-theme=dark] .site-shell .hero:not(.hero-dark,.hero-layered) em{color:var(--accent-text)}
-[data-site-theme=dark] .site-shell :is(.service-card:not(.value-card),.rail-item,.phone-media,.step-icon){background:var(--panel)}
+[data-site-theme=dark] .site-shell :is(.service-card,.rail-item,.phone-media,.step-icon){background:var(--panel)}
 [data-site-theme=dark] .site-shell :is(.card-icon,.faq-list summary b){background:#3b2b16;color:#ffe2aa;border-color:#785424}
 [data-site-theme=dark] .site-shell :is(.card-body p,.site-footer){color:var(--muted)}
 [data-site-theme=dark] .site-shell :is(.check-line svg,.contact-card>svg,.rail-item small){color:var(--accent-text)}

@@ -8,13 +8,13 @@ import {
   Hero,
   Breadcrumb,
   Section,
-  Steps,
   Callout,
   Art,
   Icon,
   Status,
   Modal
 } from '../components/common.jsx';
+import AboutPage from './AboutPage.jsx';
 import ServiceModelList from './ServiceModelList.jsx';
 import { useSite } from '../layouts/SiteLayout.jsx';
 import { usePublicContent, useResource } from '../hooks/data.js';
@@ -436,7 +436,7 @@ function ServiceCards({ data, slug, onInsurance }) {
   const columns =
     slug === 'business'
       ? 6
-      : slug === 'insurance' || slug === 'about'
+      : slug === 'insurance'
         ? 5
         : slug === 'telecom'
           ? 3
@@ -455,15 +455,10 @@ function ServiceCards({ data, slug, onInsurance }) {
             second = card?.secondary ?? defaultSecond;
           return (
             <article
-              className={
-                'service-card ' +
-                (slug === 'about' ? 'value-card' : slug === 'rental' ? 'rental-type' : '')
-              }
+              className={'service-card ' + (slug === 'rental' ? 'rental-type' : '')}
               key={defaultTitle}
             >
-              {slug !== 'about' && (
-                <Art tile={serviceCardTile(slug, data, index)} src={card?.image} />
-              )}
+              <Art tile={serviceCardTile(slug, data, index)} src={card?.image} />
               <div className="card-body">
                 <h3>
                   <span className="card-icon">
@@ -482,21 +477,18 @@ function ServiceCards({ data, slug, onInsurance }) {
                   <button className="btn" onClick={() => onInsurance({ title, detail, second })}>
                     자세히 보기 ›
                   </button>
+                ) : link ? (
+                  <Link className="btn" to={link}>
+                    자세히 보기 ›
+                  </Link>
                 ) : (
-                  slug !== 'about' &&
-                  (link ? (
-                    <Link className="btn" to={link}>
-                      자세히 보기 ›
-                    </Link>
-                  ) : (
-                    <ConsultationLink
-                      className="btn"
-                      service={slug === 'telecom' ? defaultTitle : type}
-                      detail={serviceInquiry(slug === 'telecom' ? defaultTitle : type, { title })}
-                    >
-                      상담 신청 ›
-                    </ConsultationLink>
-                  ))
+                  <ConsultationLink
+                    className="btn"
+                    service={slug === 'telecom' ? defaultTitle : type}
+                    detail={serviceInquiry(slug === 'telecom' ? defaultTitle : type, { title })}
+                  >
+                    상담 신청 ›
+                  </ConsultationLink>
                 )}
               </div>
             </article>
@@ -506,60 +498,20 @@ function ServiceCards({ data, slug, onInsurance }) {
     </Section>
   );
 }
-function AboutCompany({ settings, image }) {
-  const info = [
-    ['상호', settings.company],
-    ['대표자', settings.representative],
-    ['사업자등록번호', settings.registration],
-    ['주소', settings.address],
-    [
-      '고객센터',
-      settings.phone && (
-        <a href={'tel:' + settings.phone.replace(/[^+\d]/g, '')}>
-          <strong>{settings.phone}</strong>
-        </a>
-      )
-    ],
-    [
-      '이메일',
-      settings.email && (
-        <a href={'mailto:' + settings.email}>
-          <strong>{settings.email}</strong>
-        </a>
-      )
-    ]
-  ];
-  return (
-    <>
-      <Section title={settings.about_title || '기업 소개'}>
-        <div className="about-panel">
-          <Art tile={0} src={image} />
-          <div>
-            <RichText text={settings.about_intro} minHeading={3} />
-            <h3>{settings.about_info_title || '회사 정보'}</h3>
-            <dl>
-              {info
-                .filter(([, value]) => value)
-                .map(([label, value]) => (
-                  <div key={label}>
-                    <dt>{label}</dt>
-                    <dd>{value}</dd>
-                  </div>
-                ))}
-            </dl>
-          </div>
-        </div>
-      </Section>
-      <Steps title="사업 영역" items={['휴대폰·통신', '인터넷·TV', '생활 서비스', '제휴·가맹']} />
-    </>
-  );
-}
 export function ServicePage({ slug }) {
   const { settings, appearance, navigation } = useSite(),
     name = menuLabel(slug, navigation);
   const visual = appearance?.[heroSlot(slug)];
   const data = heroAppearance(pages[slug], visual);
   const [detail, setDetail] = useState(null);
+  if (slug === 'about')
+    return (
+      <>
+        <Breadcrumb title={name} />
+        <AboutPage visual={visual} data={data} />
+        <ServiceArticles slug={slug} />
+      </>
+    );
   return (
     <>
       <Breadcrumb title={name} />
@@ -570,9 +522,6 @@ export function ServicePage({ slug }) {
         <>
           {slug === 'mobility' && <ServiceModelList key="mobility" kind="mobility" />}
           <ServiceCards data={data} slug={slug} onInsurance={setDetail} />
-          {slug === 'about' && (
-            <AboutCompany settings={settings} image={appearance?.['about-company']?.image} />
-          )}
           {slug === 'telecom' && (
             <Section title="통신 결합 할인">
               <div className="benefit-box">
@@ -593,10 +542,8 @@ export function ServicePage({ slug }) {
             </>
           )}
           <Callout
-            title={
-              slug === 'about' ? '함께 성장할 파트너를 찾습니다' : name + ' 상담이 필요하신가요?'
-            }
-            service={slug === 'about' ? '제휴·입점' : serviceByPage[slug]}
+            title={name + ' 상담이 필요하신가요?'}
+            service={serviceByPage[slug]}
             phone={settings.phone}
           />
           {detail && (

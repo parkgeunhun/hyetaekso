@@ -1,5 +1,7 @@
 import {test,expect} from '@playwright/test';
 
+test.use({baseURL:'http://127.0.0.1:5176'});
+
 test('official names can be selected, checked, saved as a draft and refreshed',async({page,baseURL})=>{
   await page.setExtraHTTPHeaders({'cf-connecting-ip':'198.51.100.31'});
   await page.setViewportSize({width:390,height:844});
@@ -25,8 +27,16 @@ test('official names can be selected, checked, saved as a draft and refreshed',a
   try {
     await expect(setup.getByRole('status')).toContainText('3개 가입 조건 연결 완료');
     await expect(setup.getByRole('status')).toContainText('비공개 상품');
+    // Verify the entire test catalog before and after the refresh.
+    const connected=await (await page.request.get('/api/admin/sync/status')).json();
+    expect(connected).toMatchObject({total:3,ready:3});
+    await expect(page.getByText('실제 가격 조건 3개 중 자동 갱신 가능 3개',{exact:true})).toBeVisible();
     await expect(run).toBeEnabled();
+    const refreshing=page.waitForResponse(response=>response.request().method()==='POST'&&new URL(response.url()).pathname==='/api/admin/sync',{timeout:18000});
     await run.click();
+    const refreshed=await refreshing;
+    expect(refreshed.status()).toBe(200);
+    expect(await refreshed.json()).toMatchObject({status:'success',counts:{updated:3},issues:[]});
     await expect(page.getByText('갱신 완료',{exact:true})).toBeVisible();
     const history=await (await page.request.get('/api/admin/sync')).json();
     expect(history[0].status).toBe('success');
