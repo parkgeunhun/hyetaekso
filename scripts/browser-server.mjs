@@ -9,7 +9,7 @@ import {localMedia} from './local-media.mjs';
 import {supportFetcher} from '../tests/fixtures/support-source.js';
 
 const previewBuild=process.env.HYETAEKSO_PREVIEW_BUILD;
-const port=previewBuild?4174:5175;
+const port=previewBuild?4174:Number(process.env.BROWSER_TEST_PORT||5175);
 const root=resolve(previewBuild||'frontend/dist'),origin='http://127.0.0.1:'+port;
 const shell=await readFile(resolve(root,'200.html'));
 const db=await sqlite(previewBuild?'.local/admin-preview.sqlite':':memory:');
