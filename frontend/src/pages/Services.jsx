@@ -450,7 +450,6 @@ function ServiceCards({ data, slug, onInsurance }) {
       >
         {data.cards.map(([defaultTitle, icon, defaultDetail, defaultSecond, link], index) => {
           const card = appearance?.[cardSlot(slug, index)];
-          const useRentalIcon = slug === 'rental' && !card?.image;
           const title = card?.title ?? defaultTitle,
             detail = card?.description ?? defaultDetail,
             second = card?.secondary ?? defaultSecond;
@@ -458,11 +457,11 @@ function ServiceCards({ data, slug, onInsurance }) {
             <article
               className={
                 'service-card ' +
-                (slug === 'about' ? 'value-card' : useRentalIcon ? 'rental-type' : '')
+                (slug === 'about' ? 'value-card' : slug === 'rental' ? 'rental-type' : '')
               }
               key={defaultTitle}
             >
-              {slug !== 'about' && !useRentalIcon && (
+              {slug !== 'about' && (
                 <Art tile={serviceCardTile(slug, data, index)} src={card?.image} />
               )}
               <div className="card-body">
