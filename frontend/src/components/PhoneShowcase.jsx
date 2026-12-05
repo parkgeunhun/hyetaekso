@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronRight } from 'lucide-react';
+import { fitPhonePhoto } from './fitPhonePhoto.js';
 import { phoneSwatch } from '../pages/phone-colors.js';
 import { isPublicPhone } from '../../../shared/quote.js';
 import { hasPrice, won } from '../services/money.js';
@@ -34,7 +35,13 @@ export function PhoneImage({ phone, className = 'home-phone-image' }) {
   return (
     <span className={className}>
       <img
+        key={image || placeholder}
         src={image || placeholder}
+        onLoad={
+          image && className === 'home-phone-image'
+            ? (event) => fitPhonePhoto(event.currentTarget)
+            : undefined
+        }
         alt=""
         loading="lazy"
         decoding="async"

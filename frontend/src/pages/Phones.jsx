@@ -8,6 +8,7 @@ import { useResource } from '../hooks/data.js';
 import { useSite } from '../layouts/SiteLayout.jsx';
 import {phonePhotos,isExamplePhoto} from '../../../shared/color-photos.js';
 import './phone-gallery.css';
+import {fitPhonePhoto} from '../components/fitPhonePhoto.js';
 import { ChevronLeft,ChevronRight,ZoomIn,ZoomOut } from 'lucide-react';
 import { Breadcrumb,Modal,Section,Status } from '../components/common.jsx';
 import { estimate,bestEstimate,isPublicPhone } from '../../../shared/quote.js';
@@ -180,7 +181,7 @@ function PhonePhoto({item,color,photo,overview,onPhoto}) {
   </div>;
   return <div className="phone-media">
     <button type="button" className="phone-photo" ref={trigger} aria-label={label+' 사진 확대'} aria-haspopup="dialog" onClick={open}>
-      <img key={src} src={src} onError={fallback} alt={label}/>
+      <img key={src} src={src} onLoad={e=>fitPhonePhoto(e.currentTarget)} onError={fallback} alt={label}/>
       {(color||isExamplePhoto(src))&&<strong className="photo-color-badge" aria-live="polite">{badge}</strong>}
       <span aria-hidden="true"><ZoomIn size={20}/></span>
     </button>

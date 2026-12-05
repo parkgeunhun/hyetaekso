@@ -18,7 +18,16 @@ import {
 import ServiceModelList from './ServiceModelList.jsx';
 import { useSite } from '../layouts/SiteLayout.jsx';
 import { usePublicContent, useResource } from '../hooks/data.js';
-import { ArrowUpRight, ChevronDown, Megaphone } from 'lucide-react';
+import { kakaoChannel } from '../components/SocialChannels.jsx';
+import {
+  ArrowUpRight,
+  ChevronDown,
+  Headset,
+  Mail,
+  Megaphone,
+  MessageCircle,
+  Phone
+} from 'lucide-react';
 import SupportNav from '../components/SupportNav.jsx';
 import {
   homeHero,
@@ -317,9 +326,9 @@ export function Home() {
         <div className="catalog-intro">
           <div>
             <h2 id="home-phones">휴대폰</h2>
-            <p>모델을 선택하면 통신사별 요금제와 지원금을 비교할 수 있어요.</p>
+            <p>통신사별 요금제와 지원금을 비교해 보세요.</p>
           </div>
-          <Link className="btn primary catalog-all" to="/phones">
+          <Link className="catalog-all" to="/phones">
             휴대폰 전체보기 <Icon name="ArrowRight" size={17} />
           </Link>
         </div>
@@ -344,40 +353,39 @@ export function Home() {
         </Section>
       )}
       <section className="wrap consultation-steps" aria-labelledby="consult-heading">
-        <h2 id="consult-heading">상담은 이렇게 진행돼요</h2>
+        <h2 id="consult-heading">
+          상담은 <span>이렇게</span> 진행돼요
+        </h2>
         <ol>
-          <li>
-            <span>01</span>
-            <div>
-              <strong>1분 간편 신청</strong>
-              <p>이름과 연락처, 편한 연락 방식을 남겨 주세요.</p>
-            </div>
-          </li>
-          <li>
-            <span>02</span>
-            <div>
-              <strong>조건 비교표 안내</strong>
-              <p>카카오톡이나 문자로도 받아볼 수 있어요.</p>
-            </div>
-          </li>
-          <li>
-            <span>03</span>
-            <div>
-              <strong>원하실 때만 진행</strong>
-              <p>조건을 충분히 비교하고 결정하세요.</p>
-            </div>
-          </li>
+          {[
+            ['1분 간편 신청', '연락처와 편한 상담 시간을 남겨 주세요.'],
+            ['조건 비교표 안내', '카카오톡이나 문자로 받아볼 수 있어요.'],
+            ['원하실 때만 진행', '조건을 충분히 비교한 뒤 결정하세요.']
+          ].map(([title, description]) => (
+            <li key={title}>
+              <span className="guide-illustration" aria-hidden="true" />
+              <div>
+                <h3>{title}</h3>
+                <p>{description}</p>
+              </div>
+            </li>
+          ))}
         </ol>
-        {(settings.hours || settings.phone) && (
-          <div className="step-contact">
-            {settings.hours && <span>상담 시간 {settings.hours}</span>}
-            {settings.phone && (
-              <a href={'tel:' + settings.phone.replace(/[^+\d]/g, '')}>
-                <Icon name="Phone" size={16} /> 대표번호 {settings.phone}
-              </a>
-            )}
-          </div>
-        )}
+        <div className="step-contact">
+          <ConsultationLink className="btn primary" service="고객문의">
+            무료 상담 신청 <Icon name="ArrowRight" size={17} />
+          </ConsultationLink>
+          {settings.phone && (
+            <a
+              className="guide-phone"
+              href={'tel:' + settings.phone.replace(/[^+\d]/g, '')}
+              aria-label={'대표번호 ' + settings.phone + ' 전화하기'}
+            >
+              <Icon name="Phone" size={17} /> {settings.phone}
+            </a>
+          )}
+          {settings.hours && <small>상담 시간 {settings.hours}</small>}
+        </div>
       </section>
       {services.length > 0 && (
         <Section title="서비스 안내">
@@ -390,21 +398,28 @@ export function Home() {
             혜택소가 <em>약속</em>드립니다
           </>
         }
-        className="center"
+        className="home-promises"
       >
         <div className="card-grid columns-3">
           {homePromises.map(([label, icon, tile], index) => {
             const card = appearance?.[cardSlot('home', index)];
             return (
               <article className="service-card" key={label}>
-                <Art tile={tile} src={card?.image} />
+                {card?.image && <Art tile={tile} src={card.image} />}
                 <div className="card-body">
                   <h3>
                     <Icon name={icon} size={22} />
                     {card?.title ?? label}
                   </h3>
                   <FormattedText
-                    text={card?.description ?? '서비스에 맞는 조건과 이용 방법을 안내합니다.'}
+                    text={
+                      card?.description ??
+                      [
+                        '매달 내는 금액과 할인 조건을 나눠 알려드려요.',
+                        '신청 전에 약정 기간과 추가 비용을 함께 확인해요.',
+                        '상담 후 궁금한 점도 편한 채널로 물어보세요.'
+                      ][index]
+                    }
                   />
                 </div>
               </article>
@@ -435,15 +450,19 @@ function ServiceCards({ data, slug, onInsurance }) {
       >
         {data.cards.map(([defaultTitle, icon, defaultDetail, defaultSecond, link], index) => {
           const card = appearance?.[cardSlot(slug, index)];
+          const useRentalIcon = slug === 'rental' && !card?.image;
           const title = card?.title ?? defaultTitle,
             detail = card?.description ?? defaultDetail,
             second = card?.secondary ?? defaultSecond;
           return (
             <article
-              className={'service-card ' + (slug === 'about' ? 'value-card' : '')}
+              className={
+                'service-card ' +
+                (slug === 'about' ? 'value-card' : useRentalIcon ? 'rental-type' : '')
+              }
               key={defaultTitle}
             >
-              {slug !== 'about' && (
+              {slug !== 'about' && !useRentalIcon && (
                 <Art tile={serviceCardTile(slug, data, index)} src={card?.image} />
               )}
               <div className="card-body">
@@ -664,11 +683,11 @@ function SupportBody() {
       <SupportNotice />
       <ServiceArticles slug="support" />
       <Section title="고객센터 문의 채널">
-        <div className="card-grid columns-4">
+        <div className="card-grid columns-4 support-channels">
           {[
             [
               '전화 상담',
-              'Phone',
+              Phone,
               settings.phone ? (
                 <a href={'tel:' + settings.phone.replace(/[^+\d]/g, '')}>{settings.phone}</a>
               ) : (
@@ -678,34 +697,35 @@ function SupportBody() {
             ],
             [
               '온라인 문의',
-              'Headset',
+              Headset,
               <ConsultationLink className="btn" service="고객문의">
                 1:1 문의하기 ›
               </ConsultationLink>
             ],
             [
               '카카오톡 상담',
-              'Users',
-              settings.kakao ? (
-                <a className="btn" href={settings.kakao}>
-                  상담하기 ›
-                </a>
-              ) : (
-                '상담 채널 준비 중'
-              )
+              MessageCircle,
+              <a
+                className="btn"
+                href={settings.kakao || kakaoChannel}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                상담하기 ›
+              </a>
             ],
             [
               '이메일 문의',
-              'ClipboardList',
+              Mail,
               settings.email ? (
                 <a href={'mailto:' + settings.email}>{settings.email}</a>
               ) : (
                 '이메일 안내 준비 중'
               )
             ]
-          ].map(([title, icon, action, note]) => (
+          ].map(([title, ChannelIcon, action, note]) => (
             <article className="service-card contact-card" key={title}>
-              <Icon name={icon} size={36} />
+              <ChannelIcon size={23} aria-hidden="true" />
               <h3>{title}</h3>
               <div>{action}</div>
               {note && <p>{note}</p>}
