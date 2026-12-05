@@ -15,6 +15,7 @@ import {
   Modal
 } from '../components/common.jsx';
 import AboutPage from './AboutPage.jsx';
+import './storefront.css';
 import ServiceModelList from './ServiceModelList.jsx';
 import { useSite } from '../layouts/SiteLayout.jsx';
 import { usePublicContent, useResource } from '../hooks/data.js';
@@ -61,6 +62,46 @@ function HeroActions() {
   );
 }
 
+function PageIntro({ slug, data, visual, children }) {
+  const home = slug === 'home';
+  const image = visual?.image || visual?.mobile;
+  if (Array.isArray(data.layers)) {
+    return (
+      <Hero data={data} image={image} home={home}>
+        {children}
+      </Hero>
+    );
+  }
+  return (
+    <section
+      className={'wrap hero page-intro ' + (home ? 'hero-home shop-intro' : 'service-intro')}
+      data-page={slug}
+    >
+      <div className="intro-copy">
+        {data.kicker && <p className="intro-note preserve">{bannerLineBreaks(data.kicker)}</p>}
+        <h1 className="preserve">
+          {data.title.filter(Boolean).map(bannerLineBreaks).join('\n') ||
+            menuLabel(slug) ||
+            '혜택소'}
+        </h1>
+        {data.description && (
+          <p className="intro-description preserve">{bannerLineBreaks(data.description)}</p>
+        )}
+        {children}
+      </div>
+      <picture>
+        {visual?.mobile && <source media="(max-width: 700px)" srcSet={visual.mobile} />}
+        <img
+          alt=""
+          src={
+            image || (home ? '/media/showroom.png' : '/media/service-showroom/' + slug + '.webp')
+          }
+        />
+      </picture>
+    </section>
+  );
+}
+
 export function Banner() {
   const { banners, settings, appearance } = useSite(),
     [index, setIndex] = useState(0),
@@ -84,9 +125,9 @@ export function Banner() {
     const visual = appearance?.[heroSlot('home')];
     const fallback = heroAppearance(homeHero, visual);
     return (
-      <Hero data={fallback} image={visual?.image || visual?.mobile} home>
+      <PageIntro slug="home" data={fallback} visual={visual}>
         <HeroActions />
-      </Hero>
+      </PageIntro>
     );
   }
   const media = (
@@ -319,6 +360,10 @@ export function Home() {
       .map((phone) => [phone.manufacturer_id, phone.manufacturer])
   );
   const services = customerServices(navigation);
+  const hasCustomNotes = homePromises.some((_, i) => {
+    const card = appearance?.[cardSlot('home', i)];
+    return card?.image || card?.title || card?.description;
+  });
   return (
     <>
       <Banner />
@@ -326,7 +371,7 @@ export function Home() {
         <div className="catalog-intro">
           <div>
             <h2 id="home-phones">휴대폰</h2>
-            <p>통신사별 요금제와 지원금을 비교해 보세요.</p>
+            <p>모델을 고르면 월 납부액과 할인 조건을 볼 수 있어요.</p>
           </div>
           <Link className="catalog-all" to="/phones">
             휴대폰 전체보기 <Icon name="ArrowRight" size={17} />
@@ -353,14 +398,12 @@ export function Home() {
         </Section>
       )}
       <section className="wrap consultation-steps" aria-labelledby="consult-heading">
-        <h2 id="consult-heading">
-          상담은 <span>이렇게</span> 진행돼요
-        </h2>
+        <h2 id="consult-heading">상담 안내</h2>
         <ol>
           {[
-            ['1분 간편 신청', '연락처와 편한 상담 시간을 남겨 주세요.'],
-            ['조건 비교표 안내', '카카오톡이나 문자로 받아볼 수 있어요.'],
-            ['원하실 때만 진행', '조건을 충분히 비교한 뒤 결정하세요.']
+            ['연락 방법 선택', '전화가 어려우면 문자나 카카오톡을 선택하세요.'],
+            ['견적 확인', '월 요금과 약정 기간을 비교해 드려요.'],
+            ['가입 결정', '견적만 받아보셔도 괜찮아요.']
           ].map(([title, description]) => (
             <li key={title}>
               <span className="guide-illustration" aria-hidden="true" />
@@ -392,62 +435,57 @@ export function Home() {
           <ServiceDirectory services={services} illustrated />
         </Section>
       )}
-      <Section
-        title={
-          <>
-            혜택소가 <em>약속</em>드립니다
-          </>
-        }
-        className="home-promises"
-      >
-        <div className="card-grid columns-3">
-          {homePromises.map(([label, icon, tile], index) => {
-            const card = appearance?.[cardSlot('home', index)];
-            return (
-              <article className="service-card" key={label}>
-                {card?.image && <Art tile={tile} src={card.image} />}
-                <div className="card-body">
-                  <h3>
-                    <Icon name={icon} size={22} />
-                    {card?.title ?? label}
-                  </h3>
-                  <FormattedText
-                    text={
-                      card?.description ??
-                      [
-                        '매달 내는 금액과 할인 조건을 나눠 알려드려요.',
-                        '신청 전에 약정 기간과 추가 비용을 함께 확인해요.',
-                        '상담 후 궁금한 점도 편한 채널로 물어보세요.'
-                      ][index]
-                    }
-                  />
-                </div>
-              </article>
-            );
-          })}
-        </div>
-      </Section>
+      {hasCustomNotes ? (
+        <Section title="상담 전 확인할 점" className="home-promises">
+          <div className="card-grid columns-3">
+            {homePromises.map(([label, icon, tile], index) => {
+              const card = appearance?.[cardSlot('home', index)];
+              return (
+                <article className="service-card" key={label}>
+                  {card?.image && <Art tile={tile} src={card.image} />}
+                  <div className="card-body">
+                    <h3>
+                      <Icon name={icon} size={22} />
+                      {card?.title ?? label}
+                    </h3>
+                    <FormattedText
+                      text={
+                        card?.description ??
+                        [
+                          '매달 내는 금액과 할인 조건을 나눠 알려드려요.',
+                          '신청 전에 약정 기간과 추가 비용을 함께 확인해요.',
+                          '상담 후 궁금한 점도 편한 채널로 물어보세요.'
+                        ][index]
+                      }
+                    />
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </Section>
+      ) : (
+        <nav className="wrap home-help" aria-label="상담과 고객센터 바로가기">
+          <Link to="/lookup">
+            신청한 상담 조회 <ArrowUpRight aria-hidden="true" size={17} />
+          </Link>
+          <Link to="/board/faq">
+            자주 묻는 질문 <ArrowUpRight aria-hidden="true" size={17} />
+          </Link>
+          <Link to="/board/qna">
+            질문답변 <ArrowUpRight aria-hidden="true" size={17} />
+          </Link>
+        </nav>
+      )}
     </>
   );
 }
 function ServiceCards({ data, slug, onInsurance }) {
   const { appearance } = useSite();
   const type = serviceByPage[slug];
-  const columns =
-    slug === 'business'
-      ? 6
-      : slug === 'insurance'
-        ? 5
-        : slug === 'telecom'
-          ? 3
-          : slug === 'moving'
-            ? 2
-            : 4;
   return (
-    <Section title={data.section} className={slug === 'telecom' ? '' : 'center'}>
-      <div
-        className={`card-grid columns-${columns}${slug === 'moving' ? ' moving-service-cards' : ''}`}
-      >
+    <Section title={data.section} className={'service-options options-' + slug}>
+      <div className="service-choices">
         {data.cards.map(([defaultTitle, icon, defaultDetail, defaultSecond, link], index) => {
           const card = appearance?.[cardSlot(slug, index)];
           const title = card?.title ?? defaultTitle,
@@ -458,21 +496,20 @@ function ServiceCards({ data, slug, onInsurance }) {
               className={'service-card ' + (slug === 'rental' ? 'rental-type' : '')}
               key={defaultTitle}
             >
-              <Art tile={serviceCardTile(slug, data, index)} src={card?.image} />
+              {card?.image && <Art tile={serviceCardTile(slug, data, index)} src={card.image} />}
               <div className="card-body">
                 <h3>
-                  <span className="card-icon">
-                    <Icon name={icon} size={23} />
-                  </span>
+                  {(slug === 'rental' || slug === 'moving') && (
+                    <span className="card-icon">
+                      <Icon name={icon} size={23} />
+                    </span>
+                  )}
                   {title}
                 </h3>
-                <FormattedText text={detail} />
-                {second && (
-                  <p className="check-line">
-                    <Icon name="Check" size={15} />
-                    {second}
-                  </p>
-                )}
+                <div className="choice-description">
+                  <FormattedText text={detail} />
+                  {second && <FormattedText text={second} />}
+                </div>
                 {slug === 'insurance' ? (
                   <button className="btn" onClick={() => onInsurance({ title, detail, second })}>
                     자세히 보기 ›
@@ -498,9 +535,22 @@ function ServiceCards({ data, slug, onInsurance }) {
     </Section>
   );
 }
+const consultationTips = {
+  telecom: '가족이 쓰는 통신사와 휴대폰 대수를 알려주시면 결합 할인을 확인해 드려요.',
+  rental: '원하는 모델이 정해지지 않았다면 예산과 필요한 기능만 알려주세요.',
+  moving: '출발지와 도착지, 이사할 날짜를 남겨주세요.',
+  space: '공간의 용도와 대략적인 면적을 알려주세요.',
+  business: '사업장 위치와 개업 예정일을 알려주시면 설치 일정을 함께 확인해 드려요.',
+  mobility: '관심 있는 차종과 한 달 예산을 알려주세요.',
+  franchise: '가맹을 희망하는 지역과 궁금한 점을 남겨주세요.',
+  insurance: '보장 범위나 가입 조건 등 궁금한 내용을 남겨주세요.'
+};
+
 export function ServicePage({ slug }) {
   const { settings, appearance, navigation } = useSite(),
-    name = menuLabel(slug, navigation);
+    name =
+      customerServices(navigation).find((item) => item.slug === slug)?.label ??
+      menuLabel(slug, navigation);
   const visual = appearance?.[heroSlot(slug)];
   const data = heroAppearance(pages[slug], visual);
   const [detail, setDetail] = useState(null);
@@ -515,26 +565,13 @@ export function ServicePage({ slug }) {
   return (
     <>
       <Breadcrumb title={name} />
-      <Hero data={data} image={visual?.image || visual?.mobile} />
+      <PageIntro slug={slug} data={data} visual={visual} />
       {slug === 'support' ? (
         <SupportBody />
       ) : (
         <>
           {slug === 'mobility' && <ServiceModelList key="mobility" kind="mobility" />}
           <ServiceCards data={data} slug={slug} onInsurance={setDetail} />
-          {slug === 'telecom' && (
-            <Section title="통신 결합 할인">
-              <div className="benefit-box">
-                <span>인터넷</span>
-                <b>+</b>
-                <span>휴대폰</span>
-                <b>+</b>
-                <span>TV</span>
-                <b>=</b>
-                <span>결합 할인 상담</span>
-              </div>
-            </Section>
-          )}
           {slug === 'rental' && (
             <>
               <RentalItems />
@@ -542,7 +579,8 @@ export function ServicePage({ slug }) {
             </>
           )}
           <Callout
-            title={name + ' 상담이 필요하신가요?'}
+            title={slug === 'telecom' ? '인터넷과 휴대폰을 함께 쓰시나요?' : name + ' 상담'}
+            description={consultationTips[slug]}
             service={serviceByPage[slug]}
             phone={settings.phone}
           />
@@ -610,7 +648,7 @@ function SupportNotice() {
         </span>
         <div>
           <h2>공지사항</h2>
-          <p>{notice?.title || '새로운 소식과 서비스 변경 사항을 확인하세요.'}</p>
+          <p>{notice?.title || '등록된 공지사항이 없습니다.'}</p>
         </div>
         <span className="notice-more">
           전체보기 <ArrowUpRight size={18} aria-hidden="true" />
@@ -628,7 +666,15 @@ function SupportBody() {
       <SupportNav />
       <SupportNotice />
       <ServiceArticles slug="support" />
-      <Section title="고객센터 문의 채널">
+      <Section
+        title="고객센터 문의 채널"
+        className="support-contact"
+        actions={
+          <Link className="lookup-shortcut" to="/lookup">
+            상담 신청 내역 조회 <ArrowUpRight size={17} aria-hidden="true" />
+          </Link>
+        }
+      >
         <div className="card-grid columns-4 support-channels">
           {[
             [
@@ -679,11 +725,7 @@ function SupportBody() {
           ))}
         </div>
       </Section>
-      <Section
-        title="자주 묻는 질문"
-        description="고객들이 자주 문의하시는 내용을 모았습니다."
-        className="support-faq"
-      >
+      <Section title="자주 묻는 질문" className="support-faq">
         <Status resource={faq} />
         <FaqBrowser faq={faq}>
           {(questions) => (
@@ -702,7 +744,12 @@ function SupportBody() {
           )}
         </FaqBrowser>
       </Section>
-      <Callout title="고객의 소리에 귀 기울이겠습니다" service="고객의 소리" />
+      <Callout
+        title="이용 중 불편한 점이 있었나요?"
+        description="개선이 필요한 부분을 알려주세요."
+        service="고객의 소리"
+        action="의견 남기기"
+      />
     </>
   );
 }

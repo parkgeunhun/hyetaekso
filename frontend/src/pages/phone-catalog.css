@@ -368,8 +368,8 @@
 }
 .model-monthly strong {
   font-size: clamp(21px, 1.75vw, 25px);
-  font-weight: 800;
-  letter-spacing: -0.045em;
+  font-weight: 750;
+  letter-spacing: -0.035em;
   line-height: 1.35;
 }
 .model-monthly-note {
@@ -380,10 +380,6 @@
   font-size: 12px;
   line-height: 1.5;
   margin-top: 4px;
-}
-.model-monthly-note span + span::before {
-  content: '·';
-  margin-right: 6px;
 }
 .model-detail-link {
   align-self: flex-end;
@@ -636,7 +632,7 @@
     width: 18px;
   }
   .model-copy {
-    padding-top: 14px;
+    padding-top: 16px;
   }
   .model-copy h3 {
     font-size: clamp(16px, 4.5vw, 19px);
@@ -668,9 +664,6 @@
   .model-monthly-note {
     flex-direction: column;
     font-size: 11px;
-  }
-  .model-monthly-note span + span::before {
-    content: none;
   }
   .model-compare {
     bottom: 6px;

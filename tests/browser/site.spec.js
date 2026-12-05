@@ -204,8 +204,8 @@ test('direct links render catalog and gated administrator sign-in',async({page})
   const skt=purchase.getByRole('button',{name:'SKT',exact:true});
   await skt.click();
   await expect(skt).toHaveAttribute('aria-pressed','true');
-  await expect(skt).toHaveCSS('background-color','rgb(255, 244, 213)');
-  await expect(skt).toHaveCSS('border-top-color','rgb(255, 171, 0)');
+  await expect(skt).toHaveCSS('background-color','rgb(246, 247, 249)');
+  await expect(skt).toHaveCSS('border-top-color','rgb(14, 24, 36)');
   await page.getByRole('button',{name:'기기변경',exact:true}).click();
   await page.getByRole('button',{name:'256GB',exact:true}).click();
   await page.getByLabel('요금제',{exact:true}).selectOption({index:1});
