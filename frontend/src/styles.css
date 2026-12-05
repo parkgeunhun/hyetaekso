@@ -414,35 +414,6 @@ em {
   text-decoration: underline;
   text-underline-offset: 4px;
 }
-.service-card.rental-type .card-body {
-  padding: 20px;
-  border-top: 1px solid var(--line);
-}
-.rental-type .card-body h3 {
-  align-items: flex-start;
-  flex-direction: column;
-  gap: 14px;
-}
-.site-shell .rental-type .card-icon {
-  height: 52px;
-  width: 52px;
-  border-radius: 16px;
-  background: var(--selected-surface);
-  border: 0;
-  color: var(--accent-text);
-}
-.site-shell .rental-type:nth-child(3n + 2) .card-icon {
-  background: #e7f1ff;
-  color: #2855a0;
-}
-.site-shell .rental-type:nth-child(3n) .card-icon {
-  background: #dff6ef;
-  color: #147767;
-}
-.site-shell .rental-type .card-icon svg {
-  width: 28px;
-  height: 28px;
-}
 .home-promises .card-body h3 {
   color: var(--ink);
 }
