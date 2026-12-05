@@ -4,9 +4,9 @@ export const defaultBrandImage = '/media/logo.svg';
 
 export const homeHero = {
   dark: true,
-  kicker: '좋은 혜택이 모이는 곳',
-  title: ['휴대폰 구매, 고민 끝!', '혜택은 혜택소에서'],
-  description: '휴대폰부터 인터넷·TV, 가전렌탈, 홈·공간 서비스까지. 일상에 필요한 혜택을 한곳에서 살펴보세요.'
+  kicker: '',
+  title: ['휴대폰을 바꾸면', '매달 얼마를 낼까요?'],
+  description: '기기값과 통신비를 나눠 보고, 공통지원금과 선택약정 중 내게 더 저렴한 쪽을 확인해 보세요.'
 };
 
 export const homePromises = [
@@ -68,7 +68,27 @@ export const appearanceSlots = [
 
 export const appearanceSlotByKey = new Map(appearanceSlots.map(slot => [slot.key, slot]));
 
+// Older photo-only saves also persisted all four default fields. Only migrate an exact
+// match so custom copy and freely positioned banner layers still render as authored.
+const previousHeroText = new Map([
+  [homeHero, ['좋은 혜택이 모이는 곳', '휴대폰 구매, 고민 끝!', '혜택은 혜택소에서', '휴대폰부터 인터넷·TV, 가전렌탈, 홈·공간 서비스까지. 일상에 필요한 혜택을 한곳에서 살펴보세요.']],
+  [pages.telecom, ['스마트한 통신 생활의 시작', '휴대폰 · 인터넷 · TV', '통신의 모든 것을 한곳에서!', '스마트폰부터 인터넷과 TV까지. 사용 패턴과 예산에 맞는 통신 조건을 비교해 보세요.']],
+  [pages.rental, ['생활의 편리함을 더하다', '가전렌탈, 필요한 순간', '최적의 선택', '원하는 가전제품의 월 렌탈료, 관리 방식과 계약 조건을 상담으로 비교하세요.']],
+  [pages.moving, ['새로운 시작을 더 편하게', '이사부터 정리, 청소까지', '생활의 모든 순간을 혜택소에서!', '이사와 홈케어에 필요한 서비스를 살펴보고 지역과 일정에 맞는 견적을 요청하세요.']],
+  [pages.space, ['공간이 만드는 새로운 가능성', '일하는 공간, 사업의 시작', '공유오피스부터 인테리어까지', '일하는 공간이 필요한 개인과 기업, 창업을 준비하는 분께 맞는 공간 서비스를 연결합니다.']],
+  [pages.mobility, ['당신의 새로운 이동 라이프', '장기렌트·리스도', '혜택소와 함께!', '개인부터 사업자까지. 이용 기간과 예산에 맞춰 차량과 제휴사의 조건을 비교하세요.']],
+  [pages.business, ['사업의 시작부터, 더 큰 성장을 위해', '사업에 필요한 모든 솔루션', '혜택소 사업자 서비스', '통신부터 사무환경, 인테리어까지. 사업장에 필요한 서비스를 한 번에 상담하세요.']],
+  [pages.franchise, ['좋은 사람이, 좋은 공간을 만듭니다.', '성공이 가까워지는 선택', '혜택소 가맹안내', '가맹 준비부터 운영까지 필요한 내용을 상담으로 확인하세요.']],
+  [pages.support, ['언제나, 고객과 함께', '궁금한 점이 있으신가요?', '혜택소 고객센터가 함께합니다.', '상담 진행 상태를 확인하거나 자주 묻는 질문에서 필요한 내용을 찾아보세요.']],
+  [pages.insurance, ['당신의 삶을 지키는 든든한 파트너', '보험도 혜택소에서', '쉽고, 정확하게 살펴보세요!', '생활에 필요한 보험의 주요 보장 항목과 종류별 차이를 알아보세요.']]
+]);
+
 export function heroAppearance(data, values = {}) {
+  const previous = previousHeroText.get(data);
+  if (previous && !Array.isArray(values.layers) &&
+      ['kicker','headline','subtitle','description'].every((field,i)=>values[field]===previous[i])) {
+    return {...data};
+  }
   return {
     ...data,
     kicker: values.kicker ?? data.kicker,

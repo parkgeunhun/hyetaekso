@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { RotateCcw, Search } from 'lucide-react';
 import { plainText } from '../../../shared/rich-document.js';
 import { faqCategories, faqCategory } from '../pages/content.js';
@@ -6,6 +7,14 @@ import { faqCategories, faqCategory } from '../pages/content.js';
 export default function FaqBrowser({ faq, children }) {
   const [tab, setTab] = useState('전체'),
     [search, setSearch] = useState('');
+  if (faq.data?.length === 0) {
+    return (
+      <div className="faq-empty">
+        <p>아직 등록된 답변이 없습니다.</p>
+        <Link to="/board/qna">질문답변 게시판으로 이동 →</Link>
+      </div>
+    );
+  }
   const topics = ['전체', ...faqCategories(faq.data ?? [])];
   const terms = search.trim().toLocaleLowerCase('ko').split(/\s+/).filter(Boolean);
   const questions =

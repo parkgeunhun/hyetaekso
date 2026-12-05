@@ -1,7 +1,7 @@
 .support-nav {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  margin-block: 18px 24px;
+  margin-block: 20px 0;
   border-bottom: 1px solid var(--line);
 }
 .support-nav a {
@@ -29,10 +29,10 @@
   display: flex;
   align-items: center;
   gap: clamp(16px, 2vw, 28px);
-  padding: clamp(24px, 3.2vw, 42px);
-  border-radius: 14px;
+  padding: clamp(20px, 2.4vw, 30px) 4px;
+  border-bottom: 1px solid var(--line);
   color: var(--ink);
-  background: var(--selected-surface);
+  background: transparent;
   text-decoration: none;
 }
 .notice-icon,
@@ -40,24 +40,27 @@
   display: grid;
   place-items: center;
   flex: none;
-  width: 62px;
-  height: 62px;
-  color: #31240b;
-  background: var(--accent);
-  border-radius: 50%;
+  width: 36px;
+  height: 36px;
+  color: var(--accent-text);
 }
 .support-notice > a > div {
   min-width: 0;
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 5px 24px;
 }
 .support-notice h2 {
   margin: 0;
-  font-size: clamp(24px, 2.3vw, 34px);
+  font-size: clamp(20px, 1.65vw, 24px);
   line-height: 1.25;
   letter-spacing: -0.04em;
 }
 .support-notice p {
-  margin: 8px 0 0;
-  font-size: clamp(15px, 1.4vw, 19px);
+  margin: 0;
+  color: var(--muted);
+  font-size: 16px;
   overflow-wrap: anywhere;
 }
 .notice-more {
@@ -105,14 +108,14 @@
 .board-row-symbol {
   width: 42px;
   height: 42px;
-  background: var(--panel);
+  background: none;
   color: var(--ink);
   font-weight: 800;
   font-size: 18px;
 }
 .notice-board .board-row-symbol {
   color: var(--accent-text);
-  background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+  background: none;
 }
 .notice-board .board-feed > a:first-child {
   background: color-mix(in srgb, var(--accent) 7%, var(--surface));
@@ -154,7 +157,7 @@
   min-width: 0;
 }
 .support-faq {
-  max-width: 990px;
+  max-width: 1120px;
 }
 .support-faq .section-head {
   text-align: left;
@@ -176,8 +179,8 @@
   display: flex;
   align-items: center;
   position: relative;
-  margin: 22px auto;
-  max-width: 640px;
+  margin: 20px 0 12px;
+  max-width: 700px;
 }
 .support-faq .faq-search svg {
   position: absolute;
@@ -187,50 +190,52 @@
 }
 .support-faq .faq-search input {
   padding: 15px 20px 15px 54px;
-  border-radius: 16px;
-  min-height: 56px;
+  border-radius: 8px;
+  min-height: 50px;
   font-weight: 500;
 }
 .support-faq .faq-filters {
-  gap: 8px;
-  justify-content: center;
+  gap: 0 18px;
+  justify-content: flex-start;
+  margin-block: 0;
 }
 .support-faq .faq-filters button {
   min-height: 42px;
-  padding: 8px 16px;
-  border-radius: 999px;
-  border: 1px solid var(--line);
-  color: var(--muted);
-  background: var(--surface);
+  padding: 8px 2px;
+  border: 0;
+  border-radius: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
   font-size: 15px;
-  font-weight: 600;
+  font-weight: 550;
+  color: var(--muted);
   overflow-wrap: anywhere;
 }
-.support-faq .faq-filters button:hover {
-  border-color: var(--accent);
+.site-shell .support-faq .faq-filters button:is(:hover, [aria-pressed='true']) {
+  background: transparent;
   color: var(--ink);
-}
-.support-faq .faq-filters button[aria-pressed='true'] {
-  color: #fff;
-  background: #182739;
-  border-color: #182739;
-  box-shadow: 0 3px 8px #12223918;
-}
-.support-faq .faq-filters button[aria-pressed='true']::before {
-  content: '';
-  display: inline-block;
-  margin-right: 7px;
-  width: 7px;
-  height: 7px;
-  vertical-align: 2px;
-  background: var(--accent);
-  border-radius: 50%;
-}
-[data-site-theme='dark'] .support-faq .faq-filters button[aria-pressed='true'] {
   border-color: var(--accent);
+  font-weight: 700;
+}
+.faq-empty {
+  border-top: 1px solid var(--line);
+  padding-block: 22px;
+  color: var(--muted);
+  display: flex;
+  gap: 8px 24px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.faq-empty p {
+  margin: 0;
+}
+.faq-empty a {
+  color: var(--accent-text);
+  font-weight: 650;
+  padding-block: 10px;
 }
 .support-faq .results-toolbar {
-  margin-top: 26px;
+  margin-top: 12px;
 }
 .support-faq .results-toolbar .btn {
   border: 0;
@@ -297,7 +302,7 @@
 }
 @media (max-width: 650px) {
   .support-nav {
-    margin-block: 10px 16px;
+    margin-block: 10px 0;
     grid-template-columns: 1fr 1.45fr 1fr 1fr;
   }
   .support-nav a {
@@ -310,13 +315,12 @@
   }
   .support-notice > a {
     gap: 12px;
-    padding: 20px 16px;
-    border-radius: 16px;
+    padding: 20px 2px;
     align-items: flex-start;
   }
   .notice-icon {
-    width: 40px;
-    height: 40px;
+    width: 25px;
+    height: 25px;
   }
   .notice-icon svg {
     width: 22px;
@@ -338,12 +342,12 @@
     display: none;
   }
   .support-faq .faq-filters {
-    gap: 6px;
+    gap: 0 14px;
     justify-content: flex-start;
   }
   .support-faq .faq-filters button {
     font-size: 14px;
-    padding: 7px 13px;
+    padding: 7px 1px;
   }
   .support-faq .faq-list summary {
     padding: 16px 4px;
@@ -351,19 +355,5 @@
   }
   .support-faq .faq-list details > :not(summary) {
     margin-inline: 34px 12px;
-  }
-}
-@media (min-width: 350px) and (max-width: 650px) {
-  .support-faq .faq-filters:has(> button:nth-child(10):last-child) {
-    display: grid;
-    grid-template-columns: repeat(5, auto);
-    justify-content: center;
-  }
-  .support-faq .faq-filters button {
-    font-size: clamp(13px, 3.5vw, 14px);
-    padding-inline: clamp(5px, 1.8vw, 10px);
-  }
-  .support-faq .faq-filters button[aria-pressed='true']::before {
-    display: none;
   }
 }
