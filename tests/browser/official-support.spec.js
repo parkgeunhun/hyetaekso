@@ -25,8 +25,14 @@ test('official names can be selected, checked, saved as a draft and refreshed',a
   try {
     await expect(setup.getByRole('status')).toContainText('3개 가입 조건 연결 완료');
     await expect(setup.getByRole('status')).toContainText('비공개 상품');
+    // During the status reload the button can briefly be enabled before the new rows arrive.
+    await expect(page.getByText('실제 가격 조건 3개 중 자동 갱신 가능 3개',{exact:true})).toBeVisible();
     await expect(run).toBeEnabled();
+    const refreshing=page.waitForResponse(response=>response.request().method()==='POST'&&new URL(response.url()).pathname==='/api/admin/sync',{timeout:18000});
     await run.click();
+    const refreshed=await refreshing;
+    expect(refreshed.status()).toBe(200);
+    expect(await refreshed.json()).toMatchObject({status:'success',counts:{updated:3},issues:[]});
     await expect(page.getByText('갱신 완료',{exact:true})).toBeVisible();
     const history=await (await page.request.get('/api/admin/sync')).json();
     expect(history[0].status).toBe('success');
