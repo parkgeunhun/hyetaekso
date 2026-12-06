@@ -6,6 +6,7 @@ import { pages, boardTitles } from './content.js';
 import FaqTitle from '../components/FaqTitle.jsx';
 import {
   Hero,
+  ServiceBanner,
   Breadcrumb,
   Section,
   Callout,
@@ -59,19 +60,6 @@ function HeroActions() {
       </div>
       <p>상담만 받아도 무료이며, 가입을 강요하지 않아요.</p>
     </div>
-  );
-}
-
-function ServiceBanner({ slug, data, visual }) {
-  const image = visual?.image || visual?.mobile;
-  if (Array.isArray(data.layers)) return <Hero data={data} image={image} />;
-  return (
-    <Hero
-      className={`service-hero ${slug}-hero`}
-      data={{ ...data, dark: false }}
-      image={image || `/media/service-showroom/${slug}.webp`}
-      mobileImage={visual?.mobile}
-    />
   );
 }
 

@@ -8,7 +8,7 @@ test('service pages and mobile menu work without horizontal overflow',async({pag
     for(const route of width===1280?['','about','telecom','rental','moving','space','mobility','business','franchise','support','insurance']:['','telecom','insurance','support']) {
       await page.goto('/'+route,{waitUntil:'domcontentloaded'});
       await expect(page.getByRole('main').getByRole('heading',{level:1})).toBeVisible();
-      await expect(page.locator('.hero').getByRole('link')).toHaveCount(route?0:2);
+      await expect(page.locator('.hero').getByRole('link')).toHaveCount(route==='about'?1:route?0:2);
       await expect(page.getByRole('main').getByRole('heading',{name:/진행 절차|특별한 이유/})).toHaveCount(0);
       if(route==='support'){
         const boards=page.getByRole('navigation',{name:'고객센터 게시판'});
@@ -48,7 +48,7 @@ test('insurance shares the public header and the dark mode choice survives a rel
   const toggle=header.getByRole('button',{name:'다크 모드',exact:true});
   const consult=header.getByRole('link',{name:'상담 신청',exact:true});
   await expect(header).toHaveCSS('background-color','rgb(255, 255, 255)');
-  await expect(page.locator('.hero')).toHaveCSS('background-color','rgb(245, 241, 236)');
+  await expect(page.locator('.hero')).toHaveCSS('background-color','rgb(8, 13, 18)');
   for(const width of [1280,980,901,820,390,320]){
     await page.setViewportSize({width,height:900});
     if(width<=900){

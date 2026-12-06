@@ -31,6 +31,21 @@ export function Hero({data,home=false,image,mobileImage,className='',editor,chil
     </div>
   </section>;
 }
+export function ServiceBanner({ slug, data, visual, children }) {
+  const image = visual?.image || visual?.mobile;
+  if (Array.isArray(data.layers)) return <Hero data={data} image={image} />;
+  return (
+    <Hero
+      className={`service-hero ${slug}-hero`}
+      data={{ ...data, dark: true }}
+      image={image || `/media/service-showroom/${slug}.webp`}
+      mobileImage={visual?.mobile}
+    >
+      {children}
+    </Hero>
+  );
+}
+
 export function Breadcrumb({title}) {return <nav className="breadcrumb wrap" aria-label="현재 위치"><Link to="/">홈</Link><span aria-hidden="true">›</span><strong>{title}</strong></nav>;}
 export function Section({title,description='',children,className='',reveal=true,actions=null}) {return <section className={'section wrap '+className} data-reveal={reveal||undefined}><header className={'section-head'+(actions?' section-with-actions':'')}><h2>{title}</h2>{actions}{description&&<p>{description}</p>}</header>{children}</section>;}
 export function Steps({title,items}) {return <Section title={title}><ol className="steps">{items.map((label,i)=><li key={label}><span className="step-icon"><Icon name={['Headset','ClipboardList','Handshake','BadgePercent','Check','Truck','ShieldCheck'][i%7]}/></span><b>{i+1}. {label}</b></li>)}</ol></Section>;}

@@ -1,10 +1,10 @@
 import { ArrowRight, Phone } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { bannerLineBreaks, defaultHeroLayers } from '../../../shared/banner-text.js';
+import { defaultHeroLayers } from '../../../shared/banner-text.js';
 import { companyDocuments } from '../../../shared/company-documents.js';
 import { customerServices } from '../../../shared/navigation.js';
 import { cardSlot } from '../../../shared/site-appearance.js';
-import { Hero } from '../components/common.jsx';
+import { Hero, ServiceBanner } from '../components/common.jsx';
 import { ConsultationLink } from '../components/ConsultationLink.jsx';
 import { FormattedText, RichText } from '../components/RichText.jsx';
 import { useSite } from '../layouts/SiteLayout.jsx';
@@ -37,26 +37,27 @@ function Introduction({ data, visual }) {
     data.title.every((line, i) => line === originalBanner.title[i]) &&
     data.description === originalBanner.description;
   if (!hasDefaultLayout(data.layers, data)) {
-    return <Hero data={data} image={visual?.image || visual?.mobile} />;
-  }
-  const { kicker, title, description } = original ? pages.about : data;
-  return (
-    <header className="about-lead">
-      <div>
-        {kicker && <p className="preserve">{bannerLineBreaks(kicker)}</p>}
-        <h1 className="preserve">
-          {title.filter(Boolean).map(bannerLineBreaks).join('\n') || '혜택소 소개'}
-        </h1>
-        {description && <p className="preserve">{bannerLineBreaks(description)}</p>}
-        <ConsultationLink className="about-action" service="고객문의">
-          상담 신청하기 <ArrowRight aria-hidden="true" size={19} />
-        </ConsultationLink>
+    return (
+      <div className="wrap about-page">
+        <Hero data={data} image={visual?.image || visual?.mobile} />
       </div>
-      <picture>
-        {visual?.mobile && <source media="(max-width: 700px)" srcSet={visual.mobile} />}
-        <img src={visual?.image || visual?.mobile || '/media/service-showroom/about.webp'} alt="" />
-      </picture>
-    </header>
+    );
+  }
+  const content = original ? pages.about : data;
+  return (
+    <ServiceBanner
+      slug="about"
+      data={{
+        ...content,
+        layers: undefined,
+        title: content.title.some(Boolean) ? content.title : ['혜택소 소개', '']
+      }}
+      visual={visual}
+    >
+      <ConsultationLink className="btn primary" service="고객문의">
+        상담 신청하기 <ArrowRight aria-hidden="true" size={18} />
+      </ConsultationLink>
+    </ServiceBanner>
   );
 }
 
@@ -150,10 +151,12 @@ function Company() {
 
 export default function AboutPage({ data, visual }) {
   return (
-    <div className="wrap about-page">
+    <>
       <Introduction data={data} visual={visual} />
-      <AboutServices data={data} />
-      <Company />
-    </div>
+      <div className="wrap about-page">
+        <AboutServices data={data} />
+        <Company />
+      </div>
+    </>
   );
 }

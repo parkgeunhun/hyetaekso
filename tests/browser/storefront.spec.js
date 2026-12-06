@@ -68,9 +68,7 @@ test('서비스별 사진 카드와 인터넷·TV 목록을 구분한다', async
   await expect(page.locator('.service-choices article')).toHaveCount(3);
 });
 
-test('서비스 배너는 긴 제목도 같은 높이에 표시하고 화면별 지정 사진을 사용한다', async ({
-  page
-}) => {
+test('서비스 배너는 같은 높이의 전체 사진 위에 그라데이션과 제목을 표시한다', async ({ page }) => {
   const slugs = ['support', 'telecom', 'rental', 'moving', 'space'];
   const mobile = '/media/catalog-phone.svg';
   const appearance = Object.fromEntries(
@@ -95,7 +93,11 @@ test('서비스 배너는 긴 제목도 같은 높이에 표시하고 화면별 
       await expect
         .poll(() => photo.evaluate((img) => img.naturalWidth && new URL(img.currentSrc).pathname))
         .toBe(width === 390 ? mobile : appearance[slug + '-hero'].image);
+      await expect(banner.locator('.hero-shade')).toHaveCSS('background-image', /linear-gradient/);
       const box = await banner.boundingBox();
+      const imageBox = await photo.boundingBox();
+      expect(imageBox.width).toBe(box.width);
+      expect(imageBox.height).toBe(box.height);
       expect(box.width).toBe(await page.evaluate(() => document.documentElement.clientWidth));
       expect(Math.abs(box.height - height)).toBeLessThanOrEqual(1);
     }
