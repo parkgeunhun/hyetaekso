@@ -68,8 +68,10 @@ test('서비스별 사진 카드와 인터넷·TV 목록을 구분한다', async
   await expect(page.locator('.service-choices article')).toHaveCount(3);
 });
 
-test('고객센터·인터넷·TV·렌탈 배너의 크기와 PC·모바일 지정 사진이 일치한다', async ({ page }) => {
-  const slugs = ['support', 'telecom', 'rental'];
+test('서비스 배너는 긴 제목도 같은 높이에 표시하고 화면별 지정 사진을 사용한다', async ({
+  page
+}) => {
+  const slugs = ['support', 'telecom', 'rental', 'moving', 'space'];
   const mobile = '/media/catalog-phone.svg';
   const appearance = Object.fromEntries(
     slugs.map((slug) => [
@@ -80,15 +82,15 @@ test('고객센터·인터넷·TV·렌탈 배너의 크기와 PC·모바일 지�
   await page.route('**/api/site', (route) =>
     route.fulfill({ json: { settings: { motion: 'off' }, banners: [], appearance } })
   );
-  for (const [width, height] of [
-    [1366, 400],
-    [390, 257]
-  ]) {
-    await page.setViewportSize({ width, height: 900 });
-    for (const slug of slugs) {
-      await page.goto('/' + slug);
-      const banner = page.locator('main .service-hero');
-      const photo = banner.locator('img');
+  for (const slug of slugs) {
+    await page.goto('/' + slug);
+    const banner = page.locator('main .service-hero');
+    const photo = banner.locator('img');
+    for (const [width, height] of [
+      [1366, 400],
+      [390, 257]
+    ]) {
+      await page.setViewportSize({ width, height: 900 });
       await expect(photo).toBeVisible();
       await expect
         .poll(() => photo.evaluate((img) => img.naturalWidth && new URL(img.currentSrc).pathname))
