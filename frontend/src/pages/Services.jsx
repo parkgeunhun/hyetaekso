@@ -455,7 +455,7 @@ export function Home() {
     </>
   );
 }
-const photoGridColumns = { rental: 4, moving: 2, insurance: 5, mobility: 4 };
+const photoGridColumns = { rental: 4, moving: 2, insurance: 5, mobility: 4, space: 4 };
 
 function ServiceCards({ data, slug, onInsurance }) {
   const columns = photoGridColumns[slug];
@@ -538,7 +538,6 @@ function ServiceCards({ data, slug, onInsurance }) {
 }
 const consultationTips = {
   telecom: '가족이 쓰는 통신사와 휴대폰 대수를 알려주시면 결합 할인을 확인해 드려요.',
-  space: '공간의 용도와 대략적인 면적을 알려주세요.',
   business: '사업장 위치와 개업 예정일을 알려주시면 설치 일정을 함께 확인해 드려요.',
   franchise: '가맹을 희망하는 지역과 궁금한 점을 남겨주세요.'
 };
