@@ -480,12 +480,24 @@ export function Home() {
     </>
   );
 }
+const photoGridColumns = { rental: 4, moving: 2, insurance: 5, mobility: 4 };
+
 function ServiceCards({ data, slug, onInsurance }) {
+  const columns = photoGridColumns[slug];
   const { appearance } = useSite();
   const type = serviceByPage[slug];
   return (
-    <Section title={data.section} className={'service-options options-' + slug}>
-      <div className="service-choices">
+    <Section
+      title={data.section}
+      className={columns ? 'center' : 'service-options options-' + slug}
+    >
+      <div
+        className={
+          columns
+            ? `card-grid columns-${columns}${slug === 'moving' ? ' moving-service-cards' : ''}`
+            : 'service-choices'
+        }
+      >
         {data.cards.map(([defaultTitle, icon, defaultDetail, defaultSecond, link], index) => {
           const card = appearance?.[cardSlot(slug, index)];
           const title = card?.title ?? defaultTitle,
@@ -496,20 +508,34 @@ function ServiceCards({ data, slug, onInsurance }) {
               className={'service-card ' + (slug === 'rental' ? 'rental-type' : '')}
               key={defaultTitle}
             >
-              {card?.image && <Art tile={serviceCardTile(slug, data, index)} src={card.image} />}
+              {(columns || card?.image) && (
+                <Art tile={serviceCardTile(slug, data, index)} src={card?.image} />
+              )}
               <div className="card-body">
                 <h3>
-                  {(slug === 'rental' || slug === 'moving') && (
+                  {columns && (
                     <span className="card-icon">
                       <Icon name={icon} size={23} />
                     </span>
                   )}
                   {title}
                 </h3>
-                <div className="choice-description">
-                  <FormattedText text={detail} />
-                  {second && <FormattedText text={second} />}
-                </div>
+                {columns ? (
+                  <>
+                    <FormattedText text={detail} />
+                    {second && (
+                      <p className="check-line">
+                        <Icon name="Check" size={15} />
+                        {second}
+                      </p>
+                    )}
+                  </>
+                ) : (
+                  <div className="choice-description">
+                    <FormattedText text={detail} />
+                    {second && <FormattedText text={second} />}
+                  </div>
+                )}
                 {slug === 'insurance' ? (
                   <button className="btn" onClick={() => onInsurance({ title, detail, second })}>
                     자세히 보기 ›
@@ -537,20 +563,18 @@ function ServiceCards({ data, slug, onInsurance }) {
 }
 const consultationTips = {
   telecom: '가족이 쓰는 통신사와 휴대폰 대수를 알려주시면 결합 할인을 확인해 드려요.',
-  rental: '원하는 모델이 정해지지 않았다면 예산과 필요한 기능만 알려주세요.',
-  moving: '출발지와 도착지, 이사할 날짜를 남겨주세요.',
   space: '공간의 용도와 대략적인 면적을 알려주세요.',
   business: '사업장 위치와 개업 예정일을 알려주시면 설치 일정을 함께 확인해 드려요.',
-  mobility: '관심 있는 차종과 한 달 예산을 알려주세요.',
-  franchise: '가맹을 희망하는 지역과 궁금한 점을 남겨주세요.',
-  insurance: '보장 범위나 가입 조건 등 궁금한 내용을 남겨주세요.'
+  franchise: '가맹을 희망하는 지역과 궁금한 점을 남겨주세요.'
 };
 
 export function ServicePage({ slug }) {
   const { settings, appearance, navigation } = useSite(),
-    name =
-      customerServices(navigation).find((item) => item.slug === slug)?.label ??
-      menuLabel(slug, navigation);
+    photoGrid = Boolean(photoGridColumns[slug]),
+    name = photoGrid
+      ? menuLabel(slug, navigation)
+      : (customerServices(navigation).find((item) => item.slug === slug)?.label ??
+        menuLabel(slug, navigation));
   const visual = appearance?.[heroSlot(slug)];
   const data = heroAppearance(pages[slug], visual);
   const [detail, setDetail] = useState(null);
@@ -565,7 +589,11 @@ export function ServicePage({ slug }) {
   return (
     <>
       <Breadcrumb title={name} />
-      <PageIntro slug={slug} data={data} visual={visual} />
+      {photoGrid ? (
+        <Hero data={data} image={visual?.image || visual?.mobile} />
+      ) : (
+        <PageIntro slug={slug} data={data} visual={visual} />
+      )}
       {slug === 'support' ? (
         <SupportBody />
       ) : (
@@ -579,8 +607,19 @@ export function ServicePage({ slug }) {
             </>
           )}
           <Callout
-            title={slug === 'telecom' ? '인터넷과 휴대폰을 함께 쓰시나요?' : name + ' 상담'}
-            description={consultationTips[slug]}
+            banner={photoGrid}
+            title={
+              photoGrid
+                ? name + ' 상담이 필요하신가요?'
+                : slug === 'telecom'
+                  ? '인터넷과 휴대폰을 함께 쓰시나요?'
+                  : name + ' 상담'
+            }
+            description={
+              photoGrid
+                ? '필요한 조건을 남겨주시면 상담에서 함께 확인합니다.'
+                : consultationTips[slug]
+            }
             service={serviceByPage[slug]}
             phone={settings.phone}
           />

@@ -1,6 +1,8 @@
 import { test, expect } from '@playwright/test';
 
-test('서비스 안내는 기존 기본 문구만 갱신하고 지정한 사진과 설명은 유지한다', async ({ page }) => {
+test('렌탈은 기존 배너와 사진 카드를 표시하고 관리자가 지정한 내용도 유지한다', async ({
+  page
+}) => {
   const visual = {
     kicker: '생활의 편리함을 더하다',
     headline: '가전렌탈, 필요한 순간',
@@ -27,17 +29,40 @@ test('서비스 안내는 기존 기본 문구만 갱신하고 지정한 사진�
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/rental');
   const main = page.getByRole('main');
-  await expect(main.getByRole('heading', { level: 1 })).toHaveText('가전 렌탈');
+  await expect(main.getByRole('heading', { level: 1 })).toContainText('가전렌탈, 필요한 순간');
   await expect(main.getByText('필터 교체 주기')).toBeVisible();
-  await expect(main.locator('.service-choices .service-art')).toHaveCount(1);
-  await expect(main.locator('.service-choices img')).toHaveAttribute(
-    'src',
-    '/media/catalog-phone.svg'
-  );
+  await expect(main.locator('.rental-type .service-art')).toHaveCount(8);
+  await expect(main.locator('.rental-type img')).toHaveAttribute('src', '/media/catalog-phone.svg');
   await expect(main.locator('.rental-type .card-icon')).toHaveCount(8);
   visual.headline = '직접 설정한 렌탈 제목';
   await page.reload();
   await expect(main.getByRole('heading', { level: 1 })).toContainText(visual.headline);
+});
+
+test('네 서비스는 사진 그리드를 사용하고 인터넷·TV는 간결한 목록을 유지한다', async ({ page }) => {
+  await page.route('**/api/site', (route) =>
+    route.fulfill({
+      json: { settings: { motion: 'off', phone: '1644-2231' }, banners: [], appearance: {} }
+    })
+  );
+  for (const [slug, count, title] of [
+    ['rental', 8, '가전렌탈, 필요한 순간'],
+    ['moving', 2, '이사부터 정리, 청소까지'],
+    ['insurance', 5, '보험도 혜택소에서'],
+    ['mobility', 4, '장기렌트·리스도']
+  ]) {
+    await page.goto('/' + slug);
+    const main = page.getByRole('main');
+    await expect(main.locator('.hero h1')).toContainText(title);
+    await expect(main.locator('.card-grid .service-card .service-art')).toHaveCount(count);
+    await expect(main.getByRole('link', { name: '전화 문의하기' })).toHaveAttribute(
+      'href',
+      'tel:16442231'
+    );
+  }
+  await page.goto('/telecom');
+  await expect(page.locator('.page-intro h1')).toHaveText('인터넷·TV');
+  await expect(page.locator('.service-choices article')).toHaveCount(3);
 });
 
 test('등록된 FAQ가 없을 때는 질문 게시판을 안내한다', async ({ page }) => {

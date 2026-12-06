@@ -530,7 +530,28 @@ em {
   background: white;
   border-color: var(--line);
 }
-.callout {
+.callout-banner {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  flex-wrap: wrap;
+  background: linear-gradient(120deg, #101f2c, #070d13);
+  color: white;
+  border-radius: var(--radius);
+  padding: 24px 26px;
+  margin-block: 19px 28px;
+}
+.callout-banner > div {
+  flex: 1 1 300px;
+}
+.callout-banner h2 {
+  margin: 0 0 3px;
+}
+.callout-banner p {
+  margin: 0;
+  color: #dfe4e8;
+}
+.callout-inline {
   display: flex;
   gap: 16px 24px;
   align-items: center;
@@ -541,19 +562,19 @@ em {
   margin-block: 12px;
   word-break: keep-all;
 }
-.callout > div {
+.callout-inline > div {
   flex: 1 1 360px;
 }
 @media (min-width: 901px) and (max-width: 1480px) {
-  .callout {
+  .callout-inline {
     padding-inline-end: calc(var(--consultation-size, 66px) + var(--consultation-gap, 24px));
   }
 }
-.callout h2 {
+.callout-inline h2 {
   margin: 0 0 7px;
   font-size: clamp(20px, 2vw, 26px);
 }
-.callout p {
+.callout-inline p {
   margin: 0;
   color: var(--muted);
 }
@@ -566,13 +587,13 @@ em {
   min-height: 44px;
 }
 @media (max-width: 600px) {
-  .callout p {
+  .callout-inline p {
     font-size: 15px;
   }
-  .callout .btn {
+  .callout-inline .btn {
     padding-inline: 13px;
   }
-  .callout {
+  .callout-inline {
     gap: 10px 18px;
   }
   .callout-phone {
