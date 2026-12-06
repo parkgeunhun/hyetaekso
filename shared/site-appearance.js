@@ -72,8 +72,6 @@ export const appearanceSlotByKey = new Map(appearanceSlots.map(slot => [slot.key
 // match so custom copy and freely positioned banner layers still render as authored.
 const previousHeroText = new Map([
   [pages.telecom, ['스마트한 통신 생활의 시작', '휴대폰 · 인터넷 · TV', '통신의 모든 것을 한곳에서!', '스마트폰부터 인터넷과 TV까지. 사용 패턴과 예산에 맞는 통신 조건을 비교해 보세요.']],
-  [pages.business, ['사업의 시작부터, 더 큰 성장을 위해', '사업에 필요한 모든 솔루션', '혜택소 사업자 서비스', '통신부터 사무환경, 인테리어까지. 사업장에 필요한 서비스를 한 번에 상담하세요.']],
-  [pages.franchise, ['좋은 사람이, 좋은 공간을 만듭니다.', '성공이 가까워지는 선택', '혜택소 가맹안내', '가맹 준비부터 운영까지 필요한 내용을 상담으로 확인하세요.']],
   [pages.support, ['언제나, 고객과 함께', '궁금한 점이 있으신가요?', '혜택소 고객센터가 함께합니다.', '상담 진행 상태를 확인하거나 자주 묻는 질문에서 필요한 내용을 찾아보세요.']]
 ]);
 
