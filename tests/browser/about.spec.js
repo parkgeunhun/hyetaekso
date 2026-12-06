@@ -31,7 +31,12 @@ test('소개 화면은 예전 기본 배너를 정돈하고 관리자가 편집�
   await page.goto('/about');
   const main = page.getByRole('main');
   await expect(main.getByRole('heading', { name: '회사 이야기' })).toBeVisible();
-  await expect(main.getByRole('heading', { level: 1 })).toHaveText('안녕하세요, 혜택소입니다.');
+  await expect(main.getByRole('heading', { level: 1 })).toHaveText(/안녕하세요,\s*혜택소입니다\./);
+  await expect(main.locator('.about-hero .hero-shade')).toHaveCSS(
+    'background-image',
+    /linear-gradient/
+  );
+  await expect(main.getByRole('link', { name: '상담 신청하기', exact: true })).toBeVisible();
   await expect(main.getByRole('heading', { name: '사무실 이전' })).toBeVisible();
   await expect(main.getByRole('link', { name: '휴대폰', exact: true })).toHaveAttribute(
     'href',

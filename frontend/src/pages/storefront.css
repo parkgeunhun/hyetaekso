@@ -1,22 +1,22 @@
 /* Keep the editor's free-position canvas independent of the standard artwork. */
-.service-hero .hero-shade {
-  display: none;
-}
 .hero.service-hero > .service-art {
-  left: 51%;
-  overflow: hidden;
-  border-start-start-radius: clamp(72px, 10vw, 160px);
-  box-shadow: -6px 0 0 color-mix(in srgb, var(--accent) 26%, transparent);
+  inset: 0;
   opacity: 1;
 }
+.hero.service-hero .hero-shade {
+  background: linear-gradient(90deg, #080d12f0, #080d12c9 32%, #080d1255 57%, transparent 78%);
+}
 .support-hero .service-art img {
-  object-position: 55% 28%;
+  object-position: 50% 15%;
+}
+.mobility-hero .service-art img {
+  object-position: center 58%;
 }
 .service-hero .hero-inner {
   padding-block: 36px;
 }
 .service-hero .hero-inner > * {
-  max-width: 48%;
+  max-width: 49%;
   word-break: keep-all;
   overflow-wrap: anywhere;
 }
@@ -28,9 +28,6 @@
   font-size: clamp(14px, 1.2vw, 17px);
   margin-bottom: 14px;
   font-weight: 650;
-}
-.service-hero .eyebrow {
-  color: var(--accent-text);
 }
 .service-hero .eyebrow::before,
 .hero-home:not(.hero-layered) .eyebrow::before {
@@ -52,11 +49,8 @@
 .hero.service-hero h1:not(:has(em)) {
   font-size: clamp(34px, 4.1vw, 58px);
 }
-.hero.service-hero em {
-  color: var(--accent-text);
-}
 .service-hero .hero-description {
-  color: var(--muted);
+  color: #f0f1f2;
   font-size: clamp(15px, 1.28vw, 18px);
   width: 27em;
   margin: 0;
@@ -81,33 +75,21 @@
   text-wrap: pretty;
 }
 @media (max-width: 900px) {
-  .hero.service-hero > .service-art {
-    left: 55%;
-  }
   .service-hero .hero-inner > * {
-    max-width: 52%;
+    max-width: 56%;
   }
 }
 @media (max-width: 600px) {
-  .hero.service-hero > .service-art {
-    left: 58%;
-    border-start-start-radius: 64px;
-    box-shadow: -4px 0 0 color-mix(in srgb, var(--accent) 26%, transparent);
-  }
-  .telecom-hero .service-art img {
-    object-position: 35% center;
-  }
-  .insurance-hero .service-art img {
-    object-position: 64% center;
-  }
-  .franchise-hero .service-art img {
-    object-position: 72% center;
+  .hero.service-hero .hero-shade {
+    background:
+      linear-gradient(95deg, #080d12ed, #080d1299 52%, #080d121a 95%),
+      linear-gradient(0deg, #080d1277, transparent 75%);
   }
   .service-hero .hero-inner {
     padding-block: 16px;
   }
   .service-hero .hero-inner > * {
-    max-width: 55%;
+    max-width: 76%;
   }
   .service-hero .eyebrow {
     font-size: 12px;
@@ -120,11 +102,14 @@
     height: 2px;
   }
   .hero.service-hero h1 {
-    font-size: clamp(18px, 5.5vw, 29px);
+    font-size: clamp(21px, 6.3vw, 30px);
     margin-bottom: 10px;
   }
   .hero.service-hero h1:not(:has(em)) {
     font-size: clamp(28px, 8vw, 38px);
+  }
+  .support-hero .hero-inner > * {
+    max-width: 48%;
   }
   .service-hero .hero-description {
     font-size: clamp(13px, 3.45vw, 15px);

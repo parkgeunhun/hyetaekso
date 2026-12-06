@@ -5,39 +5,14 @@
   overflow-wrap: anywhere;
   padding-bottom: 24px;
 }
-.about-lead,
 .about-section {
   display: grid;
   align-items: start;
   gap: clamp(32px, 5vw, 80px);
   padding-block: clamp(42px, 5vw, 72px);
 }
-.about-lead {
-  align-items: center;
-  grid-template-columns: minmax(0, 4fr) minmax(0, 5fr);
-  padding-top: clamp(24px, 3.5vw, 52px);
-}
-.about-lead h1 {
-  font-size: clamp(38px, 4.25vw, 60px);
-  line-height: 1.18;
-  letter-spacing: -0.058em;
-  margin: 0 0 24px;
-}
-.about-lead p {
-  max-width: 25em;
-  font-size: clamp(16px, 1.3vw, 18px);
-  line-height: 1.82;
-  letter-spacing: -0.02em;
-  text-wrap: pretty;
-  color: var(--muted);
-  margin-bottom: 24px;
-}
-.about-lead img {
-  width: 100%;
-  aspect-ratio: 1.52;
-  object-fit: cover;
-  object-position: 70% center;
-  border-radius: 10px;
+.about-hero .btn {
+  margin-top: 18px;
 }
 .about-action,
 .about-phone {
@@ -150,20 +125,8 @@
   .about-page {
     padding-inline: 7px;
   }
-  .about-lead {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 26px;
-  }
-  .about-lead h1 {
-    font-size: 36px;
-    margin-bottom: 16px;
-  }
-  .about-lead p {
-    margin-bottom: 12px;
-    line-height: 1.7;
-  }
-  .about-lead img {
-    aspect-ratio: 1.9;
+  .about-hero .btn {
+    margin-top: 12px;
   }
   .about-section {
     padding-block: 32px;
