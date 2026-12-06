@@ -7,7 +7,11 @@
   background: linear-gradient(90deg, #080d12f0, #080d12c9 32%, #080d1255 57%, transparent 78%);
 }
 .support-hero .service-art img {
-  object-position: 50% 15%;
+  object-position: 50% 23%;
+}
+.telecom-hero .service-art img,
+.insurance-hero .service-art img {
+  object-position: center 63%;
 }
 .mobility-hero .service-art img {
   object-position: center 58%;
@@ -107,6 +111,9 @@
   }
   .hero.service-hero h1:not(:has(em)) {
     font-size: clamp(28px, 8vw, 38px);
+  }
+  .hero.support-hero .hero-shade {
+    background: linear-gradient(90deg, #080d12ed, #080d12b8 35%, #080d1226 63%, transparent 88%);
   }
   .support-hero .hero-inner > * {
     max-width: 48%;
