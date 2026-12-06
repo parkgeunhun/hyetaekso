@@ -1,48 +1,139 @@
-/* The free-position banner editor uses its own canvas and sizing. */
-.site-shell .page-intro {
-  display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
-  align-items: stretch;
-  min-height: 0;
-  border-radius: 10px;
+/* Keep the editor's free-position canvas independent of the standard artwork. */
+.service-hero .hero-shade {
+  display: none;
+}
+.hero.service-hero > .service-art {
+  left: 51%;
+  overflow: hidden;
+  border-start-start-radius: clamp(72px, 10vw, 160px);
+  box-shadow: -6px 0 0 color-mix(in srgb, var(--accent) 26%, transparent);
+  opacity: 1;
+}
+.support-hero .service-art img {
+  object-position: 55% 28%;
+}
+.service-hero .hero-inner {
+  padding-block: 36px;
+}
+.service-hero .hero-inner > * {
+  max-width: 48%;
   word-break: keep-all;
   overflow-wrap: anywhere;
 }
-.page-intro .intro-copy {
-  align-self: center;
-  padding: clamp(32px, 4.4vw, 68px);
-}
-.page-intro h1 {
-  font-size: clamp(32px, 3.4vw, 48px);
-  line-height: 1.22;
-  letter-spacing: -0.05em;
-  font-weight: 780;
-  margin: 0;
-}
-.page-intro .intro-description {
-  margin: 16px 0 0;
-  color: var(--muted);
-  line-height: 1.75;
-  max-width: 26em;
-  text-wrap: pretty;
-  font-size: clamp(16px, 1.32vw, 18px);
-}
-.intro-note {
-  margin: 0 0 12px;
-  color: var(--accent-text);
+.service-hero .eyebrow,
+.hero-home:not(.hero-layered) .eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: clamp(14px, 1.2vw, 17px);
+  margin-bottom: 14px;
   font-weight: 650;
 }
-.page-intro picture {
-  position: relative;
-  min-height: 240px;
+.service-hero .eyebrow {
+  color: var(--accent-text);
 }
-.page-intro picture img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: 68% center;
+.service-hero .eyebrow::before,
+.hero-home:not(.hero-layered) .eyebrow::before {
+  content: '';
+  flex: 0 0 24px;
+  height: 3px;
+  background: var(--accent);
+}
+.service-hero h1,
+.hero-home:not(.hero-layered) h1 {
+  font-weight: 780;
+  line-height: 1.23;
+  letter-spacing: -0.045em;
+}
+.service-hero h1 {
+  font-size: clamp(27px, 3.45vw, 48px);
+  margin-bottom: 18px;
+}
+.service-hero h1:not(:has(em)) {
+  font-size: clamp(34px, 4.1vw, 58px);
+}
+.service-hero em {
+  color: var(--accent-text);
+}
+.service-hero .hero-description {
+  color: var(--muted);
+  font-size: clamp(15px, 1.28vw, 18px);
+  width: 27em;
+  margin: 0;
+  text-wrap: pretty;
+}
+.hero-home:not(.hero-layered) {
+  align-items: center;
+  min-height: clamp(480px, 41vw, 610px);
+}
+.hero-home:not(.hero-layered) .hero-inner {
+  padding-block: clamp(50px, 5vw, 80px);
+}
+.hero-home:not(.hero-layered) .hero-shade {
+  background: linear-gradient(90deg, #080d12ee, #080d12cc 30%, transparent 75%);
+}
+.hero-home:not(.hero-layered) .hero-actions {
+  text-align: left;
+}
+.hero-home:not(.hero-layered) .hero-description {
+  color: #f0f1f2;
+  text-wrap: balance;
+}
+@media (max-width: 900px) {
+  .hero.service-hero > .service-art {
+    left: 55%;
+  }
+  .service-hero .hero-inner > * {
+    max-width: 52%;
+  }
+}
+@media (max-width: 600px) {
+  .hero.service-hero > .service-art {
+    left: 58%;
+    border-start-start-radius: 64px;
+    box-shadow: -4px 0 0 color-mix(in srgb, var(--accent) 26%, transparent);
+  }
+  .service-hero .hero-inner {
+    padding-block: 16px;
+  }
+  .service-hero .hero-inner > * {
+    max-width: 55%;
+  }
+  .service-hero .eyebrow {
+    font-size: 12px;
+    gap: 6px;
+    margin-bottom: 7px;
+    line-height: 1.4;
+  }
+  .service-hero .eyebrow::before {
+    flex-basis: 14px;
+    height: 2px;
+  }
+  .service-hero h1 {
+    font-size: clamp(18px, 5.35vw, 29px);
+    margin-bottom: 10px;
+  }
+  .service-hero h1:not(:has(em)) {
+    font-size: clamp(28px, 8vw, 38px);
+  }
+  .service-hero .hero-description {
+    font-size: clamp(13px, 3.45vw, 15px);
+    line-height: 1.55;
+  }
+  .hero-home:not(.hero-layered) {
+    min-height: 0;
+  }
+  .hero-home:not(.hero-layered) .hero-inner {
+    padding-block: 38px 26px;
+  }
+  .hero-home:not(.hero-layered) .hero-shade {
+    background:
+      linear-gradient(95deg, #080d12eb, #080d1266 85%),
+      linear-gradient(0deg, #080d12c9, transparent 75%);
+  }
+  .hero-home:not(.hero-layered) .hero-actions {
+    text-align: center;
+  }
 }
 .lookup-shortcut {
   display: flex;
@@ -140,10 +231,7 @@
   overflow: hidden;
 }
 .support-contact,
-.page-intro[data-page='support'] ~ :is(.support-nav, .support-notice, .support-faq, .callout) {
-  max-width: 1120px;
-}
-.site-shell .page-intro[data-page='support'] {
+.support-hero ~ :is(.support-nav, .support-notice, .support-faq, .callout) {
   max-width: 1120px;
 }
 .support-contact .section-with-actions {
@@ -180,28 +268,6 @@
   }
 }
 @media (max-width: 700px) {
-  .site-shell .page-intro {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0;
-  }
-  .page-intro .intro-copy {
-    padding: 24px 20px;
-  }
-  .page-intro h1 {
-    font-size: clamp(26px, 6.7vw, 32px);
-  }
-  .page-intro .intro-description {
-    margin-top: 10px;
-    font-size: 15px;
-    line-height: 1.65;
-  }
-  .page-intro picture {
-    min-height: 0;
-    aspect-ratio: 2.75;
-  }
-  .page-intro[data-page='support'] picture {
-    display: none;
-  }
   .service-options .section-head {
     margin-bottom: 15px;
   }

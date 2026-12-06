@@ -62,37 +62,16 @@ function HeroActions() {
   );
 }
 
-function PageIntro({ slug, data, visual }) {
+function ServiceBanner({ slug, data, visual }) {
   const image = visual?.image || visual?.mobile;
   if (Array.isArray(data.layers)) return <Hero data={data} image={image} />;
-  if (slug === 'telecom') {
-    return (
-      <Hero
-        className="telecom-hero"
-        data={{ ...data, dark: false }}
-        image={image || '/media/service-showroom/telecom.webp'}
-        mobileImage={visual?.mobile}
-      />
-    );
-  }
   return (
-    <section className="wrap hero page-intro service-intro" data-page={slug}>
-      <div className="intro-copy">
-        {data.kicker && <p className="intro-note preserve">{bannerLineBreaks(data.kicker)}</p>}
-        <h1 className="preserve">
-          {data.title.filter(Boolean).map(bannerLineBreaks).join('\n') ||
-            menuLabel(slug) ||
-            '혜택소'}
-        </h1>
-        {data.description && (
-          <p className="intro-description preserve">{bannerLineBreaks(data.description)}</p>
-        )}
-      </div>
-      <picture>
-        {visual?.mobile && <source media="(max-width: 700px)" srcSet={visual.mobile} />}
-        <img alt="" src={image || '/media/service-showroom/' + slug + '.webp'} />
-      </picture>
-    </section>
+    <Hero
+      className={`service-hero ${slug}-hero`}
+      data={{ ...data, dark: false }}
+      image={image || `/media/service-showroom/${slug}.webp`}
+      mobileImage={visual?.mobile}
+    />
   );
 }
 
@@ -579,11 +558,7 @@ export function ServicePage({ slug }) {
   return (
     <>
       <Breadcrumb title={name} />
-      {photoGrid ? (
-        <Hero data={data} image={visual?.image || visual?.mobile} />
-      ) : (
-        <PageIntro slug={slug} data={data} visual={visual} />
-      )}
+      <ServiceBanner slug={slug} data={data} visual={visual} />
       {slug === 'support' ? (
         <SupportBody />
       ) : (

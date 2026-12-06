@@ -246,15 +246,9 @@ em {
   background: #080d12;
   color: #fff;
 }
-/* Reserve the same space as a service banner with an eyebrow, two title lines
-   and two description lines. Longer custom text can still grow the banner. */
-.hero.telecom-hero {
-  --hero-padding-y: 110px;
-  min-height: max(
-    var(--hero-min-height, 370px),
-    var(--hero-padding-y) + 54px + var(--hero-note-size) * 1.55 + var(--hero-title-size) * 2.3 +
-      var(--hero-description-size) * 3.4
-  );
+/* Standard banners share a frame, while custom text can make it grow. */
+.hero.service-hero {
+  min-height: clamp(370px, 29.3vw, 420px);
 }
 .hero-home {
   min-height: clamp(475px, 45vw, 650px);
@@ -891,11 +885,26 @@ em {
 }
 .banner-intro {
   position: absolute;
-  left: 5%;
-  top: 24%;
-  padding: 18px;
-  background: #0009;
-  border-radius: 8px;
+  inset: 0;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 24px max(5%, (100% - 1280px) / 2) 70px;
+  background: linear-gradient(95deg, #080d12e6, #080d12a8 42%, transparent 88%);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.banner-intro h1 {
+  font-size: clamp(25px, 4vw, 56px);
+  line-height: 1.2;
+  margin: 0;
+  text-wrap: balance;
+}
+.banner-intro p {
+  max-width: 30em;
+  margin: 12px 0 0;
+  text-wrap: pretty;
 }
 .banner-controls {
   position: absolute;
@@ -1738,9 +1747,8 @@ a.phone-pick:is(:hover, :focus-visible) .pick-cta {
     --hero-description-size: 14px;
     min-height: unset;
   }
-  .hero.telecom-hero {
-    --hero-min-height: 0px;
-    --hero-padding-y: 60px;
+  .hero.service-hero {
+    min-height: clamp(254px, 66vw, 282px);
   }
   .hero-inner {
     padding-block: 32px 28px;
