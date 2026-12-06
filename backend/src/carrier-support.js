@@ -42,6 +42,14 @@ export function officialRequest(row,config={}) {
   }
   throw new Error('지원금 매핑 형식 불일치');
 }
+// Only the two network selectors actually read from SmartChoice can prove an incompatibility.
+export function planNetworkIssue(row, networks) {
+  if (!row.source_key?.startsWith('smartchoice:') || !networks?.length) return '';
+  const network = row.source_key.split(':')[2];
+  if (!['5G','LTE'].includes(network) || networks.includes(network)) return '';
+  officialRequest(row); // Never classify a malformed mapping as a known network mismatch.
+  return '단말 연결은 '+network+'이지만 공식 요금제는 '+networks.join('/')+' 전용입니다. 가격 조건에서 요금제와 단말 연결을 확인해 주세요.';
+}
 export function parseOfficial(row,target,raw,now) {
   if(target.source==='skt') {
     const products=JSON.parse(raw.match(/_this\.products\s*=\s*parseObject\s*\((\[.*?\])\s*\)\s*;/s)?.[1]??'null');
@@ -58,12 +66,15 @@ export function parseOfficial(row,target,raw,now) {
   if(!info)throw new Error('공개 자료에 해당 단말·요금제의 지원금이 없습니다. 다른 요금제를 선택하거나 수동 지원금을 입력해 주세요.');
   if(info?.dan_Company!==target.carrier||info?.productName!==target.model||info?.dan_Service!==target.network||info?.dan_Plan_Code!==target.plan||capacity(info?.used_Phone_Capacity)!==row.storage)throw new Error('스마트초이스 단말 조건 불일치');
   if(integer(info.planMonthVat)!==row.fee||integer(info.factoryPrice)!==row.price)throw new Error('스마트초이스 요금·출고가 불일치');
-  const base=integer(info.dan_SupportMoney,row.price),transfer=integer(info.conv_SupportMoney,row.price-base);
-  if(integer(info.sellingPrice)!==row.price-base||integer(info.dan_Conv_SellingPrice)!==row.price-base-transfer)throw new Error('스마트초이스 구매가 불일치');
+  const base=integer(info.dan_SupportMoney,row.price),transfer=integer(info.conv_SupportMoney,row.price);
+  // A published transfer discount may exceed the remaining principal. Verify both selling
+  // prices independently before using the actual discount, never a negative handset price.
+  const selling=integer(info.sellingPrice,row.price),portPrice=integer(info.dan_Conv_SellingPrice,row.price);
+  if(selling!==row.price-base||portPrice!==Math.max(0,selling-transfer))throw new Error('스마트초이스 구매가 불일치');
   const port=row.join_type==='번호이동';
   const baseDate=date(info.updateDate,now);
   const effective=port&&transfer?[baseDate,date(info.conv_UpdateDate,now)].sort().at(-1):baseDate;
-  return {amount:base+(port?transfer:0),source:'스마트초이스 ('+row.carrier+', 기준 '+effective+')'};
+  return {amount:port?row.price-portPrice:base,source:'스마트초이스 ('+row.carrier+', 기준 '+effective+')'};
 }
 export async function limitedText(response,limit=2000000) {
   if(!response.ok||!response.body||Number(response.headers.get('Content-Length'))>limit)throw new Error('공개 지원금 요청 실패');

@@ -1,13 +1,15 @@
 import { activeOffers, offer, pickSupport, supportSignature } from './catalog.js';
 import { replace, settings } from './records.js';
 import { money, text } from './security.js';
-import { officialRequest,fetchOfficial,parseOfficial,limitedText } from './carrier-support.js';
+import { officialRequest,fetchOfficial,parseOfficial,limitedText,planNetworkIssue } from './carrier-support.js';
 
 export const privateSupportSyncPath='/internal/support-sync';
 
 async function prepareSupportSync(db,env) {
   const config=await settings(db);
   const rows=await activeOffers(db);
+  const networks=new Map((await db.all('SELECT id,networks FROM carrier_plan_details WHERE collected_at>?',[Date.now()-36*3600000]))
+    .map(row=>[row.id,row.networks.split('/')]));
   const targets=[],issues=[];
   const summary={total:0,ready:0,unlinked:0,missingPlan:0,invalidMapping:0,missingFeed:0,samples:0,closed:0};
   for(const row of rows) {
@@ -19,7 +21,11 @@ async function prepareSupportSync(db,env) {
       summary.unlinked++;issue('공식 단말 연결이 없습니다. 아래 공식 상품 연결에서 휴대폰과 요금제를 선택해 주세요.');
     } else if(/^(skt|smartchoice):/.test(row.source_key)) {
       if(!row.plan_source.trim()) {summary.missingPlan++;issue('공식 요금제 연결이 없습니다.');continue;}
-      try {targets.push({row,official:officialRequest(row,config)});}
+      try {
+        const mismatch=planNetworkIssue(row,networks.get(row.plan_id));
+        if(mismatch){summary.invalidMapping++;issue(mismatch);continue;}
+        targets.push({row,official:officialRequest(row,config)});
+      }
       catch {summary.invalidMapping++;issue('단말 연결 형식 또는 통신사가 맞지 않습니다.');}
     } else if(env.SUPPORT_FEED_URL) {
       targets.push({row});
