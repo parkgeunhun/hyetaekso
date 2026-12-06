@@ -433,6 +433,7 @@ export function Home() {
   );
 }
 const photoGridColumns = {
+  telecom: 3,
   rental: 4,
   moving: 2,
   insurance: 5,
@@ -445,21 +446,13 @@ const photoGridColumns = {
 function ServiceCards({ data, slug, onInsurance }) {
   const columns = photoGridColumns[slug];
   const { appearance } = useSite();
-  const type = serviceByPage[slug];
+  const telecom = slug === 'telecom';
   return (
-    <Section
-      title={data.section}
-      className={columns ? 'center' : 'service-options options-' + slug}
-    >
-      <div
-        className={
-          columns
-            ? `card-grid columns-${columns}${slug === 'moving' ? ' moving-service-cards' : ''}`
-            : 'service-choices'
-        }
-      >
+    <Section title={data.section} className="center">
+      <div className={`card-grid columns-${columns} ${slug}-service-cards`}>
         {data.cards.map(([defaultTitle, icon, defaultDetail, defaultSecond, link], index) => {
           const card = appearance?.[cardSlot(slug, index)];
+          const service = telecom ? defaultTitle : serviceByPage[slug];
           const title = card?.title ?? defaultTitle,
             detail = card?.description ?? defaultDetail,
             second = card?.secondary ?? defaultSecond;
@@ -468,33 +461,20 @@ function ServiceCards({ data, slug, onInsurance }) {
               className={'service-card ' + (slug === 'rental' ? 'rental-type' : '')}
               key={defaultTitle}
             >
-              {(columns || card?.image) && (
-                <Art tile={serviceCardTile(slug, data, index)} src={card?.image} />
-              )}
+              <Art tile={serviceCardTile(slug, data, index)} src={card?.image} fallbackToTile />
               <div className="card-body">
                 <h3>
-                  {columns && (
-                    <span className="card-icon">
-                      <Icon name={icon} size={23} />
-                    </span>
-                  )}
+                  <span className="card-icon">
+                    <Icon name={icon} size={23} />
+                  </span>
                   {title}
                 </h3>
-                {columns ? (
-                  <>
-                    <FormattedText text={detail} />
-                    {second && (
-                      <p className="check-line">
-                        <Icon name="Check" size={15} />
-                        {second}
-                      </p>
-                    )}
-                  </>
-                ) : (
-                  <div className="choice-description">
-                    <FormattedText text={detail} />
-                    {second && <FormattedText text={second} />}
-                  </div>
+                <FormattedText text={detail} />
+                {second && (
+                  <p className="check-line">
+                    <Icon name="Check" size={15} />
+                    {second}
+                  </p>
                 )}
                 {slug === 'insurance' ? (
                   <button className="btn" onClick={() => onInsurance({ title, detail, second })}>
@@ -502,15 +482,27 @@ function ServiceCards({ data, slug, onInsurance }) {
                   </button>
                 ) : link ? (
                   <Link className="btn" to={link}>
-                    자세히 보기 ›
+                    {telecom ? (
+                      <>
+                        휴대폰 둘러보기 <Icon name="ArrowRight" size={17} />
+                      </>
+                    ) : (
+                      '자세히 보기 ›'
+                    )}
                   </Link>
                 ) : (
                   <ConsultationLink
                     className="btn"
-                    service={slug === 'telecom' ? defaultTitle : type}
-                    detail={serviceInquiry(slug === 'telecom' ? defaultTitle : type, { title })}
+                    service={service}
+                    detail={serviceInquiry(service, { title })}
                   >
-                    상담 신청 ›
+                    {telecom ? (
+                      <>
+                        {service} 상담 신청 <Icon name="ArrowRight" size={17} />
+                      </>
+                    ) : (
+                      '상담 신청 ›'
+                    )}
                   </ConsultationLink>
                 )}
               </div>
@@ -521,17 +513,14 @@ function ServiceCards({ data, slug, onInsurance }) {
     </Section>
   );
 }
-const consultationTips = {
-  telecom: '가족이 쓰는 통신사와 휴대폰 대수를 알려주시면 결합 할인을 확인해 드려요.'
-};
 
 export function ServicePage({ slug }) {
-  const { settings, appearance, navigation } = useSite(),
-    photoGrid = Boolean(photoGridColumns[slug]),
-    name = photoGrid
-      ? menuLabel(slug, navigation)
-      : (customerServices(navigation).find((item) => item.slug === slug)?.label ??
-        menuLabel(slug, navigation));
+  const { settings, appearance, navigation } = useSite();
+  const telecom = slug === 'telecom';
+  const name = telecom
+    ? (customerServices(navigation).find((item) => item.slug === slug)?.label ??
+      menuLabel(slug, navigation))
+    : menuLabel(slug, navigation);
   const visual = appearance?.[heroSlot(slug)];
   const data = heroAppearance(pages[slug], visual);
   const [detail, setDetail] = useState(null);
@@ -560,18 +549,12 @@ export function ServicePage({ slug }) {
             </>
           )}
           <Callout
-            banner={photoGrid}
-            title={
-              photoGrid
-                ? name + ' 상담이 필요하신가요?'
-                : slug === 'telecom'
-                  ? '인터넷과 휴대폰을 함께 쓰시나요?'
-                  : name + ' 상담'
-            }
+            banner
+            title={telecom ? '인터넷과 휴대폰을 함께 쓰시나요?' : name + ' 상담이 필요하신가요?'}
             description={
-              photoGrid
-                ? '필요한 조건을 남겨주시면 상담에서 함께 확인합니다.'
-                : consultationTips[slug]
+              telecom
+                ? '가족이 쓰는 통신사와 휴대폰 대수를 알려주시면 결합 할인을 확인해 드려요.'
+                : '필요한 조건을 남겨주시면 상담에서 함께 확인합니다.'
             }
             service={serviceByPage[slug]}
             phone={settings.phone}

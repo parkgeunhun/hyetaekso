@@ -16,6 +16,7 @@ export const homePromises = [
 ];
 
 export const serviceCardTile = (slug, data, index) =>
+  slug === 'telecom' ? ([0, 1, 2][index] ?? data.tile) :
   slug === 'rental' ? ([2, 1, 0, 3, 4, 8, 6, 7][index] ?? data.tile) :
   slug === 'business' ? [1, 7, 6, 2, 4, 0][index] :
   slug === 'insurance' ? [8, 7, 5, 8, 4][index] : data.tile;
