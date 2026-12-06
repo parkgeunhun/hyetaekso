@@ -33,11 +33,12 @@ export function Hero({data,home=false,image,editor,children}) {
 export function Breadcrumb({title}) {return <nav className="breadcrumb wrap" aria-label="현재 위치"><Link to="/">홈</Link><span aria-hidden="true">›</span><strong>{title}</strong></nav>;}
 export function Section({title,description='',children,className='',reveal=true,actions=null}) {return <section className={'section wrap '+className} data-reveal={reveal||undefined}><header className={'section-head'+(actions?' section-with-actions':'')}><h2>{title}</h2>{actions}{description&&<p>{description}</p>}</header>{children}</section>;}
 export function Steps({title,items}) {return <Section title={title}><ol className="steps">{items.map((label,i)=><li key={label}><span className="step-icon"><Icon name={['Headset','ClipboardList','Handshake','BadgePercent','Check','Truck','ShieldCheck'][i%7]}/></span><b>{i+1}. {label}</b></li>)}</ol></Section>;}
-export function Callout({title,service,phone,detail,description,action='상담 신청하기'}) {
-  return <section className="callout wrap" data-reveal>
+export function Callout({title,service,phone,detail,description,action='상담 신청하기',banner=false}) {
+  return <section className={banner?'callout callout-banner wrap':'callout callout-inline wrap'} data-reveal>
     <div><h2>{title}</h2>{description && <p>{description}</p>}</div>
-    {phone&&<a className="callout-phone" href={'tel:'+phone.replace(/[^+\d]/g,'')}><Icon name="Phone" size={17}/>{phone}</a>}
+    {!banner&&phone&&<a className="callout-phone" href={'tel:'+phone.replace(/[^+\d]/g,'')}><Icon name="Phone" size={17}/>{phone}</a>}
     <ConsultationLink className="btn primary" service={service} detail={detail}>{action} <Icon name="ArrowRight" size={17}/></ConsultationLink>
+    {banner&&phone&&<a className="btn light-outline" href={'tel:'+phone.replace(/[^+\d]/g,'')}>전화 문의하기</a>}
   </section>;
 }
 export function PageSkeleton({compact=false}) {

@@ -44,55 +44,6 @@
   object-fit: cover;
   object-position: 68% center;
 }
-.site-shell .shop-intro {
-  background: transparent;
-  margin-block: clamp(26px, 3.6vw, 56px) 16px;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr);
-  gap: clamp(24px, 4vw, 64px);
-  overflow: visible;
-}
-.shop-intro .intro-copy {
-  padding: 22px 0;
-}
-.shop-intro h1 {
-  font-size: clamp(34px, 3.85vw, 54px);
-}
-.shop-intro picture {
-  min-height: clamp(315px, 29vw, 400px);
-}
-.shop-intro img {
-  border-radius: 10px;
-}
-.shop-intro .hero-actions {
-  color: var(--ink);
-  text-align: left;
-  max-width: 100%;
-}
-.shop-intro .hero-actions > div {
-  flex-wrap: wrap;
-}
-.shop-intro .hero-actions .btn {
-  padding-inline: 16px;
-}
-.shop-intro .hero-actions .light-outline {
-  background: transparent;
-  border-color: var(--control-line);
-  color: var(--ink);
-}
-.shop-intro .hero-actions .light-outline:hover {
-  background: var(--panel);
-}
-.shop-intro .hero-actions p {
-  font-weight: 450;
-  color: var(--muted);
-  text-shadow: none;
-}
-.home-help {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  border-top: 1px solid var(--line);
-}
-.home-help a,
 .lookup-shortcut {
   display: flex;
   align-items: center;
@@ -100,15 +51,10 @@
   font-weight: 650;
   min-height: 44px;
 }
-.home-help a {
-  padding: 21px 0;
-}
-.home-help svg,
 .lookup-shortcut svg {
   color: var(--muted);
 }
-.service-options,
-.model-directory {
+.service-options {
   padding-top: clamp(36px, 4vw, 56px);
 }
 .service-options .section-head {
@@ -161,37 +107,20 @@
 .site-shell .service-choices article.service-card:focus-within {
   border-color: var(--accent-text);
 }
-.options-rental .service-choices {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  column-gap: 26px;
-}
 .options-telecom .service-choices {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   column-gap: 24px;
 }
-.site-shell :is(.options-rental, .options-moving, .options-telecom) .service-choices .card-body {
+.site-shell .options-telecom .service-choices .card-body {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 10px;
   padding-block: 22px 12px;
 }
-.site-shell
-  :is(.options-rental, .options-moving, .options-telecom)
-  .service-choices
-  .card-body
-  > .btn {
+.site-shell .options-telecom .service-choices .card-body > .btn {
   align-self: flex-start;
   margin-top: auto;
-}
-.service-choices .card-icon {
-  width: 32px;
-  height: 32px;
-}
-.options-moving .card-icon {
-  background: none;
-  color: var(--muted);
-  border: 0;
 }
 .site-shell .options-telecom article:has(.service-art) {
   border-top: 0;
@@ -210,58 +139,6 @@
 .service-choices article:has(.service-art) {
   overflow: hidden;
 }
-.model-directory .model-directory-empty {
-  border: 0;
-  border-top: 1px solid var(--line);
-  border-radius: 0;
-  background: transparent;
-  padding: 20px 0;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 14px;
-}
-.model-directory-empty p {
-  margin: 0;
-  color: var(--muted);
-  flex: 1 1 320px;
-  word-break: keep-all;
-}
-.model-directory-empty a {
-  display: inline-flex;
-  gap: 8px;
-  align-items: center;
-  min-height: 44px;
-  font-weight: 700;
-  color: var(--accent-text);
-}
-.model-directory .model-enquiry {
-  border: 0;
-  border-top: 1px solid var(--line);
-  padding: 20px 2px 10px;
-  border-radius: 0;
-  gap: 8px;
-  background: transparent;
-}
-.model-directory .model-brand b,
-.model-directory .model-tags span {
-  background: none;
-  color: var(--muted);
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-}
-.model-directory .model-tags {
-  gap: 4px 10px;
-}
-.model-directory .model-action {
-  border: 0;
-  padding-top: 4px;
-}
-.model-directory .model-enquiry:is(:hover, :focus-visible) {
-  box-shadow: none;
-  border-color: var(--ink);
-}
 .support-contact,
 .page-intro[data-page='support'] ~ :is(.support-nav, .support-notice, .support-faq, .callout) {
   max-width: 1120px;
@@ -279,24 +156,9 @@
 .lookup-shortcut {
   font-size: 15px;
 }
-@media (max-width: 1000px) {
-  .options-rental .service-choices {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .shop-intro .hero-actions > div {
-    display: grid;
-    grid-template-columns: 1fr;
-  }
-  .shop-intro .hero-actions {
-    width: 100%;
-  }
-}
 @media (max-width: 800px) {
   .service-choices {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .options-moving .service-choices {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .options-telecom .service-choices {
     grid-template-columns: minmax(0, 1fr);
@@ -340,33 +202,6 @@
   .page-intro[data-page='support'] picture {
     display: none;
   }
-  .site-shell .shop-intro {
-    margin-block: 0 12px;
-  }
-  .shop-intro h1 {
-    font-size: clamp(30px, 7.7vw, 38px);
-  }
-  .shop-intro .intro-copy {
-    padding: 28px 5px 21px;
-  }
-  .shop-intro .hero-actions {
-    margin-top: 18px;
-  }
-  .shop-intro .hero-actions p {
-    text-align: center;
-    font-size: 13px;
-  }
-  .shop-intro picture {
-    aspect-ratio: 2.45;
-  }
-  .home-help {
-    grid-template-columns: 1fr;
-  }
-  .home-help a {
-    justify-content: space-between;
-    border-bottom: 1px solid var(--line);
-    padding: 14px 4px;
-  }
   .service-options .section-head {
     margin-bottom: 15px;
   }
@@ -380,24 +215,6 @@
   .site-shell .service-choices .card-body {
     gap: 6px 10px;
     padding-block: 18px;
-  }
-  :is(.options-rental, .options-moving) .service-choices {
-    column-gap: 16px;
-  }
-  .site-shell :is(.options-rental, .options-moving) .service-choices .card-body {
-    padding-block: 17px 8px;
-    gap: 9px;
-  }
-  .service-choices .card-icon {
-    width: 28px;
-    height: 28px;
-  }
-  .service-choices .card-icon svg {
-    width: 18px;
-    height: 18px;
-  }
-  .service-choices .rental-type h3 {
-    align-items: flex-start;
   }
   .lookup-shortcut {
     font-size: 14px;
