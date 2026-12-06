@@ -64,8 +64,40 @@ test('서비스별 사진 카드와 인터넷·TV 목록을 구분한다', async
     );
   }
   await page.goto('/telecom');
-  await expect(page.locator('.page-intro h1')).toHaveText('인터넷·TV');
+  await expect(page.locator('.telecom-hero .hero-inner h1')).toHaveText('인터넷·TV');
   await expect(page.locator('.service-choices article')).toHaveCount(3);
+});
+
+test('인터넷·TV 배너는 PC와 모바일에서 서비스 배너 크기와 지정 사진을 유지한다', async ({
+  page
+}) => {
+  const image = '/media/service-showroom/telecom.webp';
+  const mobile = '/media/catalog-phone.svg';
+  await page.route('**/api/site', (route) =>
+    route.fulfill({
+      json: {
+        settings: { motion: 'off' },
+        banners: [],
+        appearance: { 'telecom-hero': { image, mobile } }
+      }
+    })
+  );
+  await page.goto('/telecom');
+  const banner = page.locator('main .telecom-hero');
+  for (const [width, height, src] of [
+    [1366, 400, image],
+    [390, 257, mobile]
+  ]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect(banner).toBeVisible();
+    await expect
+      .poll(() => banner.locator('img').evaluate((img) => new URL(img.currentSrc).pathname))
+      .toBe(src);
+    const box = await banner.boundingBox();
+    expect(box.width).toBe(await page.evaluate(() => document.documentElement.clientWidth));
+    expect(box.height).toBeGreaterThanOrEqual(height - 1);
+    expect(box.height).toBeLessThanOrEqual(height + 1);
+  }
 });
 
 test('홈 기본 배너와 상담 진행 순서, 약속 카드가 함께 표시된다', async ({ page }) => {

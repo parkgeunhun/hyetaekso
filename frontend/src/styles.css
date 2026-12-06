@@ -231,6 +231,9 @@ em {
   color: var(--muted);
 }
 .hero {
+  --hero-title-size: clamp(36px, 4.45vw, 69px);
+  --hero-note-size: clamp(15px, 1.5vw, 21px);
+  --hero-description-size: clamp(15px, 1.4vw, 19px);
   position: relative;
   isolation: isolate;
   min-height: 370px;
@@ -242,6 +245,16 @@ em {
 .hero-dark {
   background: #080d12;
   color: #fff;
+}
+/* Reserve the same space as a service banner with an eyebrow, two title lines
+   and two description lines. Longer custom text can still grow the banner. */
+.hero.telecom-hero {
+  --hero-padding-y: 110px;
+  min-height: max(
+    var(--hero-min-height, 370px),
+    var(--hero-padding-y) + 54px + var(--hero-note-size) * 1.55 + var(--hero-title-size) * 2.3 +
+      var(--hero-description-size) * 3.4
+  );
 }
 .hero-home {
   min-height: clamp(475px, 45vw, 650px);
@@ -257,7 +270,7 @@ em {
   padding-block: clamp(65px, 8vw, 115px) 115px;
 }
 .hero h1 {
-  font-size: clamp(36px, 4.45vw, 69px);
+  font-size: var(--hero-title-size);
   margin: 0 0 17px;
   font-weight: 880;
   line-height: 1.15;
@@ -275,12 +288,12 @@ em {
   color: var(--accent);
 }
 .eyebrow {
-  font-size: clamp(15px, 1.5vw, 21px);
+  font-size: var(--hero-note-size, clamp(15px, 1.5vw, 21px));
   margin-bottom: 13px;
   font-weight: 600;
 }
 .hero-description {
-  font-size: clamp(15px, 1.4vw, 19px);
+  font-size: var(--hero-description-size, clamp(15px, 1.4vw, 19px));
   max-width: 460px;
   margin-bottom: 24px;
   line-height: 1.7;
@@ -1721,7 +1734,13 @@ a.phone-pick:is(:hover, :focus-visible) .pick-cta {
     font-size: 12px;
   }
   .hero {
+    --hero-title-size: clamp(30px, 8vw, 42px);
+    --hero-description-size: 14px;
     min-height: unset;
+  }
+  .hero.telecom-hero {
+    --hero-min-height: 0px;
+    --hero-padding-y: 60px;
   }
   .hero-inner {
     padding-block: 32px 28px;
@@ -1730,12 +1749,10 @@ a.phone-pick:is(:hover, :focus-visible) .pick-cta {
     padding-block: 47px 71px;
   }
   .hero h1 {
-    font-size: clamp(30px, 8vw, 42px);
     max-width: 100%;
   }
   .hero-description {
     max-width: 290px;
-    font-size: 14px;
   }
   .hero > .service-art {
     left: 0;
