@@ -65,6 +65,16 @@ function HeroActions() {
 function PageIntro({ slug, data, visual }) {
   const image = visual?.image || visual?.mobile;
   if (Array.isArray(data.layers)) return <Hero data={data} image={image} />;
+  if (slug === 'telecom') {
+    return (
+      <Hero
+        className="telecom-hero"
+        data={{ ...data, dark: false }}
+        image={image || '/media/service-showroom/telecom.webp'}
+        mobileImage={visual?.mobile}
+      />
+    );
+  }
   return (
     <section className="wrap hero page-intro service-intro" data-page={slug}>
       <div className="intro-copy">
