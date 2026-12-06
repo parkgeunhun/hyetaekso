@@ -68,35 +68,37 @@ test('서비스별 사진 카드와 인터넷·TV 목록을 구분한다', async
   await expect(page.locator('.service-choices article')).toHaveCount(3);
 });
 
-test('인터넷·TV 배너는 PC와 모바일에서 서비스 배너 크기와 지정 사진을 유지한다', async ({
+test('서비스 배너는 긴 제목도 같은 높이에 표시하고 화면별 지정 사진을 사용한다', async ({
   page
 }) => {
-  const image = '/media/service-showroom/telecom.webp';
+  const slugs = ['support', 'telecom', 'rental', 'moving', 'space'];
   const mobile = '/media/catalog-phone.svg';
-  await page.route('**/api/site', (route) =>
-    route.fulfill({
-      json: {
-        settings: { motion: 'off' },
-        banners: [],
-        appearance: { 'telecom-hero': { image, mobile } }
-      }
-    })
+  const appearance = Object.fromEntries(
+    slugs.map((slug) => [
+      slug + '-hero',
+      { image: '/media/service-showroom/' + slug + '.webp', mobile }
+    ])
   );
-  await page.goto('/telecom');
-  const banner = page.locator('main .telecom-hero');
-  for (const [width, height, src] of [
-    [1366, 400, image],
-    [390, 257, mobile]
-  ]) {
-    await page.setViewportSize({ width, height: 900 });
-    await expect(banner).toBeVisible();
-    await expect
-      .poll(() => banner.locator('img').evaluate((img) => new URL(img.currentSrc).pathname))
-      .toBe(src);
-    const box = await banner.boundingBox();
-    expect(box.width).toBe(await page.evaluate(() => document.documentElement.clientWidth));
-    expect(box.height).toBeGreaterThanOrEqual(height - 1);
-    expect(box.height).toBeLessThanOrEqual(height + 1);
+  await page.route('**/api/site', (route) =>
+    route.fulfill({ json: { settings: { motion: 'off' }, banners: [], appearance } })
+  );
+  for (const slug of slugs) {
+    await page.goto('/' + slug);
+    const banner = page.locator('main .service-hero');
+    const photo = banner.locator('img');
+    for (const [width, height] of [
+      [1366, 400],
+      [390, 257]
+    ]) {
+      await page.setViewportSize({ width, height: 900 });
+      await expect(photo).toBeVisible();
+      await expect
+        .poll(() => photo.evaluate((img) => img.naturalWidth && new URL(img.currentSrc).pathname))
+        .toBe(width === 390 ? mobile : appearance[slug + '-hero'].image);
+      const box = await banner.boundingBox();
+      expect(box.width).toBe(await page.evaluate(() => document.documentElement.clientWidth));
+      expect(Math.abs(box.height - height)).toBeLessThanOrEqual(1);
+    }
   }
 });
 
