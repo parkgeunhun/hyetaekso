@@ -39,7 +39,7 @@ test('렌탈은 기존 배너와 사진 카드를 표시하고 관리자가 지�
   await expect(main.getByRole('heading', { level: 1 })).toContainText(visual.headline);
 });
 
-test('다섯 서비스의 사진 카드와 인터넷·TV 목록을 구분한다', async ({ page }) => {
+test('서비스별 사진 카드와 인터넷·TV 목록을 구분한다', async ({ page }) => {
   await page.route('**/api/site', (route) =>
     route.fulfill({
       json: { settings: { motion: 'off', phone: '1644-2231' }, banners: [], appearance: {} }
@@ -49,6 +49,8 @@ test('다섯 서비스의 사진 카드와 인터넷·TV 목록을 구분한다'
     ['rental', 8, '가전렌탈, 필요한 순간'],
     ['moving', 2, '이사부터 정리, 청소까지'],
     ['space', 4, '일하는 공간, 사업의 시작'],
+    ['business', 6, '사업에 필요한 모든 솔루션'],
+    ['franchise', 4, '성공이 가까워지는 선택'],
     ['insurance', 5, '보험도 혜택소에서'],
     ['mobility', 4, '장기렌트·리스도']
   ]) {
