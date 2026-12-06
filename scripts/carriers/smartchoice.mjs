@@ -41,7 +41,10 @@ export async function smartChoiceSupport(request, row, plan, cache) {
   const target = officialRequest(row);
   if (!cache.has(target.body)) cache.set(target.body, await publicJson(request, 'getPriceCompare', Object.fromEntries(new URLSearchParams(target.body))));
   const data = cache.get(target.body);
-  if (data?.[0]?.priceCompareInfo?.dan_Plan_Name?.trim() !== plan.name) throw new Error('스마트초이스 단말의 요금제명 누락 또는 불일치');
+  const info = data?.[0]?.priceCompareInfo;
+  if (!info) throw new Error('스마트초이스에 해당 단말·요금제의 지원금 정보가 없습니다.');
+  if (typeof info.dan_Plan_Name !== 'string' || !info.dan_Plan_Name.trim()) throw new Error('스마트초이스 단말의 요금제명 누락');
+  if (info.dan_Plan_Name.trim() !== plan.name) throw new Error('스마트초이스 단말의 요금제명 불일치');
   const result = parseOfficial({ ...row, fee: plan.fee }, target, JSON.stringify(data), Date.now());
-  return { ...result, price: Number(data[0].priceCompareInfo.factoryPrice), plan: plan.name, fee: plan.fee };
+  return { ...result, price: Number(info.factoryPrice), plan: plan.name, fee: plan.fee };
 }

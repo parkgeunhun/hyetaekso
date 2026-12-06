@@ -23,6 +23,12 @@ test('SmartChoice adds transfer support only for number transfer and checks both
   const body=info=>JSON.stringify([{priceCompareInfo:info}]);
   assert.equal(parseOfficial(row,request,body(item),today).amount,320000);
   assert.equal(parseOfficial({...row,join_type:'신규가입'},request,body(item),today).amount,230000);
+  const free={...item,dan_SupportMoney:'600000',conv_SupportMoney:'600000',sellingPrice:555000,dan_Conv_SellingPrice:0};
+  assert.equal(parseOfficial(row,request,body(free),today).amount,1155000);
+  for(const join_type of ['기기변경','신규가입'])assert.equal(parseOfficial({...row,join_type},request,body(free),today).amount,600000);
+  for(const invalid of [{sellingPrice:554999},{dan_Conv_SellingPrice:1},{conv_SupportMoney:'600000원'},{conv_SupportMoney:1155001},{dan_SupportMoney:1155001}]) {
+    assert.throws(()=>parseOfficial(row,request,body({...free,...invalid}),today));
+  }
   const lgu={...row,carrier:'LG U+'};
   const lguRequest=officialRequest(lgu);
   assert.equal(new URLSearchParams(lguRequest.body).get('dan_Company'),'LGU');

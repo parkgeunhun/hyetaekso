@@ -6,6 +6,10 @@ import { saveRecord } from '../backend/src/records.js';
 import { collectionResponse, collectionTask, ingestCollection } from '../backend/src/carrier-collection.js';
 import { authorizedCollector, collectionPath } from '../backend/src/carrier-sync-auth.js';
 import { offer, pickSupport } from '../backend/src/catalog.js';
+import { collectSupports } from '../scripts/collect-carrier.mjs';
+import { smartChoiceSupport } from '../scripts/carriers/smartchoice.mjs';
+import { officialRequest } from '../backend/src/carrier-support.js';
+import { supportSyncStatus, syncHistory } from '../backend/src/sync.js';
 import { readNativeJson, enrichPlans, matchNative } from '../scripts/carriers/official.mjs';
 
 const now = Date.parse('2026-12-03T01:15:00Z');
@@ -63,6 +67,51 @@ test('one atomic snapshot per carrier and Korean day; exact half, missing values
     assert.deepEqual({ ...(await db.all("SELECT networks,allowance FROM carrier_plan_details WHERE id='p1'"))[0] }, { networks: '5G/LTE', allowance: '50GB' });
     assert.equal((await collectionTask(db, 'KT', now + day)).done, true);
     assert.equal((await collectionTask(db, 'LGU', now + day)).done, false);
+  } finally { await db.close(); }
+});
+
+test('only independently verified network conflicts are isolated and listed for staff', async () => {
+  const db = await sqlite(':memory:');
+  try {
+    await linked(db);
+    await saveRecord(db, 'plans', { carrier_id: 'kt', name: '요금제 P2', fee: 60000, enabled: 1, source_key: 'P2' }, 'p2');
+    const base = { capacity_id: 'capacity', source_key: 'smartchoice:PHONE:5G:삼성전자', extra: 50000 };
+    await saveRecord(db, 'offers', { ...base, plan_id: 'p1', join_type: '신규가입' }, 'o2');
+    await saveRecord(db, 'offers', { ...base, plan_id: 'p2', join_type: '번호이동' }, 'o3');
+    const time = Date.now();
+    const input = await report(db, time);
+    input.plans[1].networks = ['LTE'];
+    const { targets } = await collectionTask(db, 'KT', time);
+    const target = targets.find(t => t.id === 'o3');
+    const [skip] = await collectSupports(null, 'KT', [target], new Map(input.plans.map(p => [p.id, p])), {});
+    assert.deepEqual(skip, { id: 'o3', signature: target.signature, skip: 'network' });
+    const prices = input.supports.filter(s => s.id !== 'o3');
+    input.supports = [...prices, skip];
+    for (const bad of [
+      { ...input, supports: prices },
+      { ...input, supports: [...prices, { ...skip, amount: 0 }] },
+      { ...input, supports: [...prices, { ...skip, signature: 'stale' }] },
+      { ...input, plans: input.plans.map(p => ({ ...p, networks: ['5G'] })) },
+      { ...input, supports: targets.map(t => ({ id: t.id, signature: t.signature, skip: 'network' })),
+        plans: input.plans.map(p => ({ ...p, networks: ['LTE'] })) }
+    ]) {
+      assert.equal((await ingestCollection(db, bad, time - 1)).status, 'failed');
+      assert.deepEqual(await db.all('SELECT * FROM supports'), []);
+    }
+    assert.deepEqual(await ingestCollection(db, input, time), { status: 'partial', plans: 4, supports: 2, excluded: 1 });
+    assert.deepEqual((await db.all('SELECT offer_id FROM supports ORDER BY offer_id')).map(r => r.offer_id), ['o1', 'o2']);
+    assert.equal((await offer(db, 'o3')).extra, 50000);
+    const [issue] = (await syncHistory(db))[0].issues;
+    assert.deepEqual([issue.product, issue.storage, issue.plan, issue.join], ['시험 기기', '256GB', '요금제 P2', '번호이동']);
+    assert.match(issue.message, /5G.*LTE/);
+    const status = await supportSyncStatus(db, {});
+    assert.equal(status.ready, 2);
+    assert.deepEqual(status.issues, [issue]);
+    const key = officialRequest(target).body;
+    for (const [info, reason] of [[null, /지원금 정보가 없습니다/], [{}, /요금제명 누락/], [{ dan_Plan_Name: '다른 요금제' }, /요금제명 불일치/]]) {
+      const cache = new Map([[key, [{ priceCompareInfo: info }]]]);
+      await assert.rejects(smartChoiceSupport(null, target, plan('P2'), cache), reason);
+    }
   } finally { await db.close(); }
 });
 

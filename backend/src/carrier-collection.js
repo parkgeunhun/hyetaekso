@@ -1,5 +1,5 @@
 import { activeOffers, offer, supportSignature, pickSupport } from './catalog.js';
-import { carrierCode } from './carrier-support.js';
+import { carrierCode, planNetworkIssue } from './carrier-support.js';
 import { replace, saveRecord } from './records.js';
 import { ApiError, choice, invalid, money, readJson, text } from './security.js';
 import { authorizedCollector } from './carrier-sync-auth.js';
@@ -15,7 +15,7 @@ const code = value => {
 async function targets(db, carrier) {
   return (await activeOffers(db)).filter(row => !row.sample && !row.closed &&
     carrierCode(row.carrier) === carrier && /^(skt|smartchoice|kt|lgu):/.test(row.source_key)).map(row => ({
-      id: row.id, carrier: row.carrier, source_key: row.source_key, plan_source: row.plan_source,
+      id: row.id, product: row.product_name, carrier: row.carrier, source_key: row.source_key, plan_source: row.plan_source,
       plan: row.plan, fee: row.fee, storage: row.storage, price: row.price, join_type: row.join_type,
       signature: supportSignature(row)
     }));
@@ -42,18 +42,31 @@ function validatedPlans(rows) {
   });
 }
 
-function validatedSupports(rows, expected) {
+function validatedSupports(rows, expected, master) {
   if (!Array.isArray(rows) || rows.length !== expected.length) throw invalid('연결한 단말·요금제의 지원금 누락 또는 등록 조건 변경');
   const indexed = new Map(expected.map(row => [row.id, row]));
-  return rows.map(row => {
-    const target = indexed.get(row.id);
-    const name = text(row.plan, '공식 요금제명', 160);
-    if (!target || row.signature !== target.signature ||
-      money(row.price, '출고가', 1) !== Number(target.price)) throw invalid('공식 출고가·요금제 또는 등록 조건 불일치');
+  const supports = [], issues = [];
+  for (const row of rows) {
+    const target = indexed.get(row?.id);
+    if (!target || row.signature !== target.signature) throw invalid('공식 출고가·요금제 또는 등록 조건 불일치');
     indexed.delete(row.id);
-    return { target, name, fee: money(row.fee, '공식 월정액'),
-      amount: money(row.amount, '공통지원금', 0, target.price), source: text(row.source, '지원금 출처', 200) };
-  });
+    const plan = master.get(target.plan_source);
+    if (!plan) throw invalid('연결된 공식 요금제 누락');
+    const message = planNetworkIssue(target, plan.networks.split('/'));
+    if (message || row.skip !== undefined) {
+      if (!message || row.skip !== 'network' || Object.hasOwn(row, 'amount')) throw invalid('공식 요금제 통신망과 제외 조건이 일치하지 않습니다.');
+      issues.push({ offerId: target.id, product: target.product, storage: target.storage, carrier: target.carrier,
+        plan: plan.name, join: target.join_type, message });
+      continue;
+    }
+    if (money(row.price, '출고가', 1) !== Number(target.price)) throw invalid('공식 출고가·요금제 또는 등록 조건 불일치');
+    if (plan.name !== text(row.plan, '공식 요금제명', 160) || plan.fee !== money(row.fee, '공식 월정액')) {
+      throw invalid('지원금 조건과 공식 요금제명·월정액이 일치하지 않습니다.');
+    }
+    supports.push({ target, amount: money(row.amount, '공통지원금', 0, target.price), source: text(row.source, '지원금 출처', 200) });
+  }
+  if (issues.length && issues.length >= supports.length) throw invalid('통신망 불일치가 전체 조건의 50% 이상입니다. 기존 자료를 유지했습니다.');
+  return { supports, issues };
 }
 
 async function applyPlans(db, carrier, plans, now) {
@@ -105,15 +118,11 @@ export async function ingestCollection(db, input, now = Date.now()) {
       if (done(state)) return { status: 'already_applied' };
       if (input.failure) throw invalid(text(input.failure, '수집 실패 사유', 240));
       const plans = validatedPlans(input.plans);
-      const supports = validatedSupports(input.supports, await targets(db, carrier));
+      const master = new Map(plans.map(p => [p.id, p]));
+      const { supports, issues } = validatedSupports(input.supports, await targets(db, carrier), master);
       if (state.last_success && (plans.length * 2 <= state.plan_count ||
         (state.support_count > 0 && supports.length * 2 <= state.support_count))) throw invalid('직전 정상 수집 대비 요금제 또는 지원금 건수가 50% 이상 감소했습니다.');
       const changed = [];
-      const master = new Map(plans.map(p => [p.id, p]));
-      for (const { target, name, fee } of supports) {
-        const plan = master.get(target.plan_source);
-        if (!plan || plan.name !== name || plan.fee !== fee) throw invalid('지원금 조건과 공식 요금제명·월정액이 일치하지 않습니다.');
-      }
       await applyPlans(db, carrier, plans, now);
       for (const { target, amount, source } of supports) {
         await db.run('UPDATE offers SET extra=extra WHERE id=?', [target.id]);
@@ -136,11 +145,13 @@ export async function ingestCollection(db, input, now = Date.now()) {
             applied: pickSupport(row, [...manual, next], now).support });
         }
       }
+      const status = issues.length ? 'partial' : 'success';
       await db.run('UPDATE carrier_collection_state SET run_day=?,status=?,last_success=?,plan_count=?,support_count=? WHERE id=?',
-        [day, 'success', now, plans.length, supports.length, carrier]);
-      await logRun(db, carrier, 'success', '요금제 ' + plans.length + '개 · 연결 지원금 ' + supports.length + '개 갱신', now,
-        { counts: { updated: supports.length, plans: plans.length, changed: changed.length }, changes: changed, issues: [] });
-      return { status: 'success', plans: plans.length, supports: supports.length };
+        [day, status, now, plans.length, supports.length, carrier]);
+      const summary = '요금제 ' + plans.length + '개 · 연결 지원금 ' + supports.length + '개 갱신';
+      await logRun(db, carrier, status, summary + (issues.length ? ' · 통신망 불일치 ' + issues.length + '개 제외' : ''), now,
+        { counts: { updated: supports.length, plans: plans.length, changed: changed.length, excluded: issues.length }, changes: changed, issues: issues.slice(0, 100) });
+      return { status, plans: plans.length, supports: supports.length, ...(issues.length ? { excluded: issues.length } : {}) };
     });
   } catch (error) {
     const reason = error instanceof ApiError ? error.message : '동기화 트랜잭션 실패. 기존 자료를 유지했습니다.';

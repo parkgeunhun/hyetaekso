@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { chromium } from '@playwright/test';
+import { planNetworkIssue } from '../backend/src/carrier-support.js';
 import { smartChoicePlans, smartChoiceSupport } from './carriers/smartchoice.mjs';
 import { officialCatalog, matchNative, enrichPlans, sktLinkedSupport } from './carriers/official.mjs';
 
@@ -27,17 +28,19 @@ async function callBackend(carrier, payload) {
   return response.json();
 }
 
-export async function collect(browser, { carrier, targets }) {
-  const catalog = await officialCatalog(browser, carrier);
-  const context = await browser.newContext({ locale: 'ko-KR' });
-  try {
-    const master = await smartChoicePlans(context.request, carrier);
-    enrichPlans(master, catalog, carrier);
-    const cache = new Map(), supports = [];
-    for (const target of targets) {
-      let reference = master.get(target.plan_source), result;
+export async function collectSupports(request, carrier, targets, master, catalog) {
+  const cache = new Map(), supports = [];
+  for (const target of targets) {
+    let reference = master.get(target.plan_source), result;
+    const key = { id: target.id, signature: target.signature };
+    if (planNetworkIssue(target, reference?.networks)) {
+      // Keep the signed row in the snapshot so the API can verify the exclusion independently.
+      supports.push({ ...key, skip: 'network' });
+      continue;
+    }
+    try {
       if (target.source_key.startsWith('skt:')) {
-        result = await sktLinkedSupport(context.request, target, cache);
+        result = await sktLinkedSupport(request, target, cache);
         if (!reference) {
           reference = { id: target.plan_source, name: result.plan, fee: result.fee,
             networks: [target.source_key.endsWith(':5G') ? '5G' : 'LTE'], allowance: '', source: 'SKT 공식 공시' };
@@ -45,11 +48,25 @@ export async function collect(browser, { carrier, targets }) {
         }
       } else {
         result = matchNative(carrier, catalog, target, reference);
-        if (!result && target.source_key.startsWith('smartchoice:')) result = await smartChoiceSupport(context.request, target, reference, cache);
+        if (!result && target.source_key.startsWith('smartchoice:')) result = await smartChoiceSupport(request, target, reference, cache);
         if (!result) throw new Error('공식 단말·용량·요금제·가입유형 연결 조건을 확인할 수 없습니다.');
       }
-      supports.push({ id: target.id, signature: target.signature, ...result });
+      supports.push({ ...key, ...result });
+    } catch (error) {
+      const model = target.source_key.split(':')[1];
+      throw new Error([model, target.storage, target.plan, target.join_type, safeReason(error)].join(' · '), { cause: error });
     }
+  }
+  return supports;
+}
+
+export async function collect(browser, { carrier, targets }) {
+  const catalog = await officialCatalog(browser, carrier);
+  const context = await browser.newContext({ locale: 'ko-KR' });
+  try {
+    const master = await smartChoicePlans(context.request, carrier);
+    enrichPlans(master, catalog, carrier);
+    const supports = await collectSupports(context.request, carrier, targets, master, catalog);
     return { plans: [...master.values()], supports, officialPlans: catalog.plans.size, officialOffers: catalog.offers.length };
   } finally { await context.close(); }
 }
@@ -72,8 +89,9 @@ async function main() {
     throw new Error(reason);
   } finally { await browser?.close(); }
   const { officialPlans, officialOffers, plans, supports } = result;
-  const sources = [...new Set(supports.map(row => row.source.split(' (')[0]))].join(', ');
-  console.log(carrier + ' · 요금제 ' + plans.length + '개 · 연결 지원금 ' + supports.length + '개 · 통신사 직접 조회 ' + officialPlans + '개 요금제/' + officialOffers + '개 가격 · 지원금 출처 ' + (sources || '연결 없음'));
+  const priced = supports.filter(row => !row.skip);
+  const sources = [...new Set(priced.map(row => row.source.split(' (')[0]))].join(', ');
+  console.log(carrier + ' · 요금제 ' + plans.length + '개 · 연결 지원금 ' + priced.length + '개 · 통신망 불일치 ' + (supports.length - priced.length) + '개 · 통신사 직접 조회 ' + officialPlans + '개 요금제/' + officialOffers + '개 가격 · 지원금 출처 ' + (sources || '연결 없음'));
   if (!dry) {
     const saved = await callBackend(carrier, { carrier, day: task.day, plans, supports });
     console.log(carrier + ' ' + saved.status);
