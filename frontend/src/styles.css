@@ -2455,6 +2455,13 @@ a.phone-pick:is(:hover, :focus-visible) .pick-cta {
   font-size: var(--type-heading);
   font-weight: 820;
 }
+.consultation-steps h2 span {
+  background: linear-gradient(
+    transparent 72%,
+    color-mix(in srgb, var(--accent) 48%, transparent) 72% 94%,
+    transparent 94%
+  );
+}
 .consultation-steps ol {
   padding: 0;
   margin: clamp(20px, 2.2vw, 32px) 0;

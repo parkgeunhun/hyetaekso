@@ -65,6 +65,18 @@ test('네 서비스는 사진 그리드를 사용하고 인터넷·TV는 간결�
   await expect(page.locator('.service-choices article')).toHaveCount(3);
 });
 
+test('홈 기본 배너와 상담 진행 순서, 약속 카드가 함께 표시된다', async ({ page }) => {
+  await page.route('**/api/site', (route) =>
+    route.fulfill({ json: { settings: { motion: 'off' }, banners: [], appearance: {} } })
+  );
+  await page.goto('/');
+  const main = page.getByRole('main');
+  await expect(main.locator('.hero-home h1')).toContainText('휴대폰 구매, 고민 끝!');
+  await expect(main.locator('.hero-home a[href="/phones"]')).toBeVisible();
+  await expect(main.locator('.consultation-steps h2')).toHaveText('상담은 이렇게 진행돼요');
+  await expect(main.locator('.home-promises article')).toHaveCount(3);
+});
+
 test('등록된 FAQ가 없을 때는 질문 게시판을 안내한다', async ({ page }) => {
   await page.route('**/api/content/faq', (route) => route.fulfill({ json: [] }));
   await page.goto('/support');

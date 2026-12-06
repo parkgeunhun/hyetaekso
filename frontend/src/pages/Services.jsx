@@ -62,21 +62,11 @@ function HeroActions() {
   );
 }
 
-function PageIntro({ slug, data, visual, children }) {
-  const home = slug === 'home';
+function PageIntro({ slug, data, visual }) {
   const image = visual?.image || visual?.mobile;
-  if (Array.isArray(data.layers)) {
-    return (
-      <Hero data={data} image={image} home={home}>
-        {children}
-      </Hero>
-    );
-  }
+  if (Array.isArray(data.layers)) return <Hero data={data} image={image} />;
   return (
-    <section
-      className={'wrap hero page-intro ' + (home ? 'hero-home shop-intro' : 'service-intro')}
-      data-page={slug}
-    >
+    <section className="wrap hero page-intro service-intro" data-page={slug}>
       <div className="intro-copy">
         {data.kicker && <p className="intro-note preserve">{bannerLineBreaks(data.kicker)}</p>}
         <h1 className="preserve">
@@ -87,16 +77,10 @@ function PageIntro({ slug, data, visual, children }) {
         {data.description && (
           <p className="intro-description preserve">{bannerLineBreaks(data.description)}</p>
         )}
-        {children}
       </div>
       <picture>
         {visual?.mobile && <source media="(max-width: 700px)" srcSet={visual.mobile} />}
-        <img
-          alt=""
-          src={
-            image || (home ? '/media/showroom.png' : '/media/service-showroom/' + slug + '.webp')
-          }
-        />
+        <img alt="" src={image || '/media/service-showroom/' + slug + '.webp'} />
       </picture>
     </section>
   );
@@ -125,9 +109,9 @@ export function Banner() {
     const visual = appearance?.[heroSlot('home')];
     const fallback = heroAppearance(homeHero, visual);
     return (
-      <PageIntro slug="home" data={fallback} visual={visual}>
+      <Hero data={fallback} image={visual?.image || visual?.mobile} home>
         <HeroActions />
-      </PageIntro>
+      </Hero>
     );
   }
   const media = (
@@ -360,10 +344,6 @@ export function Home() {
       .map((phone) => [phone.manufacturer_id, phone.manufacturer])
   );
   const services = customerServices(navigation);
-  const hasCustomNotes = homePromises.some((_, i) => {
-    const card = appearance?.[cardSlot('home', i)];
-    return card?.image || card?.title || card?.description;
-  });
   return (
     <>
       <Banner />
@@ -371,7 +351,7 @@ export function Home() {
         <div className="catalog-intro">
           <div>
             <h2 id="home-phones">휴대폰</h2>
-            <p>모델을 고르면 월 납부액과 할인 조건을 볼 수 있어요.</p>
+            <p>통신사별 요금제와 지원금을 비교해 보세요.</p>
           </div>
           <Link className="catalog-all" to="/phones">
             휴대폰 전체보기 <Icon name="ArrowRight" size={17} />
@@ -398,12 +378,14 @@ export function Home() {
         </Section>
       )}
       <section className="wrap consultation-steps" aria-labelledby="consult-heading">
-        <h2 id="consult-heading">상담 안내</h2>
+        <h2 id="consult-heading">
+          상담은 <span>이렇게</span> 진행돼요
+        </h2>
         <ol>
           {[
-            ['연락 방법 선택', '전화가 어려우면 문자나 카카오톡을 선택하세요.'],
-            ['견적 확인', '월 요금과 약정 기간을 비교해 드려요.'],
-            ['가입 결정', '견적만 받아보셔도 괜찮아요.']
+            ['1분 간편 신청', '연락처와 편한 상담 시간을 남겨 주세요.'],
+            ['조건 비교표 안내', '카카오톡이나 문자로 받아볼 수 있어요.'],
+            ['원하실 때만 진행', '조건을 충분히 비교한 뒤 결정하세요.']
           ].map(([title, description]) => (
             <li key={title}>
               <span className="guide-illustration" aria-hidden="true" />
@@ -435,48 +417,41 @@ export function Home() {
           <ServiceDirectory services={services} illustrated />
         </Section>
       )}
-      {hasCustomNotes ? (
-        <Section title="상담 전 확인할 점" className="home-promises">
-          <div className="card-grid columns-3">
-            {homePromises.map(([label, icon, tile], index) => {
-              const card = appearance?.[cardSlot('home', index)];
-              return (
-                <article className="service-card" key={label}>
-                  {card?.image && <Art tile={tile} src={card.image} />}
-                  <div className="card-body">
-                    <h3>
-                      <Icon name={icon} size={22} />
-                      {card?.title ?? label}
-                    </h3>
-                    <FormattedText
-                      text={
-                        card?.description ??
-                        [
-                          '매달 내는 금액과 할인 조건을 나눠 알려드려요.',
-                          '신청 전에 약정 기간과 추가 비용을 함께 확인해요.',
-                          '상담 후 궁금한 점도 편한 채널로 물어보세요.'
-                        ][index]
-                      }
-                    />
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-        </Section>
-      ) : (
-        <nav className="wrap home-help" aria-label="상담과 고객센터 바로가기">
-          <Link to="/lookup">
-            신청한 상담 조회 <ArrowUpRight aria-hidden="true" size={17} />
-          </Link>
-          <Link to="/board/faq">
-            자주 묻는 질문 <ArrowUpRight aria-hidden="true" size={17} />
-          </Link>
-          <Link to="/board/qna">
-            질문답변 <ArrowUpRight aria-hidden="true" size={17} />
-          </Link>
-        </nav>
-      )}
+      <Section
+        title={
+          <>
+            혜택소가 <em>약속</em>드립니다
+          </>
+        }
+        className="home-promises"
+      >
+        <div className="card-grid columns-3">
+          {homePromises.map(([label, icon, tile], index) => {
+            const card = appearance?.[cardSlot('home', index)];
+            return (
+              <article className="service-card" key={label}>
+                {card?.image && <Art tile={tile} src={card.image} />}
+                <div className="card-body">
+                  <h3>
+                    <Icon name={icon} size={22} />
+                    {card?.title ?? label}
+                  </h3>
+                  <FormattedText
+                    text={
+                      card?.description ??
+                      [
+                        '매달 내는 금액과 할인 조건을 나눠 알려드려요.',
+                        '신청 전에 약정 기간과 추가 비용을 함께 확인해요.',
+                        '상담 후 궁금한 점도 편한 채널로 물어보세요.'
+                      ][index]
+                    }
+                  />
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      </Section>
     </>
   );
 }

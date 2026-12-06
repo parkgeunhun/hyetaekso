@@ -4,9 +4,9 @@ export const defaultBrandImage = '/media/logo.svg';
 
 export const homeHero = {
   dark: true,
-  kicker: '',
-  title: ['휴대폰을 바꾸면', '매달 얼마를 낼까요?'],
-  description: '기기값과 통신비를 나눠 보고, 공통지원금과 선택약정 중 내게 더 저렴한 쪽을 확인해 보세요.'
+  kicker: '좋은 혜택이 모이는 곳',
+  title: ['휴대폰 구매, 고민 끝!', '혜택은 혜택소에서'],
+  description: '휴대폰부터 인터넷·TV, 가전렌탈, 홈·공간 서비스까지. 일상에 필요한 혜택을 한곳에서 살펴보세요.'
 };
 
 export const homePromises = [
@@ -71,7 +71,6 @@ export const appearanceSlotByKey = new Map(appearanceSlots.map(slot => [slot.key
 // Older photo-only saves also persisted all four default fields. Only migrate an exact
 // match so custom copy and freely positioned banner layers still render as authored.
 const previousHeroText = new Map([
-  [homeHero, ['좋은 혜택이 모이는 곳', '휴대폰 구매, 고민 끝!', '혜택은 혜택소에서', '휴대폰부터 인터넷·TV, 가전렌탈, 홈·공간 서비스까지. 일상에 필요한 혜택을 한곳에서 살펴보세요.']],
   [pages.telecom, ['스마트한 통신 생활의 시작', '휴대폰 · 인터넷 · TV', '통신의 모든 것을 한곳에서!', '스마트폰부터 인터넷과 TV까지. 사용 패턴과 예산에 맞는 통신 조건을 비교해 보세요.']],
   [pages.space, ['공간이 만드는 새로운 가능성', '일하는 공간, 사업의 시작', '공유오피스부터 인테리어까지', '일하는 공간이 필요한 개인과 기업, 창업을 준비하는 분께 맞는 공간 서비스를 연결합니다.']],
   [pages.business, ['사업의 시작부터, 더 큰 성장을 위해', '사업에 필요한 모든 솔루션', '혜택소 사업자 서비스', '통신부터 사무환경, 인테리어까지. 사업장에 필요한 서비스를 한 번에 상담하세요.']],
