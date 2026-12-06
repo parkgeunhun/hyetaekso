@@ -39,13 +39,14 @@ test('렌탈은 기존 배너와 사진 카드를 표시하고 관리자가 지�
   await expect(main.getByRole('heading', { level: 1 })).toContainText(visual.headline);
 });
 
-test('서비스별 사진 카드와 인터넷·TV 목록을 구분한다', async ({ page }) => {
+test('모든 서비스에서 사진 카드와 전화 문의 버튼을 표시한다', async ({ page }) => {
   await page.route('**/api/site', (route) =>
     route.fulfill({
       json: { settings: { motion: 'off', phone: '1644-2231' }, banners: [], appearance: {} }
     })
   );
   for (const [slug, count, title] of [
+    ['telecom', 3, '인터넷·TV'],
     ['rental', 8, '가전렌탈, 필요한 순간'],
     ['moving', 2, '이사부터 정리, 청소까지'],
     ['space', 4, '일하는 공간, 사업의 시작'],
@@ -63,9 +64,49 @@ test('서비스별 사진 카드와 인터넷·TV 목록을 구분한다', async
       'tel:16442231'
     );
   }
+});
+
+test('통신 상품 사진과 버튼은 관리자 설정을 유지하고 상품별 상담으로 연결된다', async ({
+  page
+}) => {
+  await page.route('**/api/site', (route) =>
+    route.fulfill({
+      json: {
+        settings: { motion: 'off' },
+        banners: [],
+        appearance: {
+          'telecom-card-1': { image: '/media/catalog-phone.svg' },
+          'telecom-card-2': { title: '기가 인터넷' },
+          'telecom-card-3': { image: '/media/missing-tv.jpg' }
+        }
+      }
+    })
+  );
+  await page.route('**/media/missing-tv.jpg', (route) => route.fulfill({ status: 404 }));
   await page.goto('/telecom');
-  await expect(page.locator('.telecom-hero .hero-inner h1')).toHaveText('인터넷·TV');
-  await expect(page.locator('.service-choices article')).toHaveCount(3);
+  const grid = page.locator('.telecom-service-cards');
+  const art = grid.locator('.service-art');
+  await expect(art).toHaveCount(3);
+  await expect(art.first().locator('img')).toHaveAttribute('src', '/media/catalog-phone.svg');
+  await expect(art.nth(1)).toHaveCSS('background-position', '50% 0%');
+  await expect(art.last()).toHaveCSS('background-image', /services\.png/);
+  await expect(art.last()).toHaveCSS('background-position', '100% 0%');
+  await expect(grid.getByRole('link', { name: '휴대폰 둘러보기' })).toHaveAttribute(
+    'href',
+    '/phones'
+  );
+  for (const [service, title, width] of [
+    ['인터넷', '기가 인터넷', 1280],
+    ['TV', 'TV', 390]
+  ]) {
+    await page.setViewportSize({ width, height: 900 });
+    await grid.getByRole('link', { name: service + ' 상담 신청' }).click();
+    const dialog = page.getByRole('dialog', { name: '상담 신청', exact: true });
+    await expect(dialog.getByLabel('상담 유형')).toHaveValue(service);
+    await expect(dialog.getByLabel('문의 내용')).toHaveValue(new RegExp('관심 서비스.*' + title));
+    await page.keyboard.press('Escape');
+    await expect(dialog).not.toBeVisible();
+  }
 });
 
 test('서비스 배너는 같은 높이의 전체 사진 위에 그라데이션과 제목을 표시한다', async ({ page }) => {

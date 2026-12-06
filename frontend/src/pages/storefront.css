@@ -150,90 +150,25 @@
 .lookup-shortcut svg {
   color: var(--muted);
 }
-.service-options {
-  padding-top: clamp(36px, 4vw, 56px);
+.telecom-service-cards .service-art {
+  overflow: hidden;
 }
-.service-options .section-head {
-  margin-bottom: 22px;
-}
-.service-choices {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0 clamp(24px, 4vw, 58px);
+.telecom-service-cards .card-body {
   word-break: keep-all;
   overflow-wrap: anywhere;
 }
-.site-shell .service-choices article.service-card {
-  border-top: 1px solid var(--line);
-  position: relative;
-  background: transparent;
-  overflow: visible;
-  transform: none;
+.site-shell .telecom-service-cards .service-card > .card-body > .btn {
+  width: 100%;
+  padding: 10px 12px;
+  color: var(--selected-ink);
+  background: var(--selected-surface);
+  border: 1px solid color-mix(in srgb, var(--accent) 48%, var(--surface));
 }
-.service-choices .service-art {
-  border-radius: 8px;
-  margin-top: 18px;
-}
-.site-shell .service-choices .card-body {
-  padding: 23px 0;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 7px 14px;
-  align-items: center;
-}
-.service-choices .card-body h3 {
-  font-size: 20px;
-  margin: 0;
-}
-.service-choices .choice-description {
-  grid-column: 1;
-}
-.service-choices .choice-description p {
-  margin: 0;
-  font-size: 15px;
-  line-height: 1.65;
-  color: var(--muted);
-}
-.site-shell .service-choices .card-body > .btn {
-  grid-column: 2;
-  grid-row: 1 / span 2;
-  align-self: center;
-  margin: 0;
-}
-.site-shell .service-choices article.service-card:focus-within {
-  border-color: var(--accent-text);
-}
-.options-telecom .service-choices {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  column-gap: 24px;
-}
-.site-shell .options-telecom .service-choices .card-body {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 10px;
-  padding-block: 22px 12px;
-}
-.site-shell .options-telecom .service-choices .card-body > .btn {
-  align-self: flex-start;
-  margin-top: auto;
-}
-.site-shell .options-telecom article:has(.service-art) {
-  border-top: 0;
-}
-.options-telecom .service-art {
-  margin: 0;
-  aspect-ratio: 1.9;
-}
-.service-choices .service-art img {
-  border-radius: inherit;
-}
-.service-choices .service-art picture {
-  border-radius: inherit;
-  overflow: hidden;
-}
-.service-choices article:has(.service-art) {
-  overflow: hidden;
+.site-shell .telecom-service-cards .service-card > .card-body > .btn:is(:hover, :focus-visible) {
+  color: #15120b;
+  background: var(--accent);
+  border-color: var(--accent);
+  text-decoration: none;
 }
 .support-contact,
 .support-hero ~ :is(.support-nav, .support-notice, .support-faq, .callout) {
@@ -249,43 +184,36 @@
 .lookup-shortcut {
   font-size: 15px;
 }
-@media (max-width: 800px) {
-  .service-choices {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .options-telecom .service-choices {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .site-shell .options-telecom article.service-card {
-    flex-direction: row;
-    gap: 18px;
-    border-top: 1px solid var(--line);
-    align-items: center;
-  }
-  .options-telecom .service-art {
-    width: 34%;
-    aspect-ratio: 1.12;
-    flex: none;
-  }
-  .site-shell .options-telecom .service-choices .card-body {
-    gap: 5px;
-    padding-block: 18px 8px;
-  }
-}
 @media (max-width: 700px) {
-  .service-options .section-head {
-    margin-bottom: 15px;
+  .card-grid.telecom-service-cards {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
   }
-  .service-choices .card-body h3 {
-    font-size: 17px;
-    gap: 6px;
+  .telecom-service-cards .service-card {
+    flex-direction: row;
+    align-items: center;
+    gap: 14px;
+    padding-block: 16px;
   }
-  .service-choices .choice-description p {
-    font-size: 14px;
+  .site-shell .telecom-service-cards .service-card + .service-card {
+    border-top: 1px solid var(--line);
   }
-  .site-shell .service-choices .card-body {
-    gap: 6px 10px;
-    padding-block: 18px;
+  .telecom-service-cards .service-art {
+    flex: 0 0 40%;
+    aspect-ratio: 1.1;
+  }
+  .site-shell .telecom-service-cards .service-card > .card-body {
+    min-width: 0;
+    padding: 0;
+  }
+  .telecom-service-cards .card-body p {
+    margin-bottom: 4px;
+  }
+  .telecom-service-cards .service-card > .card-body > p:last-of-type {
+    margin-bottom: 10px;
+  }
+  .site-shell .telecom-service-cards .service-card > .card-body > .btn {
+    padding-inline: 6px;
   }
   .lookup-shortcut {
     font-size: 14px;

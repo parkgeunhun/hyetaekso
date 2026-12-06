@@ -1,4 +1,4 @@
-import { useEffect,useId,useRef } from 'react';
+import { useEffect,useId,useRef,useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ConsultationLink } from './ConsultationLink.jsx';
 import { BannerTextPlane } from './BannerCanvas.jsx';
@@ -7,11 +7,13 @@ import { Smartphone, Building2, Droplet, House, LampFloor, CarFront, BriefcaseBu
 
 const icons={Smartphone,Building2,Droplet,House,LampFloor,CarFront,BriefcaseBusiness,Handshake,Headset,ShieldCheck,Users,BadgePercent,Heart,Wifi,Tv,Refrigerator,WashingMachine,AirVent,Wind,Armchair,CookingPot,Truck,Sparkles,PanelsTopLeft,Store,Car,Zap,Phone,Printer,ChartNoAxesCombined,GraduationCap,HeartPulse,Baby,HeartHandshake,ClipboardList,Check,ArrowRight};
 export function Icon({name,size=28}) { const Component=icons[name]||Check;return <Component size={size} strokeWidth={1.7} aria-hidden="true"/>; }
-export function Art({tile=0,className='',src,mobileImage}) {
-  return <div aria-hidden="true" className={'service-art '+(src?'service-art-custom ':'')+className} style={{backgroundPosition:(tile%3)*50+'% '+Math.floor(tile/3)*50+'%'}}>
-    {src&&<picture>
+export function Art({tile=0,className='',src,mobileImage,fallbackToTile=false}) {
+  const [failedSrc,setFailedSrc]=useState(null);
+  const showPhoto=src&&src!==failedSrc;
+  return <div aria-hidden="true" className={'service-art '+(showPhoto?'service-art-custom ':'')+className} style={{backgroundPosition:(tile%3)*50+'% '+Math.floor(tile/3)*50+'%'}}>
+    {showPhoto&&<picture>
       {mobileImage&&<source media="(max-width: 700px)" srcSet={mobileImage}/>}
-      <img src={src} alt=""/>
+      <img src={src} alt="" onError={fallbackToTile?()=>setFailedSrc(src):undefined}/>
     </picture>}
   </div>;
 }
